@@ -535,32 +535,39 @@ coverage gate.
 
 **If this table is empty:** n/a — A1–A7 need planner confirmation (A1, A5 are decisions; A2–A4, A6–A7 are plan constraints).
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+All five questions are closed by the written PLAN.md files (planner revision, 2026-11-30). Each question keeps its original text; the **RESOLVED** bullet under it names where the decision lives.
 
 1. **Which reading of `vec:`+anchor is authoritative (A1)?**
    - What we know: the literal `vec:` route ignores `anchor_terms` (vector leg only), so `vec+anchor == vec`; the parenthetical in D-06 describes "vector leg + anchor-enhanced BM25 leg", which is `hybrid+anchor`.
    - What's unclear: whether "gain gap relative to hybrid+anchor" means `hybrid+anchor − vec+anchor` (marginal BM25-anchor leg) or `hybrid+anchor − hybrid` (anchor's marginal gain inside hybrid).
    - Recommendation: report **both** and pin the primary as `hybrid+anchor − vec+anchor`, with a note that `vec+anchor` is inert by ANC-02.
+   - **RESOLVED** — A-27-1 in `27-01-PLAN.md`: the primary gain gap is `mean nDCG@10(hybrid+anchor) − mean nDCG@10(vec+anchor)`; the relative difference, that pair's `noise_gate`, and the `hybrid → hybrid+anchor` increment are reported alongside it, with the note that `vec+anchor` is inert by ANC-02. Implemented by 27-01 Task 2 (`diagnostics.vec_anchor_gain_gap`).
 
 2. **Does the personal track consume a saved run or re-synthesize?**
    - What we know: `sif eval --personal --min-heldout 101` produces a saved run (`SavedRun` with query/split/leg/language/target), and `require_matching_corpus` guards it.
    - What's unclear: whether to replay the saved run (stronger pairing contract) or call `ensure_heldout` directly (fewer moving parts).
    - Recommendation: replay the saved run for the four arms; it is the Phase 18 pairing contract and avoids a second query set.
+   - **RESOLVED** — A-27-6 in `27-03-PLAN.md`: the personal track replays the saved run written by `sif eval --personal --all --min-heldout 101 --json`, without `--no-save` (the example command at line 244 of this file carries `--no-save`, which would write no saved run for `--saved-run` to replay; the plan does not follow that part). `replay_personal_track` and `run_personal_track` implement it in 27-03 Task 1 and Task 2.
 
 3. **Third decision literal or `keep-default` + `evidence_status`?**
    - What we know: EVL-05 says "否则记录 `keep-default`"; Phase 23 used `insufficient-evidence`.
    - What's unclear: which shape best satisfies both.
    - Recommendation: `decision ∈ {adopt, keep-default}` plus `evidence_status ∈ {sufficient, insufficient}` and `reasons[]`; this never contradicts EVL-05 and still names insufficiency.
+   - **RESOLVED** — A-27-4 in `27-03-PLAN.md`: `decision` keeps EVL-05's two literals (`adopt` / `keep-default`), `evidence_status` carries `sufficient` / `insufficient`, and `reasons[]` names each unmet condition; no third decision literal is introduced. Implemented by 27-03 Task 2.
 
 4. **Where does the verdict decision function live?**
    - What we know: `embedder_verdict` / `tuning_verdict` are product-path pure functions with tests; D-07 forbids a new evaluation abstraction.
    - What's unclear: whether a ~20-line `decide_anchor_default` belongs in `src/sif/search/` for durable tests or in `scripts/`.
    - Recommendation: `scripts/` (zero coverage/MCP/docs exposure); if moved to `src/sif`, it must ship with ≥90% coverage tests.
+   - **RESOLVED** — `decide_anchor_default` lives in `scripts/four_arm_eval.py` (27-01-PLAN.md, Task 1 action step 7; the personal-track branches are completed in 27-03 Task 2), per D-07: no evaluation code enters `src/sif`, so the coverage, MCP and docs gates are untouched. The recommendation was adopted as written, so it needed no separate planner assumption.
 
 5. **Is a real embedder available for the personal run?**
    - What we know: `.venv` has no `torch`; the model cache is empty; the Phase 24 corpus path is absent.
    - What's unclear: whether the user will supply both.
    - Recommendation: treat as a checkpoint; record `insufficient-evidence` if absent.
+   - **RESOLVED** — A-27-7 in `27-04-PLAN.md` records the measured facts (`.venv` has no torch or sentence-transformers, the model cache is empty, the Phase 24 corpus path is gone), so the personal run is a `gate=blocking-human` checkpoint in 27-04 Task 1. When the operator supplies nothing, 27-04 Task 2 takes the scripted `--insufficient-reason` path built in 27-03 Task 2, and the artifact records `decision: keep-default` with `evidence_status: insufficient` (A-27-4) rather than a separate `insufficient-evidence` literal.
 
 ## Environment Availability
 
