@@ -6,10 +6,10 @@ current_phase: 27
 current_phase_name: Evidence Gate & Verdict
 status: planning
 stopped_at: Phase 26 complete, ready to plan Phase 27
-last_updated: "2026-11-28T13:48:08.145Z"
-last_activity: 2026-11-28
-last_activity_desc: Phase 26 complete, transitioned to Phase 27
-state_head: 316b8b7ca777f1f9a6b3a10a09d22f97b3faaedb
+last_updated: "2026-11-30T05:50:57.916Z"
+last_activity: 2026-11-30
+last_activity_desc: Completed quick task 261130-hvy (record cleanup after Phase 26 sign-off)
+state_head: e0115eb242c55b3e76ae7c055cefa04bd29cb44b
 progress:
   total_phases: 2
   completed_phases: 2
@@ -23,7 +23,7 @@ progress:
 
 - **Name:** DocSift (package `sif`, PyPI `docsif`)
 - **Core Value:** 用户可以在自己的笔记和文档库中，用自然语言快速、准确地找到需要的信息——无论关键词是否匹配。
-- **Current Focus:** v1.3 Anchor-Augmented Retrieval Evidence — **in progress (started 2026-11-27)**: 新增默认关闭、可缓存、可证伪的 `anchor:` 检索臂，并由 SIF 自己的 held-out 证据决定 adopt/keep-default；Phase 25 已完成（12/12 must-haves verified `passed`）：契约冻结逐字节证明 + 兼容性/信号 spike 判定 `directional-signal`（平均 paired nDCG@10 +0.130203，helped 6/hurt 0，36 tuning-only 查询，重跑一致），Phases 26/27 解锁；Phase 26 Anchor Arm + Deterministic Cache 已完成（4/4 plans，5/5 must-haves `passed`，UAT 24/24 complete，8-cell CI run `46144675032` 全绿；2026-11-28 取消 Python 3.10 支持，CI 矩阵改为 6-cell 且 run `46149558169` 全绿）；下一阶段 Phase 27 Evidence Gate & Verdict 待规划。前一里程碑 v1.2 Search Precision and Agent Experience — **shipped and archived 2026-11-18**: PR #3 merged `dev` → `main` (merge commit `975cb09`), tag `v1.2.0` pushed, `docsif 1.2.0` published to TestPyPI and PyPI (Publish run 44289577210), and the milestone closed to `.planning/milestones/v1.2-*`. All 8 phases verified `passed` with fresh fingerprints (17: 55/55, 18: 44/44, 19: 63/63, 20: 26/26, 21: 63/63, 22: 77/77, 23: 31/31, 24: 43/43 truths), all `threats_open: 0`. Post-ship Phase 19 gap round re-verified `passed` 2026-11-27 (115/115, UAT 18/18, validation re-certified).
+- **Current Focus:** v1.3 Anchor-Augmented Retrieval Evidence — **in progress (started 2026-11-27)**: 新增默认关闭、可缓存、可证伪的 `anchor:` 检索臂，并由 SIF 自己的 held-out 证据决定 adopt/keep-default；Phase 25 已完成（12/12 must-haves verified `passed`）：契约冻结逐字节证明 + 兼容性/信号 spike 判定 `directional-signal`（平均 paired nDCG@10 +0.130203，helped 6/hurt 0，36 tuning-only 查询，重跑一致），Phases 26/27 解锁；Phase 26 Anchor Arm + Deterministic Cache 已完成（4/4 plans，6/6 must-haves（含 1 条 owner 接受的 override） `passed`，UAT 24/24 complete，8-cell CI run `46144675032` 全绿；2026-11-28 取消 Python 3.10 支持，CI 矩阵改为 6-cell 且 run `46149558169` 全绿）；下一阶段 Phase 27 Evidence Gate & Verdict 待规划。前一里程碑 v1.2 Search Precision and Agent Experience — **shipped and archived 2026-11-18**: PR #3 merged `dev` → `main` (merge commit `975cb09`), tag `v1.2.0` pushed, `docsif 1.2.0` published to TestPyPI and PyPI (Publish run 44289577210), and the milestone closed to `.planning/milestones/v1.2-*`. All 8 phases verified `passed` with fresh fingerprints (17: 55/55, 18: 44/44, 19: 63/63, 20: 26/26, 21: 63/63, 22: 77/77, 23: 31/31, 24: 43/43 truths), all `threats_open: 0`. Post-ship Phase 19 gap round re-verified `passed` 2026-11-27 (115/115, UAT 18/18, validation re-certified).
 - **Tech Stack:** Python 3.11+, SQLite (FTS5 + sqlite-vec), Click, Pydantic, sentence-transformers 5.4.1 (locked), llama-cpp-python; v1.2 added ONLY `mcp>=2.3.0,<3` + `rapidfuzz>=3.14.5,<4`
 - See: .planning/PROJECT.md (updated 2026-11-28 after Phase 26 complete)
 - Archives: v1.0/v1.1/v1.2 phase artifacts, full decision logs, per-plan metrics under .planning/milestones/
@@ -33,7 +33,7 @@ progress:
 Phase: 27 — Evidence Gate & Verdict
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-11-28 — Phase 26 complete, transitioned to Phase 27
+Last activity: 2026-11-30 - Completed quick task 261130-hvy: Record cleanup after Phase 26 sign-off (26-04 summary frontmatter, STATE.md wording, research brief tracked, WINDOWS #14/#15 closed)
 
 
 ## Performance Metrics
@@ -111,6 +111,10 @@ Last activity: 2026-11-28 — Phase 26 complete, transitioned to Phase 27
 ## Accumulated Context
 
 ### Decisions
+
+Recent (record cleanup, 2026-11-30):
+
+- [2026-11-30]: WINDOWS #14 / #15（Phase 19 的两项人工检查）关闭为 fixed。#14（19-13 Task 3）由 orchestrator 代 operator 在临时索引上执行并通过：索引用仓库 docs/ 的 17 个 Markdown 文件建成，查询 metadata filter 返回 10 行；取 rank 3（docs/mcp-server.md，score 3.920028645785378e-06）作阈值，--min-score 等于该行 --json 分数时该行保留、分数与排名不变；10 行逐行作阈值全部保留，且结果恰为分数不低于阈值的前缀；阈值上浮一个 ULP 时该行被丢弃。#15（19-14 Task 2）的同一判断已由 UAT test 14 于 2026-11-27 记为 pass，2026-11-30 复核两段 help 文本逐字未变。operator 于 2026-11-30 授权关闭两条。
 
 Full log: PROJECT.md Key Decisions. Recent (Phase 26, 2026-11-28):
 
@@ -372,7 +376,7 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ### Blockers/Concerns
 
-- ⚠️ [Phase 26, audit debt] `26-VALIDATION.md` 仍为 `draft` —— Nyquist 审计未跑，需 `/gsd-validate-phase 26`；`26-SECURITY.md` 已有，`threats_open: 0`。
+- ⚠️ [Phase 26, audit debt] `26-VALIDATION.md` 仍为 `draft` —— Nyquist 审计未跑，需 `/gsd-validate-phase 26`；`26-SECURITY.md` 已有，`threats_open: 0`。`25-VALIDATION.md` 仍为 `draft`，且没有 `25-SECURITY.md`。
 - ℹ️ [CI, 2026-11-28] Test Matrix 自 `8babd7a1` 起为 6-cell（py3.11–3.13 × ubuntu/macos）。下面 AR-17-03 及 Phase 17 各条里的「8-cell」描述的是当时的状态。
 
 - ⚠️ [Phase 17, follow-up] The CI guards in `tests/test_ci_workflows.py` do not examine filters nested under `push:` / `pull_request:` (seven trigger shapes, plus four more noted in `17-SECURITY.md`), so `17-VALIDATION.md` reads `nyquist_compliant: false`; the recipe `test_matrix_triggers_are_unfiltered` is in its Manual-Only row 8. Adding it and re-running `/gsd-validate-phase 17` would restore compliance.
@@ -420,6 +424,7 @@ Recent (v1.2 scoping, locked 2026-11-13):
 | 261122-leb | Add a machine-to-machine migration runbook: verified index export/restore, embedding and model caches, embedder identity, source paths, MCP/watch recreation | 2026-11-22 | 6b40903 | [261122-leb-write-a-machine-to-machine-migration-gui](./quick/261122-leb-write-a-machine-to-machine-migration-gui/) |
 | 261126-s23 | Tolerate one-ULP libm drift in SC1 golden snapshots: route 5 exact == assertions in test_hybrid.py through a float-approx helper (rel=1e-12); unblocks ubuntu CI (release gate) | 2026-11-26 | 1d3d5ba | [261126-s23-fix-platform-dependent-sc1-golden-snapsh](./quick/261126-s23-fix-platform-dependent-sc1-golden-snapsh/) |
 | 261127-br1 | Release v1.2.5: promote the exact `--min-score` fix and truthful help texts into a 1.2.5 section and bump the version across all parity surfaces | 2026-11-27 | f3e9e443 | [261127-bump-release-version-to-1-2-5](./quick/261127-bump-release-version-to-1-2-5/) |
+| 261130-hvy | Record cleanup after Phase 26 sign-off: quote the 26-04 summary frontmatter, correct STATE.md wording, track the v1.3 research brief, close WINDOWS #14/#15 | 2026-11-30 | e0115eb2 | [261130-hvy-record-cleanup-after-the-phase-26-sign-o](./quick/261130-hvy-record-cleanup-after-the-phase-26-sign-o/) |
 
 ### Roadmap Evolution
 
@@ -456,4 +461,4 @@ Resume file: None
 ## Operator Next Steps
 
 - `/gsd-discuss-phase 27` — plan Phase 27: Evidence Gate & Verdict (the last phase of v1.3)
-- Optional: `/gsd-validate-phase 26` — close the Nyquist audit debt (`26-VALIDATION.md` is still `draft`)
+- Optional: `/gsd-validate-phase 25`, `/gsd-secure-phase 25`, `/gsd-validate-phase 26` — close the Nyquist audit debt (`25-VALIDATION.md` and `26-VALIDATION.md` are still `draft`; no `25-SECURITY.md` exists)
