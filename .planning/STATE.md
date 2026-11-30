@@ -5,11 +5,11 @@ milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRE
 current_phase: 27
 current_phase_name: Evidence Gate & Verdict
 status: planning
-stopped_at: Phase 26 complete, ready to plan Phase 27
-last_updated: "2026-11-30T05:50:57.916Z"
+stopped_at: Quick task 261130-hvy (record cleanup) done; Phase 26 verification regenerated passed; ready to plan Phase 27
+last_updated: "2026-11-30T06:07:28.593Z"
 last_activity: 2026-11-30
 last_activity_desc: Completed quick task 261130-hvy (record cleanup after Phase 26 sign-off)
-state_head: e0115eb242c55b3e76ae7c055cefa04bd29cb44b
+state_head: d124f4d1c45a7edef58baf460aa5e8b314466a16
 progress:
   total_phases: 2
   completed_phases: 2
@@ -115,6 +115,9 @@ Last activity: 2026-11-30 - Completed quick task 261130-hvy: Record cleanup afte
 Recent (record cleanup, 2026-11-30):
 
 - [2026-11-30]: WINDOWS #14 / #15（Phase 19 的两项人工检查）关闭为 fixed。#14（19-13 Task 3）由 orchestrator 代 operator 在临时索引上执行并通过：索引用仓库 docs/ 的 17 个 Markdown 文件建成，查询 metadata filter 返回 10 行；取 rank 3（docs/mcp-server.md，score 3.920028645785378e-06）作阈值，--min-score 等于该行 --json 分数时该行保留、分数与排名不变；10 行逐行作阈值全部保留，且结果恰为分数不低于阈值的前缀；阈值上浮一个 ULP 时该行被丢弃。#15（19-14 Task 2）的同一判断已由 UAT test 14 于 2026-11-27 记为 pass，2026-11-30 复核两段 help 文本逐字未变。operator 于 2026-11-30 授权关闭两条。
+- [2026-11-30]: quick task `261130-hvy` 记录清理 —— `26-04-SUMMARY.md` 的 frontmatter 修好（第 9 行 `provides:` 加引号；此前整块 YAML 解析失败，GSD 工具把这个 summary 的所有字段读成空）；v1.3 候选里程碑研究稿入库（`.planning/v1.3-ui-anchor-milestone-research.md`，REQUIREMENTS.md 把它列为研究依据）；本文件的 must-have 数字改为 6/6，Operator Next Steps 补上 Phase 25 的审计债。两个 2026-05-30 的 handoff 文件（`.planning/HANDOFF.json`、`.planning/.continue-here.md`）按 owner 决定保留，仍未跟踪。
+- [2026-11-30]: Phase 26 验证重跑（regeneration）—— `passed` 6/6 must-haves；冻结路径一条仍是 owner 接受的 override，接受时间沿用 2026-11-28T13:04:34Z；指纹 `v4:sha256:fa4c152d…`。回归门禁：脚本解析出的 `make test` 在本机跑不通（`.venv` 没有 `torch`，重跑测试在收集阶段就失败），改用同一脚本自带的 pytest 分支跑 Phase 25 的两个契约测试文件，13 passed。源码、测试、依赖与产品文档自 `8babd7a1` 起没有变化，评审与安全台账沿用未重跑。
+- [2026-11-30]: 工具限制 —— frontmatter `milestone_name` 末尾的 `</summary>` 不是手误：GSD 每次写本文件都从 ROADMAP.md 的 `<summary>` 行重新推导这个字段，并把闭合标签一起带回来，从本文件这一侧修不住，保留不动。
 
 Full log: PROJECT.md Key Decisions. Recent (Phase 26, 2026-11-28):
 
@@ -444,10 +447,11 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ## Session Continuity
 
-Last session: 2026-11-28T13:48:08.112Z
-Stopped at: Phase 26 complete, ready to plan Phase 27
+Last session: 2026-11-30T06:07:28.561Z
+Stopped at: Quick task 261130-hvy (record cleanup) done; Phase 26 verification regenerated passed; ready to plan Phase 27
 Resume file: None
 
+- **Record cleanup and Phase 26 re-verification (2026-11-30):** quick task `261130-hvy` fixed the unparseable frontmatter of `26-04-SUMMARY.md` (GSD tooling had read that summary as empty), tracked the v1.3 research brief, corrected stale wording in this file and closed WINDOWS #14/#15 (ledger: 0 open); #14's human check was performed by the orchestrator on a scratch index at the owner's request and passed. Phase 26's verification was then regenerated `passed`, 6/6 must-haves, with the one owner-accepted override unchanged (`26-VERIFICATION.md`, commit `d124f4d1`). Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-validate-phase 25`, `/gsd-secure-phase 25`, `/gsd-validate-phase 26`.
 - **Phase 26 signed off (2026-11-28):** UAT 24/24 complete (`26-UAT.md`); verification regenerated as `passed`, 6/6 must-haves, with the fingerprint recomputed on the final tree. The 8-cell Test Matrix run `46144675032` is green on `e2033ecd`; the first run (`46143534219`) had failed in both py3.10 cells on a test-only mock defect that `e2033ecd` fixed. On the owner's instruction Python 3.10 support was then removed (`8babd7a1`): `requires-python >= 3.11`, a six-cell matrix, run `46149558169` green. Next: `/gsd-discuss-phase 27` (Evidence Gate & Verdict). Open audit debt: `/gsd-validate-phase 26`.
 
 - **Docs regeneration (2026-11-27):** `/gsd-docs-update` regenerated 7 canonical docs (README, architecture, quickstart, development, testing, contributing; configuration regenerated from `scripts/generate_config_ref.py` with zero drift) and verified all 19 tracked docs against the codebase. Fixes landed in development (test-module count, module import, mkdocs nav), benchmarking (archived `.planning/milestones/v1.2-phases/` artifact paths; 1e-9 tolerance wording), migration (cache adoption wording), and CLAUDE.md (added the `models/` package to the tree). Every doc now verifies with 0 failed claims.
