@@ -6,7 +6,7 @@ tags: [anchor, fts5, porter, vocabulary-guard, mcp, packaging, lfm-license]
 
 requires:
   - phase: 26-01
-    provides: rule anchors, anchor: route, SearchOptions.anchor_terms
+    provides: "rule anchors, anchor: route, SearchOptions.anchor_terms"
   - phase: 26-02
     provides: AnchorResolver, generator/cache term paths, SIF_ANCHOR_* settings
   - phase: 26-03
