@@ -5,11 +5,11 @@ milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRE
 current_phase: 27
 current_phase_name: Evidence Gate & Verdict
 status: planning
-stopped_at: Quick task 261130-hvy (record cleanup) done; Phase 26 verification regenerated passed; ready to plan Phase 27
-last_updated: "2026-11-30T06:07:28.593Z"
+stopped_at: Nyquist validation of Phases 25 and 26 done (25 PARTIAL manual-only, 26 COMPLIANT with 14 tests added); Phase 26 verification regenerated passed; ready to plan Phase 27
+last_updated: "2026-11-30T11:27:49.568Z"
 last_activity: 2026-11-30
-last_activity_desc: Completed quick task 261130-hvy (record cleanup after Phase 26 sign-off)
-state_head: d124f4d1c45a7edef58baf460aa5e8b314466a16
+last_activity_desc: Nyquist validation of Phases 25 and 26 (25 PARTIAL manual-only, 26 COMPLIANT with 14 tests added); Phase 26 verification regenerated
+state_head: b91aad09f77d7170c9eb35abed388e625def8f51
 progress:
   total_phases: 2
   completed_phases: 2
@@ -33,7 +33,7 @@ progress:
 Phase: 27 — Evidence Gate & Verdict
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-11-30 - Completed quick task 261130-hvy: Record cleanup after Phase 26 sign-off (26-04 summary frontmatter, STATE.md wording, research brief tracked, WINDOWS #14/#15 closed)
+Last activity: 2026-11-30 - Nyquist validation of Phases 25 and 26 (`/gsd-validate-phase 25` and `26`): Phase 26 gained 14 tests for 7 coverage gaps (`c1bfdba2`) and its verification was regenerated `passed`; Phase 25 recorded as PARTIAL with today's re-run results
 
 
 ## Performance Metrics
@@ -111,6 +111,14 @@ Last activity: 2026-11-30 - Completed quick task 261130-hvy: Record cleanup afte
 ## Accumulated Context
 
 ### Decisions
+
+Recent (Nyquist validation, 2026-11-30):
+
+- [2026-11-30]: `/gsd-validate-phase 26` — 审计出 7 处行为没有能失败的测试：召回确实变宽的端到端效果、非 anchor 路由不碰 resolver、真实 CLI 下的 `--anchor`、缓存键按 model/backend/prompt 版本隔离、prompt 原文冻结、词表守卫按短语判定多词锚点、用户文档里的许可条款与守卫偏离。`c1bfdba2` 补了 13 个测试函数（14 条，7 个文件），实现未改。orchestrator 逐条做了进程内变异检查：弄坏对应实现时新测试都失败，原有测试在同一变异下大多仍通过。`26-VALIDATION.md` 为 `validated`、`nyquist_compliant: true`。
+- [2026-11-30]: Phase 26 验证重跑 —— 受覆盖的 6 个测试文件变了，验证一度为 `stale`；重跑后 `passed` 6/6 must-haves，指纹 `v4:sha256:d559caf2…`。冻结路径一条仍是 owner 于 2026-11-28T13:04:34Z 接受的 override，接受时间未改。评审与安全审计子代理没有再派：`8babd7a1` 之后 `src/`、`scripts/`、`docs/`、`pyproject.toml`、`uv.lock` 无变化，测试增量由 orchestrator 逐行评审并做了变异检查（记在 `26-REVIEW-DISPOSITION.md`）。回归门禁脚本解析出的 `make test` 在本机仍跑不通（`.venv` 没有 `torch`），用的是文档里的回退形式：3381 passed / 1 skipped / 94.18%。新测试尚未进 CI（提交未推送）。
+- [2026-11-30]: `/gsd-validate-phase 25` — 记为 PARTIAL（`validated`，`nyquist_compliant: false`）。该阶段按设计不写 pytest，脚本与原始数据都在 gitignore 的 scratch 里；SPK-01/02/03 由 owner 选择保持 manual-only。orchestrator 当天重跑的结论都成立：delta 脚本两次重跑与已提交的 verdict JSON、CSV 逐行一致（mean +0.130203，helped 6 / hurt 0 / unchanged 30），MCP 契约 13 passed，7 工具顺序、`QueryInput` 字段、5 份 goldens、13 项运行时依赖与冻结时记录的事实相同。GGUF 实际加载需要 owner 提供的模型，没有重跑。
+- [2026-11-30]: Phase 25 计划里有三处验证在今天重跑时不再成立，都不是契约问题。(a) 25-02 的冻结门禁用整个 `tests/unit/mcp/` 目录做 pathspec，现在会匹配 Phase 26 新增的 `test_backend_anchor.py`；(b) 读 live `STATE.md` 中 `directional signal recorded` 的断言因后续会话改写本文件而失效，记录仍在提交 `d86eaa2`；(c) 25-02 Task 1 最后一条验证命令读 `d['manifests_match']`，实际键在 `manifests.manifests_match`，该命令按原样从未通过（事实本身为真：START 与 END 清单相同）。详见 `25-VALIDATION.md` 的 Audit Findings。
+- [2026-11-30]: 更正 `26-REVIEW.md` 的 INFO-1 —— 「守卫把多词锚点当成一个短语来判定」这个机制是对的，但「总是被丢弃」「在任何语料里都不存在」不成立：150 篇 bench 语料上 `machine learning`、`neural networks`、`deep learning`、`深度学习` 都被保留，只有短语本身不在索引里时才丢弃（即使每个词都在）。真实语义已由 `test_guard_judges_a_multi_word_anchor_as_one_phrase` 钉死，备注记在 `26-REVIEW-DISPOSITION.md`，`26-REVIEW.md` 原文未改。Phase 27 的守卫 A/B 应按更正后的语义读 INFO-1。
 
 Recent (record cleanup, 2026-11-30):
 
@@ -379,7 +387,7 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ### Blockers/Concerns
 
-- ⚠️ [Phase 26, audit debt] `26-VALIDATION.md` 仍为 `draft` —— Nyquist 审计未跑，需 `/gsd-validate-phase 26`；`26-SECURITY.md` 已有，`threats_open: 0`。`25-VALIDATION.md` 仍为 `draft`，且没有 `25-SECURITY.md`。
+- ⚠️ [Phase 25, audit debt] 没有 `25-SECURITY.md`，`/gsd-secure-phase 25` 未跑。其余 v1.3 审计债已于 2026-11-30 关闭：`26-VALIDATION.md` 为 `validated`、`nyquist_compliant: true`；`25-VALIDATION.md` 为 `validated`、`nyquist_compliant: false`（PARTIAL —— SPK-01/02/03 按设计只能人工或工件验证）；`26-SECURITY.md` 已有，`threats_open: 0`。
 - ℹ️ [CI, 2026-11-28] Test Matrix 自 `8babd7a1` 起为 6-cell（py3.11–3.13 × ubuntu/macos）。下面 AR-17-03 及 Phase 17 各条里的「8-cell」描述的是当时的状态。
 
 - ⚠️ [Phase 17, follow-up] The CI guards in `tests/test_ci_workflows.py` do not examine filters nested under `push:` / `pull_request:` (seven trigger shapes, plus four more noted in `17-SECURITY.md`), so `17-VALIDATION.md` reads `nyquist_compliant: false`; the recipe `test_matrix_triggers_are_unfiltered` is in its Manual-Only row 8. Adding it and re-running `/gsd-validate-phase 17` would restore compliance.
@@ -447,10 +455,11 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ## Session Continuity
 
-Last session: 2026-11-30T06:07:28.561Z
-Stopped at: Quick task 261130-hvy (record cleanup) done; Phase 26 verification regenerated passed; ready to plan Phase 27
+Last session: 2026-11-30T11:27:49.534Z
+Stopped at: Nyquist validation of Phases 25 and 26 done (25 PARTIAL manual-only, 26 COMPLIANT with 14 tests added); Phase 26 verification regenerated passed; ready to plan Phase 27
 Resume file: None
 
+- **Nyquist validation of Phases 25 and 26 (2026-11-30):** `/gsd-validate-phase 25` and `26` audited both validation strategies. Phase 26: 7 behaviors had no test that could fail; `c1bfdba2` added 13 test functions (14 tests in 7 files; no implementation change), and each was shown to fail under an in-process mutation of the behavior it guards. `26-VALIDATION.md` is `validated` / `nyquist_compliant: true`; `26-VERIFICATION.md` was regenerated `passed` 6/6 with the owner's 2026-11-28 override unchanged (`b91aad09`). Phase 25: recorded as PARTIAL (`nyquist_compliant: false`) by the owner's choice; the day's re-run reproduced the committed delta evidence row for row and confirmed the recorded MCP contract facts against the live source. `26-REVIEW.md` INFO-1 is corrected in `26-REVIEW-DISPOSITION.md`: the vocabulary guard keeps a multi-word anchor when the phrase occurs in the index. Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-secure-phase 25`. Nothing from 2026-11-30 is pushed, so the new tests have not run in CI.
 - **Record cleanup and Phase 26 re-verification (2026-11-30):** quick task `261130-hvy` fixed the unparseable frontmatter of `26-04-SUMMARY.md` (GSD tooling had read that summary as empty), tracked the v1.3 research brief, corrected stale wording in this file and closed WINDOWS #14/#15 (ledger: 0 open); #14's human check was performed by the orchestrator on a scratch index at the owner's request and passed. Phase 26's verification was then regenerated `passed`, 6/6 must-haves, with the one owner-accepted override unchanged (`26-VERIFICATION.md`, commit `d124f4d1`). Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-validate-phase 25`, `/gsd-secure-phase 25`, `/gsd-validate-phase 26`.
 - **Phase 26 signed off (2026-11-28):** UAT 24/24 complete (`26-UAT.md`); verification regenerated as `passed`, 6/6 must-haves, with the fingerprint recomputed on the final tree. The 8-cell Test Matrix run `46144675032` is green on `e2033ecd`; the first run (`46143534219`) had failed in both py3.10 cells on a test-only mock defect that `e2033ecd` fixed. On the owner's instruction Python 3.10 support was then removed (`8babd7a1`): `requires-python >= 3.11`, a six-cell matrix, run `46149558169` green. Next: `/gsd-discuss-phase 27` (Evidence Gate & Verdict). Open audit debt: `/gsd-validate-phase 26`.
 
@@ -465,4 +474,5 @@ Resume file: None
 ## Operator Next Steps
 
 - `/gsd-discuss-phase 27` — plan Phase 27: Evidence Gate & Verdict (the last phase of v1.3)
-- Optional: `/gsd-validate-phase 25`, `/gsd-secure-phase 25`, `/gsd-validate-phase 26` — close the Nyquist audit debt (`25-VALIDATION.md` and `26-VALIDATION.md` are still `draft`; no `25-SECURITY.md` exists)
+- Optional: `/gsd-secure-phase 25` — the one v1.3 audit item still open (no `25-SECURITY.md` exists). `/gsd-validate-phase 25` and `/gsd-validate-phase 26` were run on 2026-11-30 (25: PARTIAL by the owner's choice, 26: COMPLIANT)
+- Unpushed: the local commits on `dev` from 2026-11-30 (planning records plus the tests in `c1bfdba2`). Pushing starts the 6-cell CI matrix, which will be the first CI run of the new tests
