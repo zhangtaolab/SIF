@@ -145,6 +145,23 @@ class TestAnchorFlagRouting:
         assert result.exit_code == 0, result.output
         assert pipeline_cls.call_args.kwargs["anchor_resolver"] is None
 
+    @pytest.mark.parametrize("backend", ["gguf", "openai"])
+    def test_configured_generator_is_not_consulted_off_the_anchor_route(
+        self, tmp_path: Path, backend: str
+    ) -> None:
+        """ANC-03: a configured generator never arms a resolver off-route."""
+        settings = _settings(
+            anchor_backend=backend,
+            anchor_api_base="http://127.0.0.1:9/v1",
+            anchor_api_model="m",
+        )
+
+        result, pipeline, pipeline_cls, *_ = _invoke(tmp_path, ["q"], settings=settings)
+
+        assert result.exit_code == 0, result.output
+        assert pipeline.search.call_args.args[0] == "q"
+        assert pipeline_cls.call_args.kwargs["anchor_resolver"] is None
+
 
 class TestAnchorRerankRejection:
     """D-01: ANCHOR is a pure BM25 single leg; a reranker is explicitly rejected."""

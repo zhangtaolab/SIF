@@ -17,7 +17,9 @@ import pytest
 
 from sif.config.settings import Settings
 from sif.database.schema import SchemaManager
+from sif.search import anchor as anchor_module
 from sif.search.anchor import (
+    PROMPT_VERSION,
     AnchorBudgetExceeded,
     AnchorGenerationFailed,
     AnchorResolver,
@@ -38,10 +40,13 @@ class FakeGenerator:
         self,
         response: str = "alpha\nbeta\nAlpha\n",
         error: Exception | None = None,
+        model_id: str = "fake-1",
     ) -> None:
         self.response = response
         self.error = error
         self.calls = 0
+        # Instance attribute shadows the class default for this generator only.
+        self.model_id = model_id
 
     def generate(self, _prompt: str) -> str:
         self.calls += 1
@@ -204,6 +209,87 @@ def test_namespace_is_anchor_prefixed(conn: sqlite3.Connection) -> None:
 
     names = {row[0] for row in conn.execute("SELECT DISTINCT model_name FROM llm_cache").fetchall()}
     assert names == {"anchor::gguf::fake-1"}
+
+
+def test_cache_is_scoped_to_model_id_and_backend(conn: sqlite3.Connection) -> None:
+    """GEN-01: model identity and backend both namespace the cached row."""
+    first_fake = FakeGenerator(model_id="fake-1")
+    AnchorResolver(conn, _settings(anchor_backend="gguf"), generator=first_fake).resolve(
+        "machine learning"
+    )
+    assert first_fake.calls == 1
+
+    # Same backend, different model id: a miss in a fresh resolver.
+    fake2 = FakeGenerator(model_id="fake-2")
+    resolution2 = AnchorResolver(conn, _settings(anchor_backend="gguf"), generator=fake2).resolve(
+        "machine learning"
+    )
+    assert fake2.calls == 1
+    assert resolution2.generator_calls == 1
+    assert resolution2.cache_hits == 0
+
+    # Different backend, same model id: another miss. An injected generator
+    # needs no API configuration, so no network is touched.
+    fake3 = FakeGenerator(model_id="fake-1")
+    resolution3 = AnchorResolver(conn, _settings(anchor_backend="openai"), generator=fake3).resolve(
+        "machine learning"
+    )
+    assert fake3.calls == 1
+    assert resolution3.generator_calls == 1
+    assert resolution3.cache_hits == 0
+
+    # Back to the original backend + model id in a fresh resolver: a hit.
+    fake4 = FakeGenerator(model_id="fake-1")
+    resolution4 = AnchorResolver(conn, _settings(anchor_backend="gguf"), generator=fake4).resolve(
+        "machine learning"
+    )
+    assert resolution4.cache_hits == 1
+    assert resolution4.generator_calls == 0
+    assert fake4.calls == 0
+
+    assert _row_count(conn) == 3
+    names = {row[0] for row in conn.execute("SELECT DISTINCT model_name FROM llm_cache")}
+    assert names == {
+        "anchor::gguf::fake-1",
+        "anchor::gguf::fake-2",
+        "anchor::openai::fake-1",
+    }
+
+
+def test_prompt_version_bump_invalidates_cached_rows(
+    conn: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """GEN-01: bumping PROMPT_VERSION makes existing cached rows miss."""
+    assert PROMPT_VERSION == "anchor.v1"
+    AnchorResolver(conn, _settings(anchor_backend="gguf"), generator=FakeGenerator()).resolve(
+        "machine learning"
+    )
+    assert _row_count(conn) == 1
+
+    monkeypatch.setattr(anchor_module, "PROMPT_VERSION", "anchor.v2")
+    fresh_fake = FakeGenerator()
+    resolution = AnchorResolver(
+        conn, _settings(anchor_backend="gguf"), generator=fresh_fake
+    ).resolve("machine learning")
+
+    assert fresh_fake.calls == 1
+    assert resolution.generator_calls == 1
+    assert resolution.cache_hits == 0
+    assert _row_count(conn) == 2
+
+
+def test_cache_key_uses_the_normalized_query(conn: sqlite3.Connection) -> None:
+    """D-10: NFKC + casefold + whitespace collapse share one cache row."""
+    fake = FakeGenerator()
+    resolver = AnchorResolver(conn, _settings(anchor_backend="gguf"), generator=fake)
+
+    # \uff2d is the full-width capital M; escape avoids a RUF001 ambiguous-char warning.
+    resolver.resolve("\uff2dachine   Learning")
+    second = resolver.resolve("machine learning")
+
+    assert fake.calls == 1
+    assert second.cache_hits == 1
+    assert second.generator_calls == 0
 
 
 def test_rules_backend_never_reads_or_writes_cache(conn: sqlite3.Connection) -> None:

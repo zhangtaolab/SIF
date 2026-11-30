@@ -147,6 +147,23 @@ def test_prompt_identity_is_frozen() -> None:
     assert PROMPT_TEMPLATE.endswith("Query: {query}\nTerms:\n")
 
 
+def test_prompt_text_is_frozen_with_its_version() -> None:
+    """GEN-01: the full prompt text is bound to PROMPT_VERSION.
+
+    Contract: any change to the text requires bumping PROMPT_VERSION (which
+    invalidates every cached row), and both constants below must then be
+    updated together.
+    """
+    assert PROMPT_VERSION == "anchor.v1"
+    assert PROMPT_TEMPLATE == (
+        "You expand a search query into alternative search terms.\n"
+        "Write one term per line. No numbering, no explanations.\n"
+        "Use synonyms, abbreviations and translations of the key concepts.\n"
+        "At most 10 lines.\n\n"
+        "Query: {query}\nTerms:\n"
+    )
+
+
 def test_parse_terms_strips_numbering_and_bullets() -> None:
     assert parse_terms("1. alpha\n- ALPHA\n2) beta\n• gamma") == ["alpha", "beta", "gamma"]
 

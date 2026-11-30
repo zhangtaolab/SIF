@@ -9,6 +9,7 @@ outside the repository cannot affect them.
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -47,3 +48,29 @@ def test_repo_root_has_no_committed_gguf() -> None:
     assert completed.stdout.strip() == "", (
         f"GGUF weights must never be committed: {completed.stdout.strip()}"
     )
+
+
+def _search_algorithms_text() -> str:
+    """Return the user-facing search docs with wrapping whitespace collapsed."""
+    text = (REPO_ROOT / "docs/search-algorithms.md").read_text(encoding="utf-8")
+    return " ".join(text.split())
+
+
+def test_user_docs_state_the_lfm_license_terms() -> None:
+    """CTR-03: the LFM license notice and revenue threshold are disclosed."""
+    text = _search_algorithms_text()
+
+    assert "LFM Open License v1.0" in text
+    assert re.search(r"USD\s*10\s*million|\$10\s*M\b|10,000,000", text)
+    assert "redistribution" in text.lower()
+    assert "NOTICE" in text
+    assert re.search(r"not bundled in the wheel or sdist|never downloaded", text)
+
+
+def test_user_docs_document_the_vocabulary_guard_default_and_deviation() -> None:
+    """ANC-05: the guard's default-off state and paper deviation are disclosed."""
+    text = _search_algorithms_text()
+
+    assert "SIF_ANCHOR_VOCAB_GUARD" in text
+    assert "off by default" in text
+    assert "deviation" in text.lower()

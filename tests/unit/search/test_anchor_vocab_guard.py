@@ -22,6 +22,7 @@ from sif.database.schema import SchemaManager
 from sif.search.anchor import (
     AnchorResolver,
     derive_rule_anchors,
+    filter_known_terms,
     normalize_query,
 )
 from sif.search.bm25 import BM25Searcher
@@ -102,6 +103,37 @@ def test_guard_defaults_off_and_keeps_rule_baseline(
     assert second.terms == expected
     # The zero-model rules backend never writes a cache row (Open Question 3).
     assert conn.execute("SELECT COUNT(*) FROM llm_cache").fetchone()[0] == 0
+
+
+def test_guard_judges_a_multi_word_anchor_as_one_phrase(
+    conn: sqlite3.Connection,
+) -> None:
+    """ANC-05: a multi-word anchor is judged as a phrase, not as loose tokens."""
+    now = datetime.now(timezone.utc).isoformat()
+    conn.execute(
+        "INSERT INTO documents (id, collection_id, path, filename, title,"
+        " content, checksum, mtime, created_at, updated_at)"
+        " VALUES ('d2', 'c1', '/vault/phrase.md', 'phrase.md', 'Phrase',"
+        " 'distributed computing notes; learning', 'ck-2', 1.0, ?, ?)",
+        (now, now),
+    )
+    conn.commit()
+
+    searcher = BM25Searcher(conn)
+    assert searcher.term_in_index("distributed computing") is True
+    assert searcher.term_in_index("computing") is True
+    assert searcher.term_in_index("cluster computing") is False
+
+    assert filter_known_terms(
+        conn,
+        ["distributed computing", "cluster computing", "云计算", "zzznotaterm"],
+    ) == ["distributed computing"]
+
+    terms = (
+        AnchorResolver(conn, _settings(anchor_vocab_guard=True)).resolve("cloud computing").terms
+    )
+    assert "distributed computing" in terms
+    assert "云计算" not in terms
 
 
 def test_guard_on_filters_rule_anchors_to_known_terms(

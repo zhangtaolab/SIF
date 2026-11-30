@@ -15,6 +15,7 @@ from unittest.mock import patch
 import pytest
 
 from sif.core.models import SearchOptions, SearchType
+from sif.search.anchor import AnchorResolution
 from sif.search.bm25 import BM25Searcher
 from sif.search.hybrid import SearchPipeline
 from tests.support.bench import ConceptEmbedder, build_bench_db
@@ -72,6 +73,29 @@ def test_anchor_prefix_preserves_lex_parity(bench_db) -> None:
     assert {r.document_id for r in lex_results} <= {r.document_id for r in anchor_results}
 
 
+def test_anchor_prefix_retrieves_documents_the_plain_query_misses(bench_db) -> None:
+    """ANC-01: the anchor arm widens recall beyond the plain lex query."""
+    pipeline = SearchPipeline(bench_db, parse_prefix=True)
+
+    lex_ids = {r.document_id for r in pipeline.search(f"lex:{TUNING_QUERY}")}
+    anchor_results = pipeline.search(f"anchor:{TUNING_QUERY}")
+    anchor_ids = {r.document_id for r in anchor_results}
+
+    assert lex_ids, "lex baseline returned no documents"
+    assert lex_ids < anchor_ids, f"anchors did not widen recall: {lex_ids} vs {anchor_ids}"
+
+    resolution = pipeline.last_anchor_resolution
+    assert resolution is not None
+    assert resolution.terms, "anchor resolution produced no terms"
+
+    searcher = BM25Searcher(bench_db)
+    for doc_id in anchor_ids - lex_ids:
+        assert any(
+            doc_id in {r.document_id for r in searcher.search(term, SearchOptions(limit=50))}
+            for term in resolution.terms
+        ), f"anchor-only document {doc_id} is not explained by any resolved anchor term"
+
+
 def test_lex_query_leaves_no_anchor_resolution(bench_db) -> None:
     """Run-level metadata never leaks across calls on one pipeline."""
     pipeline = SearchPipeline(bench_db, parse_prefix=True)
@@ -82,6 +106,40 @@ def test_lex_query_leaves_no_anchor_resolution(bench_db) -> None:
 
     assert results
     assert pipeline.last_anchor_resolution is None
+
+
+class _RecordingResolver:
+    """Spy resolver that records queried text and returns one absent anchor."""
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def resolve(self, query: str) -> AnchorResolution:
+        self.calls.append(query)
+        return AnchorResolution(terms=["zzzabsentanchor"], backend="spy")
+
+
+def test_non_anchor_routes_never_consult_the_resolver(bench_db) -> None:
+    """ANC-03: arming a resolver never changes a plain or ``lex:`` route."""
+    plain = SearchPipeline(bench_db, parse_prefix=True)
+    spy = _RecordingResolver()
+    armed = SearchPipeline(  # type: ignore[arg-type]
+        bench_db, parse_prefix=True, anchor_resolver=spy
+    )
+
+    for query in (TUNING_QUERY, f"lex:{TUNING_QUERY}"):
+        plain_rows = [(r.document_id, r.score) for r in plain.search(query)]
+        armed_rows = [(r.document_id, r.score) for r in armed.search(query)]
+        assert plain_rows, f"baseline query {query!r} returned no results"
+        assert armed_rows == plain_rows
+        assert spy.calls == []
+        assert armed.last_anchor_resolution is None
+
+    # Control: prove the spy is really armed and only the anchor route calls it.
+    armed.search(f"anchor:{TUNING_QUERY}")
+    assert spy.calls == [TUNING_QUERY]
+    assert armed.last_anchor_resolution is not None
+    assert armed.last_anchor_resolution.backend == "spy"
 
 
 def test_bm25_or_alternative_shape(bench_db) -> None:
