@@ -5,11 +5,11 @@ milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRE
 current_phase: 27
 current_phase_name: Evidence Gate & Verdict
 status: executing
-stopped_at: Phase 27 context gathered
-last_updated: "2026-12-01T00:09:12.682Z"
+stopped_at: "Phase 27 planned (6 plans, 6 waves; plan check passed after 4 rounds: 0 blocker / 0 warning / 3 info). Execution NOT started: the session hit 65% context at the phase boundary, so the auto-advance chain was stopped before any executor was dispatched. /clear then /gsd-execute-phase 27; 27-04 is a blocking-human checkpoint that needs an approved corpus and an embedder."
+last_updated: "2026-12-01T00:12:11.773Z"
 last_activity: 2026-11-30
 last_activity_desc: Nyquist validation of Phases 25 and 26 (25 PARTIAL manual-only, 26 COMPLIANT with 14 tests added); Phase 26 verification regenerated
-state_head: 6d91be702620b967edbbf97273442a1a20a335e2
+state_head: fc6c92a751337329c6407417fa713e47352eb870
 progress:
   total_phases: 3
   completed_phases: 2
@@ -455,9 +455,9 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ## Session Continuity
 
-Last session: 2026-11-30T13:53:20.515Z
-Stopped at: Phase 27 context gathered
-Resume file: .planning/phases/27-evidence-gate-verdict/27-CONTEXT.md
+Last session: 2026-12-01T00:12:11.740Z
+Stopped at: Phase 27 planned (6 plans, 6 waves; plan check passed after 4 rounds: 0 blocker / 0 warning / 3 info). Execution NOT started: the session hit 65% context at the phase boundary, so the auto-advance chain was stopped before any executor was dispatched. /clear then /gsd-execute-phase 27; 27-04 is a blocking-human checkpoint that needs an approved corpus and an embedder.
+Resume file: .planning/phases/27-evidence-gate-verdict/27-01-PLAN.md
 
 - **Nyquist validation of Phases 25 and 26 (2026-11-30):** `/gsd-validate-phase 25` and `26` audited both validation strategies. Phase 26: 7 behaviors had no test that could fail; `c1bfdba2` added 13 test functions (14 tests in 7 files; no implementation change), and each was shown to fail under an in-process mutation of the behavior it guards. `26-VALIDATION.md` is `validated` / `nyquist_compliant: true`; `26-VERIFICATION.md` was regenerated `passed` 6/6 with the owner's 2026-11-28 override unchanged (`b91aad09`). Phase 25: recorded as PARTIAL (`nyquist_compliant: false`) by the owner's choice; the day's re-run reproduced the committed delta evidence row for row and confirmed the recorded MCP contract facts against the live source. `26-REVIEW.md` INFO-1 is corrected in `26-REVIEW-DISPOSITION.md`: the vocabulary guard keeps a multi-word anchor when the phrase occurs in the index. Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-secure-phase 25`. Nothing from 2026-11-30 is pushed, so the new tests have not run in CI.
 - **Record cleanup and Phase 26 re-verification (2026-11-30):** quick task `261130-hvy` fixed the unparseable frontmatter of `26-04-SUMMARY.md` (GSD tooling had read that summary as empty), tracked the v1.3 research brief, corrected stale wording in this file and closed WINDOWS #14/#15 (ledger: 0 open); #14's human check was performed by the orchestrator on a scratch index at the owner's request and passed. Phase 26's verification was then regenerated `passed`, 6/6 must-haves, with the one owner-accepted override unchanged (`26-VERIFICATION.md`, commit `d124f4d1`). Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-validate-phase 25`, `/gsd-secure-phase 25`, `/gsd-validate-phase 26`.
