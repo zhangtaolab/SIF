@@ -30,6 +30,7 @@ import io
 import json
 import math
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -614,67 +615,499 @@ def _heldout_gate_block(committed: Mapping[str, Any]) -> Mapping[str, Any] | Non
     return gate if isinstance(gate, Mapping) else None
 
 
-def decide_anchor_default(
+def _personal_heldout_gate(personal: Mapping[str, Any]) -> Mapping[str, Any]:
+    """Return the personal main-pair held-out gate, or an empty mapping."""
+    pair = personal.get("main_pair")
+    if not isinstance(pair, Mapping):
+        return {}
+    gate = pair.get("heldout")
+    return gate if isinstance(gate, Mapping) else {}
+
+
+def _personal_tuning_screen(personal: Mapping[str, Any]) -> bool | None:
+    """Return the personal tuning screen's passed flag, or ``None``."""
+    ranking = personal.get("tuning_ranking")
+    if not isinstance(ranking, Mapping):
+        return None
+    screen = ranking.get("screen")
+    return screen.get("passed") if isinstance(screen, Mapping) else None
+
+
+def decide_anchor_default(  # noqa: C901, PLR0915 - one straight-line rule with every branch
     *,
     committed: Mapping[str, Any],
     personal: Mapping[str, Any] | None,
 ) -> AnchorVerdict:
     """Decide the anchor default from the committed and personal tracks.
 
-    The decision never reads a committed held-out winner: the committed track
-    is a reproducible comparison only. This plan implements the failed-adequacy
-    and personal-track-not-run branches; the personal sufficiency branch lands
-    in a later Phase 27 plan and reuses this signature unchanged.
+    The committed track is a reproducible comparison only; the personal track
+    is the verdict track. ``adopt`` requires every condition at once and any
+    absent or inconsistent evidence yields ``keep-default`` with a named
+    rejection reason (D-01 / D-08 / D-09 / D-12). ``defaults_changed`` is
+    always false: adopt is evidence and a recommendation, never a v1.3 switch.
     """
     from sif.search.personal_bench import strictly_above_noise_floor  # noqa: PLC0415
 
     adequacy = committed.get("tuning_adequacy")
     adequacy_ok = adequacy.get("passed") if isinstance(adequacy, Mapping) else None
-    gate = _heldout_gate_block(committed)
-    if gate is not None:
-        mean_delta = gate.get("mean_delta", 0.0)
-        ci_low = gate.get("ci_low", 0.0)
-        ci_high = gate.get("ci_high", 0.0)
-        gate_sufficient: bool | None = gate.get("sufficient")
-        ci_excludes_zero: bool | None = ci_low > 0 or ci_high < 0
-        above_epsilon: bool | None = round(mean_delta, 6) >= EPSILON
-        above_floor: bool | None = strictly_above_noise_floor(
-            mean_delta, gate.get("noise_floor", 0.0)
-        )
-    else:
-        gate_sufficient = ci_excludes_zero = above_epsilon = above_floor = None
-    personal_ran = personal is not None and personal.get("status") != "not_run"
+    reasons: list[str] = []
     conditions: dict[str, Any] = {
         CONDITION_COMMITTED_TUNING_ADEQUACY_PASSED: adequacy_ok,
-        CONDITION_PERSONAL_TRACK_RAN: personal_ran,
+        CONDITION_PERSONAL_TRACK_RAN: None,
         CONDITION_PERSONAL_HELDOUT_N_AT_LEAST_101: None,
         CONDITION_PERSONAL_TUNING_SCREEN_PASSED: None,
-        CONDITION_HELDOUT_GATE_SUFFICIENT: gate_sufficient,
-        CONDITION_HELDOUT_CI_EXCLUDES_ZERO: ci_excludes_zero,
-        CONDITION_HELDOUT_MEAN_DELTA_AT_LEAST_EPSILON: above_epsilon,
-        CONDITION_HELDOUT_STRICTLY_ABOVE_NOISE_FLOOR: above_floor,
+        CONDITION_HELDOUT_GATE_SUFFICIENT: None,
+        CONDITION_HELDOUT_CI_EXCLUDES_ZERO: None,
+        CONDITION_HELDOUT_MEAN_DELTA_AT_LEAST_EPSILON: None,
+        CONDITION_HELDOUT_STRICTLY_ABOVE_NOISE_FLOOR: None,
         CONDITION_TRACKS_AGREE_IN_DIRECTION: None,
     }
     if adequacy_ok is False:
-        return AnchorVerdict(
-            decision=DECISION_KEEP,
-            evidence_status=EVIDENCE_INSUFFICIENT,
-            reasons=(REASON_ADEQUACY_FAILED,),
-            conditions=conditions,
-        )
-    if personal is None or personal.get("status") == "not_run":
-        return AnchorVerdict(
-            decision=DECISION_KEEP,
-            evidence_status=EVIDENCE_INSUFFICIENT,
-            reasons=(REASON_PERSONAL_NOT_RUN,),
-            conditions=conditions,
-        )
+        reasons.append(REASON_ADEQUACY_FAILED)
+
+    status = personal.get("status") if isinstance(personal, Mapping) else None
+    personal_ran = personal is not None and status not in (None, "not_run")
+    conditions[CONDITION_PERSONAL_TRACK_RAN] = personal_ran
+    if personal is None or status == "not_run":
+        reasons.append(REASON_PERSONAL_NOT_RUN)
+    elif status == "insufficient":
+        reasons.append(f"{REASON_PERSONAL_INSUFFICIENT}:{personal.get('reason')}")
+
+    if personal_ran:
+        assert personal is not None
+        gate = _personal_heldout_gate(personal)
+        n_value = gate.get("n")
+        n_ok = isinstance(n_value, int) and n_value >= MIN_HELDOUT_FOR_EPSILON_WIN
+        gate_sufficient = bool(gate.get("sufficient"))
+        screen_passed = _personal_tuning_screen(personal)
+        mean_delta = gate.get("mean_delta", 0.0)
+        ci_low = gate.get("ci_low", 0.0)
+        ci_high = gate.get("ci_high", 0.0)
+        ci_ok = ci_low > 0 or ci_high < 0
+        epsilon_ok = round(mean_delta, 6) >= EPSILON
+        floor_ok = strictly_above_noise_floor(mean_delta, gate.get("noise_floor", 0.0))
+        conditions[CONDITION_PERSONAL_HELDOUT_N_AT_LEAST_101] = n_ok
+        conditions[CONDITION_PERSONAL_TUNING_SCREEN_PASSED] = screen_passed
+        conditions[CONDITION_HELDOUT_GATE_SUFFICIENT] = gate_sufficient
+        conditions[CONDITION_HELDOUT_CI_EXCLUDES_ZERO] = ci_ok
+        conditions[CONDITION_HELDOUT_MEAN_DELTA_AT_LEAST_EPSILON] = epsilon_ok
+        conditions[CONDITION_HELDOUT_STRICTLY_ABOVE_NOISE_FLOOR] = floor_ok
+        if not n_ok:
+            reasons.append(REASON_HELDOUT_BELOW_101)
+        if not gate_sufficient:
+            reasons.append(REASON_BELOW_SUPPRESS)
+        if not screen_passed:
+            reasons.append(REASON_TUNING_SCREEN_FAILED)
+        if not ci_ok:
+            reasons.append(REASON_CI_INCLUDES_ZERO)
+        if not epsilon_ok:
+            reasons.append(REASON_BELOW_EPSILON)
+        if not floor_ok:
+            reasons.append(REASON_NOT_ABOVE_FLOOR)
+
+    committed_gate = _heldout_gate_block(committed) or {}
+    direction_ok = committed_gate.get("mean_delta", 0.0) > 0
+    conditions[CONDITION_TRACKS_AGREE_IN_DIRECTION] = direction_ok
+    if personal_ran and not direction_ok:
+        reasons.append(REASON_DIRECTION_DISAGREEMENT)
+
+    personal_conditions = bool(
+        conditions[CONDITION_PERSONAL_HELDOUT_N_AT_LEAST_101]
+        and conditions[CONDITION_HELDOUT_GATE_SUFFICIENT]
+        and conditions[CONDITION_PERSONAL_TUNING_SCREEN_PASSED]
+        and conditions[CONDITION_HELDOUT_CI_EXCLUDES_ZERO]
+        and conditions[CONDITION_HELDOUT_MEAN_DELTA_AT_LEAST_EPSILON]
+        and conditions[CONDITION_HELDOUT_STRICTLY_ABOVE_NOISE_FLOOR]
+    )
+    adopt = bool(adequacy_ok and personal_ran and personal_conditions and direction_ok)
+    sufficient = bool(
+        adequacy_ok
+        and personal_ran
+        and conditions[CONDITION_PERSONAL_HELDOUT_N_AT_LEAST_101]
+        and conditions[CONDITION_HELDOUT_GATE_SUFFICIENT]
+        and direction_ok
+    )
     return AnchorVerdict(
-        decision=DECISION_KEEP,
-        evidence_status=EVIDENCE_INSUFFICIENT,
-        reasons=(REASON_PERSONAL_INSUFFICIENT,),
+        decision=DECISION_ADOPT if adopt else DECISION_KEEP,
+        evidence_status=EVIDENCE_SUFFICIENT if sufficient else EVIDENCE_INSUFFICIENT,
+        reasons=tuple(reasons),
         conditions=conditions,
     )
+
+
+def redact_paths(text: Any, roots: Sequence[Any] = ()) -> str:
+    """Strip the home directory, corpus roots and absolute paths from a detail.
+
+    The personal block, its stderr details and the report are aggregate-only
+    (T-27-11): a home directory becomes ``[home]``, each corpus root becomes
+    its basename, and any remaining absolute-path token becomes ``[abs-path]``.
+    """
+    if text is None:
+        return ""
+    result = str(text)
+    home = str(Path.home())
+    if home:
+        result = result.replace(home, "[home]")
+    for root in roots:
+        resolved = str(Path(root).resolve())
+        result = result.replace(resolved, Path(root).name)
+    return re.sub(r"""(?<![\w])/[^\s"']*""", "[abs-path]", result)
+
+
+def insufficient_personal_block(
+    reason: str,
+    detail: Any = None,
+    *,
+    roots: Sequence[Any] = (),
+) -> dict[str, Any]:
+    """Return a script-written insufficient personal block (D-01 / EVL-05).
+
+    Missing evidence is recorded, never fabricated: every evidence field is
+    empty and the verdict that consumes this block stays ``keep-default``.
+    """
+    if reason not in INSUFFICIENT_REASONS:
+        raise ValueError(
+            f"unknown insufficient reason {reason!r}; expected one of {list(INSUFFICIENT_REASONS)}"
+        )
+    return {
+        "status": "insufficient",
+        "role": "verdict_track",
+        "admissible_for_adopt": False,
+        "reason": reason,
+        "detail": redact_paths(detail, roots=roots) if detail is not None else None,
+        "corpus": None,
+        "model": None,
+        "retrieval": None,
+        "top_k": None,
+        "required_languages": [],
+        "saved_run_sha256": None,
+        "query_set_fingerprint": None,
+        "queries": None,
+        "adequacy": None,
+        "tuning_adequacy": None,
+        "tuning_ranking": None,
+        "arms": {},
+        "main_pair": None,
+        "secondary_pair": None,
+        "per_leg": {},
+        "per_leg_tuning": {},
+        "per_language": {},
+        "per_language_tuning": {},
+        "per_leg_language": {},
+        "per_leg_language_tuning": {},
+        "groups": [],
+        "insufficient_groups": [],
+        "costs": {},
+        "llm_generator_arm": {
+            "status": "not_run",
+            "reason": "optional diagnostic arm; no local GGUF supplied",
+            "enters_decision": False,
+        },
+        "latency": {},
+        "notes": [],
+    }
+
+
+def merge_personal(
+    *,
+    out_dir: Path | None = None,
+    personal: Mapping[str, Any],
+    personal_latency: Mapping[str, Any] | None = None,
+    force: bool = False,
+) -> tuple[int, dict[str, Any]]:
+    """Merge a personal block into the committed artifact, same instrument only.
+
+    The committed artifact must exist and its ``instrument_sha256`` must equal
+    the current script (D-14 provenance); otherwise the caller is told to run
+    the committed track first. The merged artifact is written through the same
+    three-file writer, and the overwrite guard protects recorded personal
+    evidence from a different identity.
+    """
+    paths = artifact_paths(out_dir)
+    existing = _existing_artifact(paths[0])
+    if existing is None:
+        raise RuntimeError(f"no committed artifact at {paths[0]}; run --track committed first")
+    reproducibility = existing.get("reproducibility", {})
+    recorded = (
+        reproducibility.get("instrument_sha256") if isinstance(reproducibility, Mapping) else None
+    )
+    if recorded != sha256_file(Path(__file__).resolve()):
+        raise RuntimeError(
+            "committed artifact was produced by a different instrument; "
+            "run --track committed first to regenerate it with this version"
+        )
+    tracks = existing.get("tracks", {})
+    committed_block = tracks.get("committed_fixture") if isinstance(tracks, Mapping) else None
+    if not isinstance(committed_block, Mapping):
+        raise RuntimeError(
+            f"committed artifact at {paths[0]} has no committed track; run --track committed first"
+        )
+    verdict = decide_anchor_default(committed=committed_block, personal=personal)
+    existing_latency = existing.get("latency", {})
+    committed_latency = (
+        existing_latency.get("committed_fixture") if isinstance(existing_latency, Mapping) else None
+    )
+    artifact = build_artifact(
+        verdict=verdict,
+        committed=committed_block,
+        personal=personal,
+        environment=harrier_eval.collect_environment(),
+        committed_latency=committed_latency,
+    )
+    if personal_latency is not None:
+        artifact["latency"]["personal_corpus"] = round_floats(dict(personal_latency))
+    write_committed_artifact(artifact, out_dir=out_dir, force=force)
+    code = EXIT_OK if verdict.evidence_status == EVIDENCE_SUFFICIENT else EXIT_INSUFFICIENT
+    return code, artifact
+
+
+def _classify_personal_value_error(exc: ValueError) -> str:
+    """Map a saved-run/value failure to its insufficient reason code."""
+    message = str(exc)
+    if "Corpus fingerprint mismatch" in message:
+        return INSUFFICIENT_FINGERPRINT_MISMATCH
+    if "target is missing" in message:
+        return INSUFFICIENT_TARGET_UNRESOLVED
+    return INSUFFICIENT_SAVED_RUN_INVALID
+
+
+def _run_personal_stages(  # noqa: PLR0913 - the stage runner's explicit inputs
+    *,
+    out_dir: Path | None,
+    db_path: Path,
+    roots: Sequence[Path],
+    require_languages: Sequence[str],
+    label: str,
+    scope_labels: Sequence[str],
+    llm_anchor_gguf: Path | None,
+    force: bool,
+) -> tuple[int, dict[str, Any]]:
+    """Run the stage table, then replay the saved run it writes (D-01)."""
+    commands = build_personal_commands(
+        sys.executable, db_path, roots, require_languages=require_languages
+    )
+    saved_path: Any = None
+    for command in commands:
+        try:
+            proc = harrier_eval.run_command(command, timeout=STAGE_TIMEOUT_SECONDS)
+            if proc.returncode != 0:
+                raise RuntimeError(
+                    f"{command.stage} failed with exit {proc.returncode}: {proc.stderr[-4000:]}"
+                )
+            if command.stage == "eval":
+                payload = harrier_eval.parse_json_stdout(proc, command.stage)
+                saved_path = payload["run_path"]
+        except (RuntimeError, KeyError) as exc:  # noqa: PERF203 - stage failure evidence
+            detail = {"stage": command.stage, "error": str(exc)}
+            block = insufficient_personal_block(INSUFFICIENT_STAGE_FAILED, detail, roots=roots)
+            return merge_personal(out_dir=out_dir, personal=block, force=force)
+    if saved_path is None:
+        block = insufficient_personal_block(
+            INSUFFICIENT_STAGE_FAILED, {"stage": "eval", "error": "no run_path"}, roots=roots
+        )
+        return merge_personal(out_dir=out_dir, personal=block, force=force)
+    return _replay_saved_personal(
+        out_dir=out_dir,
+        db_path=db_path,
+        saved_run=saved_path,
+        label=label,
+        scope_labels=scope_labels,
+        require_languages=require_languages,
+        llm_anchor_gguf=llm_anchor_gguf,
+        force=force,
+        roots=roots,
+    )
+
+
+def _replay_saved_personal(  # noqa: PLR0913 - the replay's explicit inputs
+    *,
+    out_dir: Path | None,
+    db_path: Path,
+    saved_run: Any,
+    label: str,
+    scope_labels: Sequence[str],
+    require_languages: Sequence[str],
+    llm_anchor_gguf: Path | None,
+    force: bool,
+    roots: Sequence[Path] = (),
+) -> tuple[int, dict[str, Any]]:
+    """Replay a saved run: pre-model refusals first, then the embedder."""
+    import click  # noqa: PLC0415 - deferred import keeps the module stdlib-only
+
+    from sif.cli.error_handling import open_initialized_database  # noqa: PLC0415
+    from sif.database.database import Database  # noqa: PLC0415
+    from sif.search.personal_bench import (  # noqa: PLC0415
+        load_document_metadata,
+        load_saved_run,
+        require_matching_corpus,
+        resolve_saved_targets,
+    )
+
+    for key in PERSONAL_REMOVED_ENV:
+        os.environ.pop(key, None)
+    llm_resolver = None
+    if llm_anchor_gguf is not None:
+        llm_path = Path(llm_anchor_gguf)
+        if not llm_path.is_absolute() or not llm_path.is_file():
+            _emit_err(f"REFUSED: --llm-anchor-gguf must be an existing absolute path: {llm_path}")
+            return EXIT_REFUSED, {}
+    try:
+        saved = load_saved_run(saved_run)
+        with open_initialized_database(db_path, Database) as db_obj:
+            conn = db_obj.connection
+            metadata = load_document_metadata(conn, None)
+            require_matching_corpus(saved, metadata)
+            resolve_saved_targets(saved, conn)
+
+            from sif.cli.commands import eval as sif_eval  # noqa: PLC0415
+            from sif.config.settings import get_settings  # noqa: PLC0415
+
+            manager, dim, _identity, embedder_identity = sif_eval._load_embedder(  # noqa: SLF001
+                get_settings(), False
+            )
+            search_fns = build_literal_arms(
+                conn,
+                embedder=manager.model,
+                embedding_dim=dim,
+                identity_check=sif_eval._search_identity_check(  # noqa: SLF001
+                    db_obj, embedder_identity
+                ),
+            )
+            if llm_anchor_gguf is not None:
+                from sif.search.anchor import AnchorResolver  # noqa: PLC0415
+
+                settings = get_settings().model_copy(
+                    update={
+                        "anchor_backend": "gguf",
+                        "anchor_model_path": Path(llm_anchor_gguf),
+                    }
+                )
+                llm_resolver = AnchorResolver(conn, settings)
+            block = replay_personal_track(
+                conn=conn,
+                saved=saved,
+                search_fns=search_fns,
+                corpus_label=label,
+                scope_labels=scope_labels,
+                llm_resolver=llm_resolver,
+                required_languages=require_languages,
+            )
+    except click.ClickException as exc:
+        block = insufficient_personal_block(INSUFFICIENT_NO_EMBEDDER, exc, roots=roots)
+        return merge_personal(out_dir=out_dir, personal=block, force=force)
+    except ValueError as exc:
+        block = insufficient_personal_block(_classify_personal_value_error(exc), exc, roots=roots)
+        return merge_personal(out_dir=out_dir, personal=block, force=force)
+    return merge_personal(
+        out_dir=out_dir,
+        personal=block,
+        personal_latency=block.get("latency"),
+        force=force,
+    )
+
+
+def run_personal_track(  # noqa: PLR0913 - the runbook's explicit CLI surface
+    *,
+    out_dir: Path | None = None,
+    scratch_root: Path,
+    corpus: Sequence[Path] = (),
+    corpus_label: str | None = None,
+    require_languages: Sequence[str] = (),
+    saved_run: Any = None,
+    db: Path | None = None,
+    run_stages: bool = False,
+    llm_anchor_gguf: Path | None = None,
+    insufficient_reason: str | None = None,
+    insufficient_detail: Any = None,
+    force: bool = False,
+    dry_run: bool = False,
+    output_json: bool = False,
+) -> tuple[int, dict[str, Any]]:
+    """Run one personal-track mode and merge its block into the artifact.
+
+    Paths are guarded before any write, the dry run never spawns a subprocess,
+    and missing evidence is always recorded as an insufficient block with exit
+    code 3 rather than fabricated numbers (D-01 / D-14).
+    """
+    scratch_root = Path(scratch_root)
+    db_path = Path(db) if db is not None else scratch_root / "personal.db"
+    try:
+        harrier_eval.assert_within_scratch(scratch_root, scratch_root)
+        harrier_eval.assert_within_scratch(db_path, scratch_root)
+        roots = harrier_eval.resolve_corpus_roots(tuple(Path(root) for root in corpus))
+    except ValueError as exc:
+        _emit_err(f"REFUSED: {exc}")
+        return EXIT_REFUSED, {}
+    scope_labels = [root.name for root in roots]
+    label = corpus_label or (scope_labels[0] if scope_labels else "personal")
+
+    if dry_run:
+        commands = build_personal_commands(
+            sys.executable, db_path, roots, require_languages=require_languages
+        )
+        payload = {
+            "scratch_root": str(scratch_root),
+            "db_path": str(db_path),
+            "corpus_roots": scope_labels,
+            "commands": [
+                {
+                    "stage": command.stage,
+                    "argv": command.argv,
+                    "env": {
+                        key: value for key, value in command.env.items() if key.startswith("SIF_")
+                    },
+                }
+                for command in commands
+            ],
+        }
+        sys.stdout.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        return EXIT_OK, payload
+
+    scratch_root.mkdir(parents=True, exist_ok=True)
+    if insufficient_reason is not None:
+        if insufficient_reason not in INSUFFICIENT_REASONS:
+            _emit_err(
+                f"REFUSED: unknown insufficient reason {insufficient_reason!r}; "
+                f"expected one of {list(INSUFFICIENT_REASONS)}"
+            )
+            return EXIT_REFUSED, {}
+        block = insufficient_personal_block(insufficient_reason, insufficient_detail, roots=roots)
+        return merge_personal(out_dir=out_dir, personal=block, force=force)
+
+    if run_stages:
+        code, artifact = _run_personal_stages(
+            out_dir=out_dir,
+            db_path=db_path,
+            roots=roots,
+            require_languages=require_languages,
+            label=label,
+            scope_labels=scope_labels,
+            llm_anchor_gguf=llm_anchor_gguf,
+            force=force,
+        )
+    elif saved_run is not None:
+        code, artifact = _replay_saved_personal(
+            out_dir=out_dir,
+            db_path=db_path,
+            saved_run=saved_run,
+            label=label,
+            scope_labels=scope_labels,
+            require_languages=require_languages,
+            llm_anchor_gguf=llm_anchor_gguf,
+            force=force,
+            roots=roots,
+        )
+    else:
+        _emit_err(
+            "REFUSED: the personal track needs --insufficient-reason, "
+            "--saved-run + --db, or --run-stages + --corpus"
+        )
+        return EXIT_REFUSED, {}
+    if output_json and artifact:
+        sys.stdout.write(
+            json.dumps(_summary(artifact, artifact_paths(out_dir)), indent=2, sort_keys=True) + "\n"
+        )
+    return code, artifact
 
 
 def _arm_key(arm: str) -> str:
@@ -1506,10 +1939,13 @@ def build_artifact(
     committed: Mapping[str, Any],
     personal: Mapping[str, Any],
     environment: Mapping[str, Any],
+    committed_latency: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Assemble the authoritative artifact from one committed-track run."""
     working = copy.deepcopy(dict(committed))
     latency_sub = working.pop("latency", {})
+    if committed_latency is not None:
+        latency_sub = dict(committed_latency)
     diagnostics_sub = working.pop("diagnostics", {})
     heldout_n = int(working["queries"]["heldout"])
     artifact: dict[str, Any] = {
@@ -1653,7 +2089,7 @@ def _fmt(value: Any) -> str:
     return str(value)
 
 
-def render_report(  # noqa: C901, PLR0912 - one straight-line renderer per report section
+def render_report(  # noqa: C901, PLR0912, PLR0915 - one straight-line renderer per section
     artifact: Mapping[str, Any],
     *,
     paths: tuple[Path, Path, Path] | None = None,
@@ -1852,6 +2288,130 @@ def render_report(  # noqa: C901, PLR0912 - one straight-line renderer per repor
                 f"| {label} | {arm} | {_fmt(block.get('p50_ms'))} | {_fmt(block.get('p95_ms'))} | "
                 f"{_fmt(block.get('cold_start_ms'))} | {block.get('samples')} |"
             )
+    personal = artifact.get("tracks", {}).get("personal_corpus") or {}
+    personal_status = personal.get("status")
+    lines.extend(["", "## Personal corpus track", ""])
+    if personal_status == "ran":
+        personal_corpus = personal.get("corpus") or {}
+        personal_model = personal.get("model") or {}
+        personal_pair = personal.get("main_pair") or {}
+        personal_heldout = personal_pair.get("heldout") or {}
+        lines.extend(
+            [
+                f"- Corpus: {personal_corpus.get('label')} "
+                f"({personal_corpus.get('documents')} documents); "
+                f"fingerprint: {personal_corpus.get('fingerprint')}",
+                f"- Model: {personal_model.get('model_name')} "
+                f"({personal_model.get('model_type')}); retrieval: {personal.get('retrieval')}; "
+                f"top_k: {personal.get('top_k')}",
+                f"- Held-out N: {personal_heldout.get('n')}; admissible for adopt: "
+                f"{personal.get('admissible_for_adopt')}",
+                "",
+                "| Split | N | baseline mean | candidate mean | mean delta | 95% CI | "
+                "1/N floor | helped/hurt/unchanged | winner |",
+                "|---|---|---|---|---|---|---|---|---|",
+            ]
+        )
+        lines.extend(
+            _gate_line(split, personal_pair[split])
+            for split in SPLITS
+            if isinstance(personal_pair.get(split), Mapping)
+        )
+        lines.extend(
+            [
+                "",
+                "### Personal per-leg",
+                "",
+                "| leg | N | mean delta | 1/N floor | sufficient | winner |",
+                "|---|---|---|---|---|---|",
+            ]
+        )
+        for leg, gate_block in (personal.get("per_leg") or {}).items():
+            lines.append(
+                f"| {leg} | {gate_block.get('n', 0)} | "
+                f"{_fmt(gate_block.get('mean_delta'))} | "
+                f"{_fmt(gate_block.get('noise_floor'))} | "
+                f"{gate_block.get('sufficient')} | {gate_block.get('winner')} |"
+            )
+        lines.extend(
+            [
+                "",
+                "### Personal per-language",
+                "",
+                "| language | N | mean delta | 1/N floor | sufficient | winner |",
+                "|---|---|---|---|---|---|",
+            ]
+        )
+        for language, gate_block in (personal.get("per_language") or {}).items():
+            lines.append(
+                f"| {language} | {gate_block.get('n', 0)} | "
+                f"{_fmt(gate_block.get('mean_delta'))} | "
+                f"{_fmt(gate_block.get('noise_floor'))} | "
+                f"{gate_block.get('sufficient')} | {gate_block.get('winner')} |"
+            )
+        lines.extend(
+            [
+                "",
+                "### Personal per-leg x per-language",
+                "",
+                "| leg | language | N | mean delta | 1/N floor | sufficient | winner |",
+                "|---|---|---|---|---|---|---|",
+            ]
+        )
+        for leg, languages in (personal.get("per_leg_language") or {}).items():
+            for language, gate_block in languages.items():
+                lines.append(
+                    f"| {leg} | {language} | {gate_block.get('n', 0)} | "
+                    f"{_fmt(gate_block.get('mean_delta'))} | "
+                    f"{_fmt(gate_block.get('noise_floor'))} | "
+                    f"{gate_block.get('sufficient')} | {gate_block.get('winner')} |"
+                )
+        insufficient = ", ".join(personal.get("insufficient_groups") or []) or "none"
+        lines.extend(
+            [
+                "",
+                f"Insufficient groups (N < {SUPPRESS_BELOW}): {insufficient}",
+                "",
+                "### Personal costs",
+                "",
+                "| arm | backend | generator_calls | cache_hits | cache_hit_rate |",
+                "|---|---|---|---|---|",
+            ]
+        )
+        for arm, cost in (personal.get("costs") or {}).items():
+            lines.append(
+                f"| {arm} | {cost.get('backend')} | {cost.get('generator_calls')} | "
+                f"{cost.get('cache_hits')} | {cost.get('cache_hit_rate')} |"
+            )
+        llm = personal.get("llm_generator_arm") or {}
+        lines.extend(
+            [
+                "",
+                "### LLM diagnostic arm",
+                "",
+                f"- status: {llm.get('status')}; enters decision: {llm.get('enters_decision')}",
+            ]
+        )
+        if llm.get("status") == "ran":
+            llm_costs = llm.get("costs") or {}
+            lines.append(
+                f"- backend: {llm.get('backend')}; generator_calls: "
+                f"{llm_costs.get('generator_calls')}; cache_hits: {llm_costs.get('cache_hits')}; "
+                f"cache_hit_rate: {llm_costs.get('cache_hit_rate')}; fallback_reasons: "
+                f"{llm_costs.get('fallback_reasons')}"
+            )
+        else:
+            lines.append(f"- {llm.get('reason')}")
+    else:
+        lines.extend(
+            [
+                f"Status: {personal_status} -- {personal.get('reason')}.",
+                "",
+                "The verdict track has insufficient evidence; the default is unchanged "
+                "(keep-default).",
+            ]
+        )
+
     lines.extend(
         [
             "",
@@ -1971,6 +2531,62 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Evaluate tuning adequacy only, print it as JSON, and write no artifact",
     )
+    parser.add_argument(
+        "--corpus",
+        action="append",
+        type=Path,
+        default=None,
+        help="Approved corpus root for the personal track (repeatable)",
+    )
+    parser.add_argument(
+        "--corpus-label",
+        default=None,
+        help="Corpus label recorded in the artifact (default: first root's basename)",
+    )
+    parser.add_argument(
+        "--require-language",
+        action="append",
+        dest="require_language",
+        default=None,
+        help="Widen sampling until this language has enough held-out queries (repeatable)",
+    )
+    parser.add_argument(
+        "--scratch-root",
+        type=Path,
+        default=DEFAULT_SCRATCH_ROOT,
+        help="Scratch root for the personal DB (default: .planning/tmp/phase-27)",
+    )
+    parser.add_argument("--db", type=Path, default=None, help="Personal scratch DB path")
+    parser.add_argument(
+        "--saved-run", type=Path, default=None, help="Saved run to replay on the personal track"
+    )
+    parser.add_argument(
+        "--run-stages",
+        action="store_true",
+        help="Run the personal stage table, then replay the saved run it writes",
+    )
+    parser.add_argument(
+        "--llm-anchor-gguf",
+        type=Path,
+        default=None,
+        help="Optional local GGUF for the diagnostic LLM anchor arm (never enters the verdict)",
+    )
+    parser.add_argument(
+        "--insufficient-reason",
+        choices=INSUFFICIENT_REASONS,
+        default=None,
+        help="Record a scripted insufficient personal block instead of running",
+    )
+    parser.add_argument(
+        "--insufficient-detail",
+        default=None,
+        help="Detail text recorded (and redacted) with --insufficient-reason",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print the personal stage plan as JSON without running anything",
+    )
     parser.add_argument("--json", action="store_true", help="Emit a machine-readable summary")
     return parser
 
@@ -1992,12 +2608,48 @@ def _run_preflight() -> int:
     return EXIT_OK if adequacy["passed"] else EXIT_INSUFFICIENT
 
 
-def main(argv: list[str] | None = None) -> int:
+def _personal_cli(args: argparse.Namespace) -> int:
+    """Validate the personal-track option combination and run it."""
+    has_script = args.insufficient_reason is not None
+    has_saved = args.saved_run is not None and args.db is not None
+    has_stages = bool(args.run_stages and args.corpus)
+    if not (has_script or has_saved or has_stages):
+        _emit_err(
+            "REFUSED: --track personal needs --insufficient-reason, "
+            "--saved-run + --db, or --run-stages + --corpus"
+        )
+        return EXIT_REFUSED
+    code, _artifact = run_personal_track(
+        out_dir=args.out_dir,
+        scratch_root=args.scratch_root,
+        corpus=tuple(args.corpus or ()),
+        corpus_label=args.corpus_label,
+        require_languages=tuple(args.require_language or ()),
+        saved_run=args.saved_run,
+        db=args.db,
+        run_stages=args.run_stages,
+        llm_anchor_gguf=args.llm_anchor_gguf,
+        insufficient_reason=args.insufficient_reason,
+        insufficient_detail=args.insufficient_detail,
+        force=args.force,
+        dry_run=args.dry_run,
+        output_json=args.json,
+    )
+    return code
+
+
+def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911 - exit-code mapping by mode
     """Run the requested mode; return 0 success, 1 failure, 2 refusal, 3 insufficient."""
     args = build_parser().parse_args(argv)
     if args.track == "personal":
-        _emit_err("REFUSED: the personal track is implemented by a later Phase 27 plan")
-        return EXIT_REFUSED
+        try:
+            return _personal_cli(args)
+        except RuntimeError as exc:
+            _emit_err(f"REFUSED: {exc}")
+            return EXIT_REFUSED
+        except (OSError, sqlite3.Error, ValueError) as exc:
+            _emit_err(f"FAIL: {exc}")
+            return EXIT_FAIL
     try:
         if args.preflight_only:
             return _run_preflight()
