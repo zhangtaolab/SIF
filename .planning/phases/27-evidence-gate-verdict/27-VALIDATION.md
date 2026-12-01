@@ -3,15 +3,16 @@ phase: "27"
 slug: "evidence-gate-verdict"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
 # audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: "2026-11-30"
 ---
 
 # Phase 27 — Validation Strategy
 
-> Per-phase validation contract for feedback sampling during execution.
+> Per-phase validation contract for feedback sampling during execution. This map was
+> reconciled against the written plans and audited on 2026-12-01 (see Audit Findings).
 
 ---
 
@@ -21,16 +22,21 @@ created: "2026-11-30"
 |----------|-------|
 | **Framework** | pytest 9.0.3 + pytest-cov 7.1.0 |
 | **Config file** | `pyproject.toml` → `[tool.pytest.ini_options]` (`addopts = --cov=src/sif ...`), `[tool.coverage.report] fail_under = 90` |
-| **Quick run command** | `.venv/bin/python -m pytest tests/unit/scripts/test_four_arm_eval.py tests/unit/search/test_bench_snapshot.py -q --no-cov` |
-| **Full suite command** | `.venv/bin/python -m pytest -q` (the `.venv` lacks `torch`, so use the pytest fallback rather than `make test`) |
-| **Estimated runtime** | ~60 seconds (quick) |
+| **Quick run command** | `.venv/bin/python -m pytest tests/unit/scripts/test_four_arm_eval.py -q --no-cov` |
+| **Full suite command** | `.venv/bin/python -m pytest --ignore=tests/unit/inference/test_reranker.py -q` (local form) |
+| **Estimated runtime** | ~15 seconds (quick, 55 tests); ~240 seconds (full) |
+
+The local form keeps `--ignore=tests/unit/inference/test_reranker.py` because those tests build
+against the real model cache (accepted risk T-19-36). The earlier note that `.venv` lacks `torch`
+no longer holds since the 2026-12-01 rebuild. `make test` resolves to a bare `pytest` from the
+base interpreter, so it is not used.
 
 ---
 
 ## Sampling Rate
 
-- **After every task commit:** Run `.venv/bin/python -m pytest tests/unit/scripts/test_four_arm_eval.py tests/unit/search/test_bench_snapshot.py -q --no-cov`
-- **After every plan wave:** Run `.venv/bin/python -m pytest -q`
+- **After every task commit:** Run `.venv/bin/python -m pytest tests/unit/scripts/test_four_arm_eval.py -q --no-cov`
+- **After every plan wave:** Run the full suite command
 - **Before `/gsd-verify-work`:** Full suite must be green
 - **Max feedback latency:** 60 seconds
 
@@ -38,39 +44,40 @@ created: "2026-11-30"
 
 ## Per-Task Verification Map
 
-Task IDs and plan/wave columns are provisional: they follow the researcher's recommended decomposition (`27-01` Wave 1 → `27-02` Wave 2 and `27-03` Wave 3 → `27-04` Wave 4) and are reconciled against the written PLAN.md files by `/gsd-validate-phase 27`. Threat refs are assigned when each PLAN.md gets its `<threat_model>` block.
+Task IDs follow the written plans (`27-0N`, task index). Every `-k` command below was run on
+2026-12-01 and the number in the status column is what it selected and passed. The six instrument
+rows cover all 55 tests of the file; `two_track_direction_disagreement_never_adopts` belongs to
+two rows because it is both a gate rule and a verdict rule.
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 27-01-01 | 01 | 1 | EVL-01 | TBD in PLAN.md | Frozen fixture is read, never written | unit | `pytest tests/unit/scripts/test_four_arm_eval.py::test_committed_four_arms_evaluate_on_frozen_fixture -q --no-cov` | ❌ W0 | ⬜ pending |
-| 27-01-01 | 01 | 1 | EVL-01 | TBD in PLAN.md | `anchor:` route is not reinterpreted on personal query text | unit | `pytest tests/unit/scripts/test_four_arm_eval.py::test_anchor_route_equals_literal_anchor_terms -q --no-cov` | ❌ W0 | ⬜ pending |
-| 27-01-02 | 01 | 1 | EVL-02 | — | N/A | unit | `pytest tests/unit/scripts/test_four_arm_eval.py::test_recall_at_10_uses_positive_grade_denominator -q --no-cov` | ❌ W0 (metric itself covered in `test_benchmark_metrics.py`) | ⬜ pending |
-| 27-01-02 | 01 | 1 | EVL-02 | — | N/A | unit | `pytest tests/unit/scripts/test_four_arm_eval.py::test_diagnostic_arm_gain_gap -q --no-cov` | ❌ W0 | ⬜ pending |
-| 27-01-03 | 01 | 1 | EVL-03 | — | N/A | unit | `pytest tests/unit/scripts/test_four_arm_eval.py::test_committed_heldout_gate_is_structurally_unadmissible -q --no-cov` | ❌ W0 (gate itself covered in `test_personal_bench.py`) | ⬜ pending |
-| — (existing) | — | — | EVL-03 | — | N/A | unit | `pytest tests/unit/search/test_personal_bench.py -q --no-cov` | ✅ existing | ✅ green |
-| 27-01-04 | 01 | 1 | EVL-04 | TBD in PLAN.md | No fabricated per-language rows or cost numbers | unit | `pytest tests/unit/scripts/test_four_arm_eval.py::test_per_language_is_insufficient_and_costs_are_zero -q --no-cov` | ❌ W0 | ⬜ pending |
-| 27-01-04 | 01 | 1 | EVL-04 | — | N/A | unit | `pytest tests/unit/scripts/test_four_arm_eval.py::test_latency_fields_are_present_and_non_negative -q --no-cov` | ❌ W0 | ⬜ pending |
-| 27-01-05 | 01 | 1 | EVL-05 | — | N/A | unit | `pytest tests/unit/scripts/test_four_arm_eval.py::test_tuning_rank_tie_rule_is_strict_at_epsilon -q --no-cov` | ❌ W0 | ⬜ pending |
-| 27-01-05 | 01 | 1 | EVL-05 | — | N/A | unit | `pytest tests/unit/scripts/test_four_arm_eval.py::test_default_hybrid_arm_reproduces_snapshot -q --no-cov` | ❌ W0 (related `test_bench_snapshot.py` exists) | ⬜ pending |
-| 27-01-05 | 01 | 1 | EVL-05 | TBD in PLAN.md | Personal paths / query text are not leaked into artifacts | unit | `pytest tests/unit/scripts/test_four_arm_eval.py::test_artifact_and_csv_are_same_source -q --no-cov` | ❌ W0 | ⬜ pending |
-| 27-01-05 | 01 | 1 | EVL-05 | TBD in PLAN.md | Artifact overwrite is guarded by track identity | unit | `pytest tests/unit/scripts/test_four_arm_eval.py::test_overwrite_guard_refuses_different_track -q --no-cov` | ❌ W0 | ⬜ pending |
-| 27-01-05 | 01 | 1 | EVL-05 | TBD in PLAN.md | Missing evidence is never turned into a verdict | unit | `pytest tests/unit/scripts/test_four_arm_eval.py::test_absent_personal_corpus_is_insufficient -q --no-cov` | ❌ W0 | ⬜ pending |
-| — (existing) | 04 | 4 | CTR (inherited) | TBD in PLAN.md | MCP 7 tools / 5 wire goldens / 13 runtime deps unchanged | unit | `pytest tests/unit/mcp/test_wire_transcripts.py tests/unit/mcp/test_packaging.py -q --no-cov` | ✅ existing (`13 passed`) | ✅ green |
-| — (existing) | 04 | 4 | CTR (inherited) | TBD in PLAN.md | Default path imports no anchor module; default MATCH byte-identical | unit | `pytest tests/unit/search/test_anchor_injection.py -q --no-cov` | ✅ existing | ✅ green |
-| — (existing) | 04 | 4 | ROADMAP SC4 (docs) | — | N/A | unit / CLI | `pytest tests/test_docs.py -q --no-cov` ; `make docs-generate && git diff --exit-code docs/cli-reference.md docs/configuration.md` | ✅ existing | ✅ green |
+| 27-01-01 | 01 | 1 | EVL-01, EVL-03, EVL-05 | T-27-01 / T-27-02 | The decision reads only the two main-pair gates; a changed fixture hash is refused before any write; artifacts carry no absolute path | unit (zero model) | `pytest tests/unit/scripts/test_four_arm_eval.py -k "structurally_unadmissible or same_source or refuses_different_track or tampered_fixture" -q --no-cov` | ✅ | ✅ green (4) |
+| 27-01-02 | 01 | 1 | EVL-01, EVL-02, EVL-04 | T-27-03 / T-27-04 | Display means come from `math.fsum` and gates from `noise_gate`; rule-anchor costs read zero and never a hit rate | unit (zero model) | `pytest tests/unit/scripts/test_four_arm_eval.py -k "four_arms_evaluate or recall_at_10 or diagnostic_arm_gain_gap or per_language_is_insufficient or latency_fields or missing_sqlite_vec or committed_json" -q --no-cov` | ✅ | ✅ green (7) |
+| 27-02-01 | 02 | 2 | EVL-03, EVL-05 | T-27-05 / T-27-06 | Adequacy reads the tuning split only; a failed adequacy spends no four-arm budget; the committed track can never adopt | unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "tie_rule or adequacy or boundaries or never_adopt or preflight or limitation_text" -q --no-cov` | ✅ | ✅ green (9) |
+| 27-02-02 | 02 | 2 | EVL-03, EVL-04, EVL-05 | T-27-07 | A default arm that misses the snapshot fails the run; constants mirror the shipped values; non-finite floats are refused | unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "reproduces_snapshot or snapshot_mismatch or anchor_route_equals or constants_match or display_means or rerun_has_identical or non_finite" -q --no-cov`; `pytest tests/unit/search/test_bench_snapshot.py -q --no-cov` | ✅ | ✅ green (7 + 15) |
+| 27-03-01 | 03 | 3 | EVL-01, EVL-02, EVL-03, EVL-04, EVL-05 | T-27-08 / T-27-09 / T-27-11 | Untrusted saved-run JSON is validated and every failure maps to an insufficient block; a missing or relative GGUF path is refused before the embedder loads | unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "stage_commands or personal_replay or llm_diagnostic or failed_personal_stage or eval_stage_without or llm_anchor_gguf or unavailable_embedder or unresolved_saved_target or invalid_saved_run or required_languages or small_per_leg or ran_llm_diagnostic" -q --no-cov` | ✅ | ✅ green (15) |
+| 27-03-02 | 03 | 3 | EVL-01, EVL-03, EVL-05 | T-27-09 / T-27-10 / T-27-12 | Paths outside the scratch root and merges without a same-instrument artifact are refused; failure details are redacted; absent evidence stays `keep-default` | unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "absent_personal or disagreement or merge or never_clobber or dry_run or every_condition or refusals_exit_two or stage_oserror or redacts or renders_the_personal_block or json_prints_one_machine_summary_after" -q --no-cov` | ✅ | ✅ green (14) |
+| 27-06-01 | 06 | 4 | EVL-01, EVL-02, EVL-03, EVL-04, EVL-05 | T-27-13 / T-27-SC | Two independent runs share one content digest; the committed block's measured values are pinned | unit + shell gates | `pytest tests/unit/scripts/test_four_arm_eval.py -k "rerun_has_identical or structurally_unadmissible" -q --no-cov`; plan verify lines 108-116, re-run 2026-12-01 (adequacy values, two-run digest, instrument hash) | ✅ | ✅ green (2 + gates) |
+| 27-04-01 | 04 | 5 | EVL-01, EVL-03, EVL-05 | T-27-14 / T-27-15 | Hard human gate: nothing runs on a personal corpus without an explicit operator choice | human gate + probes | probes at `27-04-PLAN.md` lines 119-124, run before dispatch on 2026-12-01 | n/a | ✅ answered (option A) |
+| 27-04-02 | 04 | 5 | EVL-01, EVL-03, EVL-04, EVL-05 | T-27-15 / T-27-16 | A committed re-run never clobbers recorded personal evidence; the merge carries the committed diagnostics | shell assert + unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "never_clobbers or carries_the_committed" -q --no-cov`; plan verify line 155 (read-only), re-run 2026-12-01 | ✅ | ✅ green (2 + gate) |
+| 27-05-01 | 05 | 6 | EVL-01 to EVL-05 (ROADMAP SC4) | T-27-18 | Doc numbers come from the artifact and cite its content digest | docs tests + shell gates | `pytest tests/test_docs.py -q --no-cov`; both docs generators, re-run 2026-12-01 with zero diff; the artifact assert at `27-05-PLAN.md` line 169, re-run 2026-12-01 (exit 0) | ✅ | ✅ green |
+| 27-05-02 | 05 | 6 | — | T-27-17 / T-27-SC | Product code, dependencies, MCP paths and fixtures are unchanged | shell gates | the three zero-diff commands, re-run 2026-12-01 (all empty); `pytest tests/unit/mcp/test_wire_transcripts.py tests/unit/mcp/test_packaging.py -q --no-cov` | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
+
+Not re-run in this audit, on purpose: the two plan commands that invoke the instrument on its
+default output path (`27-04-PLAN.md` line 158, which must exit 2 at the overwrite guard). The
+guard they exercise is pinned by `test_committed_rerun_never_clobbers_personal_block` and
+`test_overwrite_guard_refuses_different_track`.
 
 ---
 
 ## Wave 0 Requirements
 
-- [ ] `tests/unit/scripts/test_four_arm_eval.py` — the 12 tests listed above for EVL-01..05
-- [ ] `tests/unit/scripts/__init__.py` — already exists; reuse the spec-loading pattern from `test_chunk_sweep.py` (`_load_module`)
-- [ ] No new shared fixture: `tests.support.bench.build_bench_db` + `ConceptEmbedder` are the substrate and the fixture is the frozen pack
-- [ ] Framework install: none — pytest and sqlite-vec are present
-
-*The Wave 0 tests land with plan `27-01` (Wave 1), which creates the instrument they exercise.*
+- [x] `tests/unit/scripts/test_four_arm_eval.py` — landed with plan `27-01`; extended by `27-02`, `27-03`, quick task `261201-gag` and this audit (30 → 55 tests)
+- [x] `tests/unit/scripts/__init__.py` — exists; the spec-loading pattern from `test_chunk_sweep.py` is reused
+- [x] No new shared fixture: `tests.support.bench.build_bench_db` + `ConceptEmbedder` remain the substrate
+- [x] Framework install: none
 
 ---
 
@@ -78,9 +85,109 @@ Task IDs and plan/wave columns are provisional: they follow the researcher's rec
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| Personal-corpus run (`sif eval --personal --min-heldout 101`, then the four arms in literal mode) | EVL-01, EVL-03, EVL-04, EVL-05 | Needs a user-approved corpus and a real embedder; both are absent in this environment (the Phase 24 corpus path no longer exists, the model cache is empty before the run). Absence is the `insufficient-evidence` path, not a test failure. | Run by plan `27-04`: the operator chose option A (approved corpus + operator-supplied interpreter) and the personal stage table ran end to end, exit 0. The artifact records `tracks.personal_corpus.status: ran` with held-out N=114 (clears the 101 floor), corpus label `ScholarCopilot-Dev`, fingerprint `ac774aa32bb394d2`; the merged verdict is `keep-default` / `evidence_status: sufficient`. |
-| Deterministic rerun of the committed-track artifacts | EVL-01, EVL-03, EVL-05 | Byte-identical JSON/CSV on a rerun is asserted by SHA-256 in the task verify, not by a pytest test. | Recorded by plan `27-06`: two independent committed-track runs to separate output directories produced the same `reproducibility.content_sha256` (`ef267c09e6a9…`) and a byte-identical `four-arm-delta.csv`; latency and timestamps are excluded from the content digest. |
-| p50/p95 latency values | EVL-04 | Latency is not deterministic, so it is recorded as a local observation and never asserted in CI. | Inspected in the artifact: the `latency` block is present for the committed and personal tracks, `latency.reproducible` is `false`, `latency.observation` reads `local, hardware-dependent; recorded, never asserted`, and every p50/p95/cold-start value is non-negative. |
+| Personal-corpus replay through the real file-DB path with the real embedder (`_replay_saved_personal` success branch) | EVL-01, EVL-03, EVL-04, EVL-05 | Needs the operator-approved corpus and a real embedder | Ran as option A on 2026-12-01: `tracks.personal_corpus.status: ran`, held-out N=114, label `ScholarCopilot-Dev`, fingerprint `ac774aa32bb394d2`. Every branch around it (stage plan, replay, merge, verdict, all failure paths) is unit-tested with injected doubles. |
+| Operator check that the personal block names the corpus they approved (`27-04` Task 2) | EVL-01 | Only the operator knows which corpus they approved | Open human check. Read the `Personal corpus track` section of `27-VERDICT.md` and confirm the label. Carried to UAT. |
+| Specific p50/p95 latency values | EVL-04 | Non-deterministic by design; recorded, never asserted | Block shape, non-negativity and exclusion from the content digest are tested (`test_latency_fields_are_present_and_non_negative`, `test_committed_rerun_has_identical_content_digest`). |
+
+*Every requirement has automated verification; these rows are real-environment and human checks that supplement it.*
+
+---
+
+## Audit Findings (2026-12-01)
+
+**Method.** The planner's seed map was provisional (task IDs and rows followed the researcher's
+decomposition, every row `⬜ pending`). It was rebuilt from the written plans, then each behaviour
+was checked against what the instrument's tests actually execute: line and branch coverage of
+`scripts/four_arm_eval.py`, followed by read-only probes of every unexecuted branch.
+
+**Result.** Before the audit the 30 tests executed 87% of the instrument's lines and no test at
+all ran on several guards the verdict depends on. 22 behaviours had no test that could fail. The
+operator chose "Fix all gaps"; two passes of `gsd-nyquist-auditor` added 25 tests, with no
+implementation change.
+
+| Pass | Gaps | Tests added | Lines executed | Missed branches |
+|------|------|-------------|----------------|-----------------|
+| before | — | — | 87% | 38 |
+| after pass 1 | 17 | 20 | 96% | 13 |
+| after pass 2 | 5 | 5 | 97% | 8 |
+
+**Pass 1 (17 gaps, 20 tests).** Failed tuning adequacy skips the four-arm budget (2 tests); default-arm
+snapshot mismatch fails the run; tampered fixture refused before any write; non-finite floats refused
+and negative zero normalized; missing sqlite-vec fails clearly; failed personal stage and an eval
+payload without `run_path` recorded as insufficient (2 tests); relative or missing GGUF path refused
+before the embedder loads; unavailable embedder recorded; unresolved saved target and invalid saved
+run recorded with their reasons (2 tests); insufficient details redacted; three personal-track
+refusals exit 2; merge without a committed artifact refused; stage `OSError` exits 1; the report
+renders the personal block's rows; LLM fallback reasons tallied; `--require-language` reaches the
+eval command; `--json` prints one machine summary.
+
+**Pass 2 (5 gaps, 5 tests).** Found by re-measuring after pass 1: an artifact with no committed
+block is refused on merge; `--json` prints one summary after a personal stage run; a per-leg group
+under 10 queries is named in `insufficient_groups`; the report renders an LLM arm that ran; the
+limitation text at and above N=101.
+
+**Mutation proof.** 33 source-level mutants of `scripts/four_arm_eval.py`, applied in memory (the
+file on disk was never edited), each run against the whole test file: 28 for pass 1 and 5 for pass
+2. All 33 were killed, each only by new tests (one by two of them). Under every mutant all 30
+pre-existing tests stayed green, which is what shows the gaps were real. None survived, none
+errored, and the run guard against writes inside the repository never tripped. The runner and its
+log were kept in scratch and are not committed; the mutant list is in the table below.
+
+| Mutant disables | Killed only by |
+|-----------------|----------------|
+| adequacy guard in `run_committed_track` | `test_failed_tuning_adequacy_skips_the_four_arm_budget` |
+| preflight exit code on failed adequacy | `test_failed_tuning_adequacy_preflight_exits_three` |
+| snapshot-mismatch guard | `test_default_arm_snapshot_mismatch_fails_the_run` |
+| fixture-hash guard | `test_tampered_fixture_is_refused_before_any_write` |
+| non-finite refusal; negative-zero normalization | `test_non_finite_floats_are_refused_and_negative_zero_is_normalized` |
+| sqlite-vec guard | `test_missing_sqlite_vec_fails_clearly` |
+| non-zero stage exit; `KeyError` no longer caught | `test_failed_personal_stage_is_recorded_as_insufficient`; `test_eval_stage_without_run_path_is_recorded_as_insufficient` |
+| GGUF path guard | `test_llm_anchor_gguf_must_be_an_existing_absolute_path` |
+| `no_embedder` reason | `test_unavailable_embedder_is_recorded_as_insufficient` |
+| target classifier; `ValueError` reason | `test_unresolved_saved_target_is_recorded_with_its_reason`; `test_invalid_saved_run_is_recorded_with_its_reason` |
+| corpus-root loop; home replacement in `redact_paths` | `test_insufficient_detail_redacts_home_roots_and_absolute_paths` |
+| unknown-reason guard, scratch-path guard, no-mode refusal (function and CLI) | `test_personal_track_refusals_exit_two` |
+| missing-artifact guard; missing committed block | `test_personal_merge_without_a_committed_artifact_is_refused`; `test_personal_merge_refuses_an_artifact_without_a_committed_track` |
+| `OSError` → exit 1 mapping | `test_personal_stage_oserror_exits_one` |
+| report loops for per-leg, per-language, per-leg × per-language, costs | `test_report_renders_the_personal_block_gate_rows` |
+| LLM-arm report block | `test_report_renders_a_ran_llm_diagnostic_arm` |
+| fallback tally | `test_llm_diagnostic_arm_tallies_fallback_reasons` |
+| `--require-language` loop | `test_required_languages_reach_the_eval_stage_command` |
+| `--json` summary (committed; personal stage) | `test_committed_json_prints_one_machine_summary`; `test_personal_json_prints_one_machine_summary_after_a_failed_stage` |
+| `leg=` group naming | `test_small_per_leg_group_is_named_in_insufficient_groups` |
+| limitation floor | `test_limitation_text_names_both_sides_of_the_heldout_floor` |
+
+**Four brief values were wrong and corrected by the auditor** (the tests assert the real
+behaviour): `round_floats` keeps tuples; the stage-failure `detail` is a string, not a dict; the
+eval-without-`run_path` `detail` is a string too, and its runner stub must answer all four
+stages; and the redaction regex consumes the semicolon after an absolute path.
+
+**Gates on the final tree (2026-12-01).** `ruff check src tests` and `ruff format --check src tests`
+clean. Full suite in the local form: 3436 passed, 1 skipped at 94.17% coverage (the phase's
+earlier record was 3411 passed; the 25 new tests account for the difference). The committed
+evidence under `bench/` was byte-identical before and after the audit.
+
+**Still never executed (the remaining 3%).** Import fallbacks and the `__main__` guard; two
+defensive branches that cannot be reached with the current stage table or fixture (the
+`saved_path is None` arm, `arm_summary` with zero evaluations); formatting defaults for `None`
+cells and default report paths; the real-embedder replay path (first manual row above); and the
+corrupt-artifact branch (observation 3 below).
+
+**Observations, not test gaps (passed to the security record and the code review).**
+
+1. `--json` prints nothing on the `--insufficient-reason` path although its help text promises a
+   machine-readable summary. The other personal-track paths do print one, and two tests now pin
+   that. The instrument was final for Phase 27, so this was not changed.
+2. The `detail` of an `insufficient` block is a stringified Python dict for stage failures, and it
+   can keep a relative document path from the personal corpus after `redact_paths` has removed the
+   home directory, corpus roots and absolute paths. The committed evidence is unaffected because its
+   personal block is `ran`.
+3. `_existing_artifact` treats an unreadable or non-mapping artifact file as absent, so the
+   overwrite guard does not run for it. Left without a test on purpose: whether that is the wanted
+   behaviour is an owner decision, and a test would fix it.
+4. A corpus root reached through a symlinked directory (macOS `/tmp`) is redacted by the generic
+   absolute-path rule instead of being replaced by its basename, because `redact_paths`
+   substitutes only the resolved form. Nothing leaks either way.
 
 ---
 
@@ -90,7 +197,17 @@ Task IDs and plan/wave columns are provisional: they follow the researcher's rec
 - [x] Sampling continuity: no 3 consecutive tasks without automated verify
 - [x] Wave 0 covers all MISSING references
 - [x] No watch-mode flags
-- [x] Feedback latency < 60s (quick run: 45 passed in 10.60 s)
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] Feedback latency < 60s (quick run: 55 passed in about 15 s)
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** validated 2026-12-01 — COMPLIANT
+
+## Validation Audit 2026-12-01
+
+| Metric | Count |
+|---|---|
+| Gaps found | 22 |
+| Resolved | 22 |
+| Escalated | 0 |
+| Tasks | 11 |
+| Tests added | 25 |
