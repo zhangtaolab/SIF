@@ -5,11 +5,11 @@ milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRE
 current_phase: 27
 current_phase_name: Evidence Gate & Verdict
 status: executing
-stopped_at: Completed 27-04-PLAN.md
-last_updated: "2026-12-01T03:27:11.408Z"
+stopped_at: "Paused at 5/6 plans (9/11 tasks) before wave 6. 27-04 completed with option A: the personal track ran (5341 documents, held-out n 114) and the verdict is keep-default with evidence_status sufficient. Open defect before 27-05: the personal merge dropped diagnostics.vec_anchor_gain_gap from bench/anchor-verdict.json (WINDOWS entry 16), and 27-05 reads that block for the docs. Decide the repair, then run /gsd-execute-phase 27; read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work."
+last_updated: "2026-12-01T03:30:41.350Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 27 execution started
-state_head: 14ea86be326532ea6ae2535359f3431068074a00
+state_head: 61623440e2d461c0f4017352d1c5e64c3d26a245
 progress:
   total_phases: 3
   completed_phases: 2
@@ -471,8 +471,8 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ## Session Continuity
 
-Last session: 2026-12-01T03:27:11.375Z
-Stopped at: Completed 27-04-PLAN.md
+Last session: 2026-12-01T03:30:41.315Z
+Stopped at: Paused at 5/6 plans (9/11 tasks) before wave 6. 27-04 completed with option A: the personal track ran (5341 documents, held-out n 114) and the verdict is keep-default with evidence_status sufficient. Open defect before 27-05: the personal merge dropped diagnostics.vec_anchor_gain_gap from bench/anchor-verdict.json (WINDOWS entry 16), and 27-05 reads that block for the docs. Decide the repair, then run /gsd-execute-phase 27; read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work.
 Resume file: None
 
 - **Nyquist validation of Phases 25 and 26 (2026-11-30):** `/gsd-validate-phase 25` and `26` audited both validation strategies. Phase 26: 7 behaviors had no test that could fail; `c1bfdba2` added 13 test functions (14 tests in 7 files; no implementation change), and each was shown to fail under an in-process mutation of the behavior it guards. `26-VALIDATION.md` is `validated` / `nyquist_compliant: true`; `26-VERIFICATION.md` was regenerated `passed` 6/6 with the owner's 2026-11-28 override unchanged (`b91aad09`). Phase 25: recorded as PARTIAL (`nyquist_compliant: false`) by the owner's choice; the day's re-run reproduced the committed delta evidence row for row and confirmed the recorded MCP contract facts against the live source. `26-REVIEW.md` INFO-1 is corrected in `26-REVIEW-DISPOSITION.md`: the vocabulary guard keeps a multi-word anchor when the phrase occurs in the index. Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-secure-phase 25`. Nothing from 2026-11-30 is pushed, so the new tests have not run in CI.
