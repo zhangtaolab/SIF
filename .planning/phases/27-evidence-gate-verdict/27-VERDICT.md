@@ -103,16 +103,16 @@ Local observation: hardware-dependent, not reproducible, never asserted. Exclude
 
 | Split | arm | p50 ms | p95 ms | cold start ms | samples |
 |---|---|---|---|---|---|
-| tuning | anchor | 0.273479 | 0.387386 | 0.151125 | 36 |
-| tuning | hybrid | 0.508813 | 0.539844 | 0.528541 | 36 |
-| tuning | hybrid+anchor | 0.652979 | 0.686896 | 0.552916 | 36 |
-| tuning | lex | 0.100584 | 0.119333 | 0.100167 | 36 |
-| tuning | vec+anchor | 0.417605 | 0.441032 | 0.432291 | 36 |
-| held-out | anchor | 0.123938 | 0.176169 | 0.150458 | 20 |
-| held-out | hybrid | 0.508167 | 0.536563 | 0.502458 | 20 |
-| held-out | hybrid+anchor | 0.522875 | 0.553305 | 0.541708 | 20 |
-| held-out | lex | 0.103458 | 0.127277 | 0.099250 | 20 |
-| held-out | vec+anchor | 0.416292 | 0.433118 | 0.417250 | 20 |
+| tuning | anchor | 0.267270 | 0.385667 | 0.174833 | 36 |
+| tuning | hybrid | 0.515854 | 0.547115 | 0.503667 | 36 |
+| tuning | hybrid+anchor | 0.659979 | 0.710375 | 0.570958 | 36 |
+| tuning | lex | 0.104375 | 0.123813 | 0.093750 | 36 |
+| tuning | vec+anchor | 0.416583 | 0.436760 | 0.439042 | 36 |
+| held-out | anchor | 0.120938 | 0.171052 | 0.148209 | 20 |
+| held-out | hybrid | 0.501188 | 0.520092 | 0.493166 | 20 |
+| held-out | hybrid+anchor | 0.537271 | 0.569248 | 0.553458 | 20 |
+| held-out | lex | 0.106167 | 0.124179 | 0.101375 | 20 |
+| held-out | vec+anchor | 0.415480 | 0.427930 | 0.420708 | 20 |
 
 ## Personal corpus track
 

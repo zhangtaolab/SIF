@@ -16,6 +16,7 @@ import inspect
 import json
 import math
 import sys
+import uuid
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -638,6 +639,22 @@ def test_committed_rerun_has_identical_content_digest(committed_artifact):
     )
 
 
+def test_personal_latency_never_enters_the_content_digest(committed_artifact):
+    """The nested personal latency is stripped before hashing (WR-01)."""
+    with_latency = copy.deepcopy(committed_artifact)
+    block = four_arm_eval.insufficient_personal_block("no_approved_corpus")
+    block["latency"] = {"p50_ms": 1.0}
+    with_latency["tracks"]["personal_corpus"] = block
+    other_latency = copy.deepcopy(with_latency)
+    other_latency["tracks"]["personal_corpus"]["latency"]["p50_ms"] = 2.0
+
+    assert four_arm_eval.content_digest(with_latency) == four_arm_eval.content_digest(other_latency)
+
+    other_reason = copy.deepcopy(with_latency)
+    other_reason["tracks"]["personal_corpus"]["reason"] = "stage_failed"
+    assert four_arm_eval.content_digest(with_latency) != four_arm_eval.content_digest(other_reason)
+
+
 def _bench_saved_run(conn) -> SavedRun:
     """Build a bench-corpus SavedRun whose targets are the highest-grade path.
 
@@ -940,7 +957,14 @@ def test_absent_personal_corpus_is_insufficient(tmp_path, monkeypatch, committed
         assert verdict.defaults_changed is False
     assert list(absent.reasons) == ["personal_track_not_run"]
     assert list(not_run.reasons) == ["personal_track_not_run"]
-    assert "personal_track_insufficient:no_approved_corpus" in insufficient.reasons
+    assert list(insufficient.reasons) == ["personal_track_insufficient:no_approved_corpus"]
+    assert insufficient.conditions["personal_track_ran"] is False
+
+    unknown = four_arm_eval.decide_anchor_default(committed=committed, personal={"status": "bogus"})
+    assert list(unknown.reasons) == ["personal_track_insufficient:bogus"]
+    assert unknown.conditions["personal_track_ran"] is False
+    assert unknown.decision == "keep-default"
+    assert unknown.evidence_status == "insufficient"
 
     four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
     conn = four_arm_eval.build_committed_db()
@@ -1026,6 +1050,22 @@ def test_two_track_direction_disagreement_never_adopts(committed_artifact):
     assert verdict.decision == "keep-default"
     assert verdict.evidence_status == "insufficient"
     assert "two_track_direction_disagreement" in verdict.reasons
+
+
+def test_committed_heldout_positive_is_the_recorded_condition(committed_artifact):
+    """The nine-condition rule names the committed held-out direction (WR-03)."""
+    committed = committed_artifact["tracks"]["committed_fixture"]
+    assert round(committed["main_pair"]["heldout"]["mean_delta"], 6) == 0.0417
+    personal = _adoptable_personal(committed)
+    personal["main_pair"]["heldout"]["mean_delta"] = 0.0
+
+    verdict = four_arm_eval.decide_anchor_default(committed=committed, personal=personal)
+    assert verdict.conditions["committed_heldout_positive"] is True
+    assert len(verdict.conditions) == 9
+    assert "tracks_agree_in_direction" not in verdict.conditions
+    assert "two_track_direction_disagreement" not in verdict.reasons
+    assert verdict.decision == "keep-default"
+    assert verdict.evidence_status == "sufficient"
 
 
 def test_personal_merge_requires_matching_instrument(tmp_path, committed_artifact):
@@ -1116,6 +1156,49 @@ def test_personal_dry_run_invokes_no_subprocess(tmp_path, monkeypatch, capsys):
         assert command["stage"]
         assert command["argv"]
         assert all(key.startswith("SIF_") for key in command["env"])
+
+
+def test_personal_dry_run_never_echoes_credentials(tmp_path, monkeypatch, capsys):
+    """The dry run prints only the pinned ranking keys and never credentials (CR-02)."""
+    marker = uuid.uuid4().hex
+    anchor_key = f"anchor-key-{marker}"
+    anchor_base = f"https://user:{marker}@example.test/api"
+    api_key = f"api-key-{marker}"
+    monkeypatch.setenv("SIF_ANCHOR_API_KEY", anchor_key)
+    monkeypatch.setenv("SIF_ANCHOR_API_BASE", anchor_base)
+    monkeypatch.setenv("SIF_API_KEY", api_key)
+
+    def boom(*_args, **_kwargs):
+        raise AssertionError("dry-run must not spawn a subprocess")
+
+    monkeypatch.setattr(harrier_eval.subprocess, "run", boom)
+    code = four_arm_eval.main(
+        [
+            "--track",
+            "personal",
+            "--dry-run",
+            "--run-stages",
+            "--corpus",
+            str(tmp_path / "corpus"),
+            "--scratch-root",
+            str(tmp_path / "scratch"),
+            "--json",
+        ]
+    )
+    assert code == 0
+    out = capsys.readouterr().out
+    for planted in (anchor_key, anchor_base, api_key):
+        assert planted not in out
+    payload = json.loads(out)
+    for command in payload["commands"]:
+        assert all(key in harrier_eval.PINNED_RANKING_ENV for key in command["env"])
+
+    commands = four_arm_eval.build_personal_commands(
+        sys.executable, tmp_path / "scratch" / "personal.db", (tmp_path / "corpus",)
+    )
+    for command in commands:
+        assert "SIF_ANCHOR_API_KEY" not in command.env
+        assert "SIF_ANCHOR_API_BASE" not in command.env
 
 
 # --- Nyquist validation gaps (Phase 27) ---
@@ -1322,9 +1405,9 @@ def test_failed_personal_stage_is_recorded_as_insufficient(
     assert artifact["decision"] == "keep-default"
     assert artifact["evidence_status"] == "insufficient"
     assert artifact["defaults_changed"] is False
-    assert "personal_track_insufficient:stage_failed" in (tmp_path / "27-VERDICT.md").read_text(
-        encoding="utf-8"
-    )
+    assert artifact["rule"]["conditions"]["personal_track_ran"] is False
+    verdict_lines = (tmp_path / "27-VERDICT.md").read_text(encoding="utf-8").splitlines()
+    assert "**Reasons:** personal_track_insufficient:stage_failed" in verdict_lines
 
 
 def test_eval_stage_without_run_path_is_recorded_as_insufficient(

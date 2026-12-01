@@ -370,7 +370,7 @@ This section reports the Phase 27 four-arm evaluation of the anchor arm describe
 
 ### Verdict track
 
-The personal-corpus track, at held-out N ≥ 101, is the only track admissible for the adopt decision; the committed fixture track is a reproducible comparison and never decides the verdict. The artifact records `min_heldout_for_epsilon_win = 101`: under the strict `1/N` noise floor, a held-out mean delta of exactly 0.01 is strictly above the floor only once at least 101 queries are paired. Both tracks agree in direction, and the verdict is read from the personal track: `keep-default`, evidence status `sufficient`.
+The personal-corpus track, at held-out N ≥ 101, is the only track admissible for the adopt decision; the committed fixture track is a reproducible comparison and never decides the verdict. The artifact records `min_heldout_for_epsilon_win = 101`: under the strict `1/N` noise floor, a held-out mean delta of exactly 0.01 is strictly above the floor only once at least 101 queries are paired. The committed track's held-out main-pair delta is positive (+0.041700), so the committed comparison does not contradict the personal track; the verdict is read from the personal track, whose held-out main-pair delta is 0.000000: `keep-default`, evidence status `sufficient`.
 
 ### Four arms
 
@@ -494,20 +494,20 @@ The LFM3 GGUF is not bundled in the wheel or sdist and is never downloaded autom
 
 ### Artifacts and reproduction
 
-- `bench/anchor-verdict.json` — authoritative evidence; `content_sha256` starts `a672bc864453` (instrument `588d73cf2979`).
+- `bench/anchor-verdict.json` — authoritative evidence; `content_sha256` starts `bf03bc917df6` (instrument `01553d1a42b4`).
 - `bench/four-arm-delta.csv` — paired delta rows, same source as the JSON.
 - `27-VERDICT.md` — the generated report.
 
 ```bash
 # Committed track: tuning adequacy first, then the four-arm run.
 .venv/bin/python scripts/four_arm_eval.py --track committed --preflight-only --json
-.venv/bin/python scripts/four_arm_eval.py --track committed
+.venv/bin/python scripts/four_arm_eval.py --track committed --out-dir .planning/tmp/phase27-repro
 
 # Personal track on an approved corpus (substitute the interpreter and corpus root).
 {interpreter} scripts/four_arm_eval.py --track personal --run-stages --corpus {root}
 ```
 
-Exit code 3 means the evidence is insufficient (the committed fixture alone, or a personal run below the held-out floor); it is the expected outcome for the committed track and is not an error. Artifacts above live under `.planning/phases/27-evidence-gate-verdict/`.
+Exit code 3 means the evidence is insufficient (the committed fixture alone, or a personal run below the held-out floor); it is the expected outcome for the committed track and is not an error. Artifacts above live under `.planning/phases/27-evidence-gate-verdict/`. Without `--out-dir`, this command targets the committed evidence and is refused with exit 2 unless `--force` is passed; the fresh `--out-dir` above keeps the rerun away from it.
 
 ## Commands and Reproduction
 
@@ -537,7 +537,7 @@ sif eval --personal --compare <cache_dir>/eval/eval-<fingerprint>-<timestamp>.js
 
 # 7. Four-arm anchor evidence (Phase 27 runbook; see Anchor Four-Arm Evidence Gate above)
 .venv/bin/python scripts/four_arm_eval.py --track committed --preflight-only --json
-.venv/bin/python scripts/four_arm_eval.py --track committed
+.venv/bin/python scripts/four_arm_eval.py --track committed --out-dir .planning/tmp/phase27-repro
 ```
 
 Use `--no-save` on a diagnostic run that should not become a comparison substrate, and `--bm25-only` when the embed extra is unavailable (the default hybrid path fails loudly with an install remedy). Hybrid is the default and also requires the scoped index to contain embeddings: if it has none, the run fails with the `sif index embed` remedy instead of silently reporting BM25 results as `hybrid`. Pass `--bm25-only` to measure the BM25 path explicitly.

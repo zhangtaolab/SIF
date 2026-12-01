@@ -174,3 +174,10 @@ The open issue recorded above ("Merge path drops the committed `diagnostics.vec_
 - `reproducibility.instrument_sha256`: `588d73cf2979ee94cfe4922150f90d55e750060804fe94e018fb3c6882e24c8e` (replaces `9bab90deee27…` in Accomplishments above).
 - Merged `content_sha256`: `a672bc864453c02f1964fa41bc6f9944092241451089f118387cd20915d927b7`, replacing `d028698d…` in Accomplishments above. The personal block equals the one this summary records in every field except its own `latency` observations; that block-level copy is hardware-timed and does enter the content digest (only the top-level `latency` key is excluded), so the merged digest is not stable across replays.
 - `diagnostics.vec_anchor_gain_gap` is back in the merged artifact, identical to the 27-06 block, and the two gain-gap rows of `27-VERDICT.md` carry numbers again.
+
+## Regeneration Note (2026-12-01, review fixes)
+
+Quick task 261201-sf4 fixed code-review findings CR-01, CR-02, WR-01, WR-03 and WR-09 in the instrument and regenerated the evidence on 2026-12-01 after the three artifacts were backed up under the gitignored scratch root, the committed track was re-run with `--force`, and this plan's saved personal run was re-merged from the scratch DB by replay only, twice, so nothing was re-indexed or re-embedded.
+
+- `reproducibility.instrument_sha256`: `01553d1a42b4de84ddd9d3bb9f7f7dc98776f0c4d8d1df680d9a4e3785f0e582` (replaces `588d73cf2979…` in the note above).
+- Merged `content_sha256`: `bf03bc917df6e9310cceb8e4b763a1f47df2d045f81a6ec0963163a709f2c477`, replacing `a672bc86…` in the note above, with the personal block equal to the recorded one in every field except its own `latency` observations and the verdict unchanged (`keep-default`, evidence `sufficient`, `defaults_changed` false, the same four reasons); and the statement that the block-level `latency` no longer enters the content digest (WR-01), so two consecutive re-merges share one `content_sha256` and the note above no longer holds where it says the merged digest is not stable across replays.

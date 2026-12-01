@@ -115,14 +115,19 @@ INSUFFICIENT_REASONS: tuple[str, ...] = (
     INSUFFICIENT_TARGET_UNRESOLVED,
 )
 # The personal stage runs the shipped default embedder and factory ranking: the
-# API key, index path, prompt overrides and model-type/name pins are removed.
-# SIF_CACHE_DIR is never set or overridden (it locates models and saved runs).
+# API key, anchor credentials, index path, prompt overrides and model-type/name
+# pins are removed. SIF_CACHE_DIR is never set or overridden (it locates models
+# and saved runs).
 PERSONAL_REMOVED_ENV: tuple[str, ...] = (
     *harrier_eval.REMOVED_ENV,
+    "SIF_ANCHOR_API_KEY",
+    "SIF_ANCHOR_API_BASE",
     "SIF_MODEL_TYPE",
     "SIF_MODEL_NAME",
     "SIF_EMBEDDING_DIM",
 )
+# The dry run prints the pinned ranking keys only (CR-02).
+SAFE_DRY_RUN_ENV = frozenset(harrier_eval.PINNED_RANKING_ENV)
 STAGE_TIMEOUT_SECONDS = harrier_eval.STAGE_TIMEOUT_SECONDS
 
 CONDITION_COMMITTED_TUNING_ADEQUACY_PASSED = "committed_tuning_adequacy_passed"
@@ -133,7 +138,7 @@ CONDITION_HELDOUT_GATE_SUFFICIENT = "heldout_gate_sufficient"
 CONDITION_HELDOUT_CI_EXCLUDES_ZERO = "heldout_ci_excludes_zero"
 CONDITION_HELDOUT_MEAN_DELTA_AT_LEAST_EPSILON = "heldout_mean_delta_at_least_epsilon"
 CONDITION_HELDOUT_STRICTLY_ABOVE_NOISE_FLOOR = "heldout_strictly_above_noise_floor"
-CONDITION_TRACKS_AGREE_IN_DIRECTION = "tracks_agree_in_direction"
+CONDITION_COMMITTED_HELDOUT_POSITIVE = "committed_heldout_positive"
 
 PHASE25_MECHANISM = "RRF fusion of one BM25 probe per derived anchor (Phase 25 spike)"
 SHIPPED_ROUTE_MECHANISM = "single-leg OR-alternative FTS MATCH (Phase 26)"
@@ -280,10 +285,17 @@ def round_floats(value: Any) -> Any:
 
 
 def content_digest(artifact: Mapping[str, Any]) -> str:
-    """SHA-256 of the artifact with volatile and self-referential keys removed."""
+    """SHA-256 of the artifact with volatile and self-referential keys removed.
+
+    The nested personal-track latency is stripped too, so a replay is digest-stable.
+    """
     working = copy.deepcopy(dict(artifact))
     for key in ("generated_at", "environment", "latency", "reproducibility"):
         working.pop(key, None)
+    tracks = working.get("tracks")
+    personal = tracks.get("personal_corpus") if isinstance(tracks, Mapping) else None
+    if isinstance(personal, Mapping):
+        personal.pop("latency", None)
     payload = json.dumps(working, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
@@ -660,18 +672,20 @@ def decide_anchor_default(  # noqa: C901, PLR0915 - one straight-line rule with 
         CONDITION_HELDOUT_CI_EXCLUDES_ZERO: None,
         CONDITION_HELDOUT_MEAN_DELTA_AT_LEAST_EPSILON: None,
         CONDITION_HELDOUT_STRICTLY_ABOVE_NOISE_FLOOR: None,
-        CONDITION_TRACKS_AGREE_IN_DIRECTION: None,
+        CONDITION_COMMITTED_HELDOUT_POSITIVE: None,
     }
     if adequacy_ok is False:
         reasons.append(REASON_ADEQUACY_FAILED)
 
     status = personal.get("status") if isinstance(personal, Mapping) else None
-    personal_ran = personal is not None and status not in (None, "not_run")
+    personal_ran = status == "ran"
     conditions[CONDITION_PERSONAL_TRACK_RAN] = personal_ran
     if personal is None or status == "not_run":
         reasons.append(REASON_PERSONAL_NOT_RUN)
     elif status == "insufficient":
         reasons.append(f"{REASON_PERSONAL_INSUFFICIENT}:{personal.get('reason')}")
+    elif not personal_ran:
+        reasons.append(f"{REASON_PERSONAL_INSUFFICIENT}:{status}")
 
     if personal_ran:
         assert personal is not None
@@ -705,10 +719,11 @@ def decide_anchor_default(  # noqa: C901, PLR0915 - one straight-line rule with 
         if not floor_ok:
             reasons.append(REASON_NOT_ABOVE_FLOOR)
 
+    # The condition reads the committed track's held-out main-pair delta only.
     committed_gate = _heldout_gate_block(committed) or {}
-    direction_ok = committed_gate.get("mean_delta", 0.0) > 0
-    conditions[CONDITION_TRACKS_AGREE_IN_DIRECTION] = direction_ok
-    if personal_ran and not direction_ok:
+    committed_heldout_positive = committed_gate.get("mean_delta", 0.0) > 0
+    conditions[CONDITION_COMMITTED_HELDOUT_POSITIVE] = committed_heldout_positive
+    if personal_ran and not committed_heldout_positive:
         reasons.append(REASON_DIRECTION_DISAGREEMENT)
 
     personal_conditions = bool(
@@ -719,13 +734,15 @@ def decide_anchor_default(  # noqa: C901, PLR0915 - one straight-line rule with 
         and conditions[CONDITION_HELDOUT_MEAN_DELTA_AT_LEAST_EPSILON]
         and conditions[CONDITION_HELDOUT_STRICTLY_ABOVE_NOISE_FLOOR]
     )
-    adopt = bool(adequacy_ok and personal_ran and personal_conditions and direction_ok)
+    adopt = bool(
+        adequacy_ok and personal_ran and personal_conditions and committed_heldout_positive
+    )
     sufficient = bool(
         adequacy_ok
         and personal_ran
         and conditions[CONDITION_PERSONAL_HELDOUT_N_AT_LEAST_101]
         and conditions[CONDITION_HELDOUT_GATE_SUFFICIENT]
-        and direction_ok
+        and committed_heldout_positive
     )
     return AnchorVerdict(
         decision=DECISION_ADOPT if adopt else DECISION_KEEP,
@@ -1055,7 +1072,9 @@ def run_personal_track(  # noqa: PLR0913 - the runbook's explicit CLI surface
                     "stage": command.stage,
                     "argv": command.argv,
                     "env": {
-                        key: value for key, value in command.env.items() if key.startswith("SIF_")
+                        key: command.env[key]
+                        for key in sorted(SAFE_DRY_RUN_ENV)
+                        if key in command.env
                     },
                 }
                 for command in commands
@@ -1368,10 +1387,11 @@ def build_literal_arms(
 def personal_env(base_env: Mapping[str, str]) -> dict[str, str]:
     """Return the personal-track stage environment (D-01).
 
-    The API key, index path, prompt overrides and model-type/name pins are
-    removed so the shipped default embedder and factory ranking apply. The
-    cache directory is never overridden: it locates both the model cache and
-    saved runs, and pointing it at an empty directory triggers a download.
+    The API key, anchor credentials, index path, prompt overrides and
+    model-type/name pins are removed so the shipped default embedder and
+    factory ranking apply. The cache directory is never overridden: it
+    locates both the model cache and saved runs, and pointing it at an empty
+    directory triggers a download.
     """
     env = dict(base_env)
     for key in PERSONAL_REMOVED_ENV:
