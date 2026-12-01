@@ -7,11 +7,58 @@
     "paper_numbers_transferable": false
   },
   "defaults_changed": false,
-  "diagnostics": {},
+  "diagnostics": {
+    "vec_anchor_gain_gap": {
+      "definition": "absolute = mean nDCG@10(hybrid+anchor) - mean nDCG@10(vec+anchor); relative divides that by the vec+anchor mean; gate is the paired noise_gate over rounded per-query deltas and is a distinct value from absolute",
+      "enters_decision": false,
+      "heldout": {
+        "absolute": 0.184272207,
+        "gate": {
+          "baseline_mean": 0.664290155,
+          "ci_high": 0.302616229,
+          "ci_low": 0.078879288,
+          "current_mean": 0.848562362,
+          "helped": 10,
+          "hurt": 0,
+          "mean_delta": 0.18427215,
+          "n": 20,
+          "noise_floor": 0.05,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 10,
+          "winner": true
+        },
+        "hybrid_to_hybrid_anchor_delta": 0.036546464,
+        "relative": 0.277397167
+      },
+      "inert_note": "anchors do not act on the vector leg, so vec+anchor equals a pure vec: arm query-for-query",
+      "role": "diagnostic",
+      "tuning": {
+        "absolute": 0.142253864,
+        "gate": {
+          "baseline_mean": 0.769967258,
+          "ci_high": 0.227763727,
+          "ci_low": 0.064143169,
+          "current_mean": 0.912221122,
+          "helped": 19,
+          "hurt": 2,
+          "mean_delta": 0.142253806,
+          "n": 36,
+          "noise_floor": 0.027777778,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 15,
+          "winner": true
+        },
+        "hybrid_to_hybrid_anchor_delta": 0.046707848,
+        "relative": 0.184753134
+      }
+    }
+  },
   "environment": {
     "device": "unknown",
     "git_dirty": true,
-    "git_head": "a7907670c67da2b5f1c3f115a6a534d51f1184ad",
+    "git_head": "d600ef4e50c4b35c5b3853a7a8169e407c07fe62",
     "missing_packages": [],
     "packages": {
       "modelscope": "1.39.1",
@@ -29,70 +76,70 @@
     }
   },
   "evidence_status": "sufficient",
-  "generated_at": "2026-12-01T03:19:01Z",
+  "generated_at": "2026-12-01T09:22:37Z",
   "latency": {
     "committed_fixture": {
       "heldout": {
         "anchor": {
-          "cold_start_ms": 0.13083301,
-          "p50_ms": 0.111271045,
-          "p95_ms": 0.136095728,
+          "cold_start_ms": 0.150458072,
+          "p50_ms": 0.123938022,
+          "p95_ms": 0.176168757,
           "samples": 20
         },
         "hybrid": {
-          "cold_start_ms": 0.557792024,
-          "p50_ms": 0.559707987,
-          "p95_ms": 0.582252117,
+          "cold_start_ms": 0.502457959,
+          "p50_ms": 0.508166966,
+          "p95_ms": 0.536562502,
           "samples": 20
         },
         "hybrid+anchor": {
-          "cold_start_ms": 0.589416944,
-          "p50_ms": 0.570395496,
-          "p95_ms": 0.594208622,
+          "cold_start_ms": 0.541707966,
+          "p50_ms": 0.522874994,
+          "p95_ms": 0.553304836,
           "samples": 20
         },
         "lex": {
-          "cold_start_ms": 0.09741704,
-          "p50_ms": 0.096479489,
-          "p95_ms": 0.107029494,
+          "cold_start_ms": 0.099250115,
+          "p50_ms": 0.103458471,
+          "p95_ms": 0.127276755,
           "samples": 20
         },
         "vec+anchor": {
-          "cold_start_ms": 0.503916992,
-          "p50_ms": 0.480978983,
-          "p95_ms": 0.51669614,
+          "cold_start_ms": 0.417249976,
+          "p50_ms": 0.416291528,
+          "p95_ms": 0.433118379,
           "samples": 20
         }
       },
       "tuning": {
         "anchor": {
-          "cold_start_ms": 0.133584021,
-          "p50_ms": 0.191125029,
-          "p95_ms": 0.357708195,
+          "cold_start_ms": 0.151125016,
+          "p50_ms": 0.273478974,
+          "p95_ms": 0.387385953,
           "samples": 36
         },
         "hybrid": {
-          "cold_start_ms": 0.551917008,
-          "p50_ms": 0.5599375,
-          "p95_ms": 0.589447503,
+          "cold_start_ms": 0.528541044,
+          "p50_ms": 0.508813013,
+          "p95_ms": 0.539843721,
           "samples": 36
         },
         "hybrid+anchor": {
-          "cold_start_ms": 0.567750074,
-          "p50_ms": 0.637604506,
-          "p95_ms": 0.690687739,
+          "cold_start_ms": 0.552915968,
+          "p50_ms": 0.652979012,
+          "p95_ms": 0.686895743,
           "samples": 36
         },
         "lex": {
-          "cold_start_ms": 0.09120896,
-          "p50_ms": 0.09481248,
-          "p95_ms": 0.110426481,
+          "cold_start_ms": 0.100167003,
+          "p50_ms": 0.100583537,
+          "p95_ms": 0.119333272,
           "samples": 36
         },
         "vec+anchor": {
-          "cold_start_ms": 0.48895902,
-          "p50_ms": 0.47554198,
-          "p95_ms": 0.497280678,
+          "cold_start_ms": 0.432290952,
+          "p50_ms": 0.417604519,
+          "p95_ms": 0.441031822,
           "samples": 36
         }
       }
@@ -100,33 +147,33 @@
     "observation": "local, hardware-dependent; recorded, never asserted",
     "personal_corpus": {
       "anchor": {
-        "cold_start_ms": 0.376708922,
-        "p50_ms": 2.649812493,
-        "p95_ms": 30.238541804,
+        "cold_start_ms": 0.388500048,
+        "p50_ms": 2.792354499,
+        "p95_ms": 29.746927234,
         "samples": 196
       },
       "hybrid": {
-        "cold_start_ms": 159.687459003,
-        "p50_ms": 50.596333516,
-        "p95_ms": 78.886573028,
+        "cold_start_ms": 167.775374954,
+        "p50_ms": 49.297104473,
+        "p95_ms": 78.336947481,
         "samples": 196
       },
       "hybrid+anchor": {
-        "cold_start_ms": 49.256458995,
-        "p50_ms": 50.288250495,
-        "p95_ms": 78.74524995,
+        "cold_start_ms": 44.828208047,
+        "p50_ms": 50.494062481,
+        "p95_ms": 78.831416729,
         "samples": 196
       },
       "lex": {
-        "cold_start_ms": 0.883625005,
-        "p50_ms": 2.632521035,
-        "p95_ms": 30.17720874,
+        "cold_start_ms": 1.948542078,
+        "p50_ms": 2.798207977,
+        "p95_ms": 30.130198284,
         "samples": 196
       },
       "vec+anchor": {
-        "cold_start_ms": 48.919374938,
-        "p50_ms": 45.817249978,
-        "p95_ms": 50.97710347,
+        "cold_start_ms": 48.800999997,
+        "p50_ms": 46.148187539,
+        "p95_ms": 51.715385198,
         "samples": 196
       }
     },
@@ -147,10 +194,10 @@
       "latency",
       "reproducibility"
     ],
-    "content_sha256": "d028698d4a202f0a8610ae0ba9eb2142e4880595c89c75d012a6f6e8517a6249",
+    "content_sha256": "a672bc864453c02f1964fa41bc6f9944092241451089f118387cd20915d927b7",
     "fixture_sha256": "90a3b0652abe8cfb4d4017d8ea52b5745da5595f8e305d821703570820fefced",
     "float_precision": 9,
-    "instrument_sha256": "9bab90deee27e1c5178c9fa224c0f48f1cf0743eddc9d74e49604f7a6cdd40dc",
+    "instrument_sha256": "588d73cf2979ee94cfe4922150f90d55e750060804fe94e018fb3c6882e24c8e",
     "seed": 0
   },
   "rule": {
@@ -2226,33 +2273,33 @@
       ],
       "latency": {
         "anchor": {
-          "cold_start_ms": 0.376708922,
-          "p50_ms": 2.649812493,
-          "p95_ms": 30.238541804,
+          "cold_start_ms": 0.388500048,
+          "p50_ms": 2.792354499,
+          "p95_ms": 29.746927234,
           "samples": 196
         },
         "hybrid": {
-          "cold_start_ms": 159.687459003,
-          "p50_ms": 50.596333516,
-          "p95_ms": 78.886573028,
+          "cold_start_ms": 167.775374954,
+          "p50_ms": 49.297104473,
+          "p95_ms": 78.336947481,
           "samples": 196
         },
         "hybrid+anchor": {
-          "cold_start_ms": 49.256458995,
-          "p50_ms": 50.288250495,
-          "p95_ms": 78.74524995,
+          "cold_start_ms": 44.828208047,
+          "p50_ms": 50.494062481,
+          "p95_ms": 78.831416729,
           "samples": 196
         },
         "lex": {
-          "cold_start_ms": 0.883625005,
-          "p50_ms": 2.632521035,
-          "p95_ms": 30.17720874,
+          "cold_start_ms": 1.948542078,
+          "p50_ms": 2.798207977,
+          "p95_ms": 30.130198284,
           "samples": 196
         },
         "vec+anchor": {
-          "cold_start_ms": 48.919374938,
-          "p50_ms": 45.817249978,
-          "p95_ms": 50.97710347,
+          "cold_start_ms": 48.800999997,
+          "p50_ms": 46.148187539,
+          "p95_ms": 51.715385198,
           "samples": 196
         }
       },

@@ -166,3 +166,11 @@ None beyond what the operator already provided at the checkpoint (approved corpu
 - `.planning/phases/27-evidence-gate-verdict/bench/four-arm-delta.csv` - FOUND (57 lines, unchanged)
 - `.planning/phases/27-evidence-gate-verdict/27-VERDICT.md` - FOUND (GENERATED header, Personal track section)
 - Commit `14ea86be` - FOUND (ancestor of HEAD)
+
+## Regeneration Note (2026-12-01)
+
+The open issue recorded above ("Merge path drops the committed `diagnostics.vec_anchor_gain_gap` block") is fixed (WINDOWS entry 16, quick task 261201-gag): `merge_personal` now carries the existing committed artifact's top-level `diagnostics` through unchanged, pinned by `test_personal_merge_carries_the_committed_diagnostics_unchanged`. The evidence was regenerated on 2026-12-01 with the repaired instrument: the three artifacts were backed up under the gitignored scratch root, the committed track was re-run with `--force`, and this plan's saved personal run was re-merged from the scratch DB by replay only, so nothing was re-indexed or re-embedded.
+
+- `reproducibility.instrument_sha256`: `588d73cf2979ee94cfe4922150f90d55e750060804fe94e018fb3c6882e24c8e` (replaces `9bab90deee27…` in Accomplishments above).
+- Merged `content_sha256`: `a672bc864453c02f1964fa41bc6f9944092241451089f118387cd20915d927b7`, replacing `d028698d…` in Accomplishments above. The personal block equals the one this summary records in every field except its own `latency` observations; that block-level copy is hardware-timed and does enter the content digest (only the top-level `latency` key is excluded), so the merged digest is not stable across replays.
+- `diagnostics.vec_anchor_gain_gap` is back in the merged artifact, identical to the 27-06 block, and the two gain-gap rows of `27-VERDICT.md` carry numbers again.

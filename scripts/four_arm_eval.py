@@ -849,7 +849,8 @@ def merge_personal(
     )
     artifact = build_artifact(
         verdict=verdict,
-        committed=committed_block,
+        # The artifact's top-level diagnostics is carried through unchanged; not recomputed.
+        committed={**committed_block, "diagnostics": existing.get("diagnostics", {})},
         personal=personal,
         environment=harrier_eval.collect_environment(),
         committed_latency=committed_latency,

@@ -173,3 +173,11 @@ None - no external service configuration required.
 - `.planning/phases/27-evidence-gate-verdict/bench/four-arm-delta.csv` — FOUND
 - `.planning/phases/27-evidence-gate-verdict/27-VERDICT.md` — FOUND
 - Commit `992ce77f` — FOUND (ancestor of HEAD)
+
+## Regeneration Note (2026-12-01)
+
+WINDOWS entry 16 (deviation, recorded 2026-12-01T03:28:05Z): `merge_personal` rebuilt the artifact through `build_artifact`, which reads `diagnostics` from `tracks.committed_fixture`, a block that does not store it, so the 27-04 personal merge dropped the top-level `diagnostics.vec_anchor_gain_gap` that the run recorded above had produced. Fixed in quick task 261201-gag: `merge_personal` now carries the existing artifact's top-level `diagnostics` through unchanged, pinned by `test_personal_merge_carries_the_committed_diagnostics_unchanged`. The committed-track evidence was then regenerated with the repaired instrument.
+
+- `reproducibility.instrument_sha256`: `588d73cf2979ee94cfe4922150f90d55e750060804fe94e018fb3c6882e24c8e` (replaces `9bab90deee27…` in the Evidence Record above).
+- Committed-only run (`--track committed --force`): `content_sha256` `ef267c09e6a98b8abf353ff4d323052c4b9badeed7af43f871d20df5c9625bc1`, identical to the digest recorded above, and `diagnostics.vec_anchor_gain_gap` identical to the block of that run.
+- Merged artifact now at `bench/anchor-verdict.json` (committed block plus the 27-04 personal block re-merged from the saved run by replay): `content_sha256` `a672bc864453c02f1964fa41bc6f9944092241451089f118387cd20915d927b7`, which replaces `d028698d…` (27-04). `bench/four-arm-delta.csv` is byte-identical to the committed run above.

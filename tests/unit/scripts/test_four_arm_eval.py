@@ -1047,6 +1047,32 @@ def test_personal_merge_requires_matching_instrument(tmp_path, committed_artifac
         assert (tmp_path / name).is_file()
 
 
+def test_personal_merge_carries_the_committed_diagnostics_unchanged(tmp_path, committed_artifact):
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    json_path = tmp_path / "anchor-verdict.json"
+    committed = json.loads(json_path.read_text(encoding="utf-8"))
+    committed_diagnostics = committed["diagnostics"]
+    assert "vec_anchor_gain_gap" in committed_diagnostics
+
+    personal = four_arm_eval.insufficient_personal_block("no_approved_corpus")
+    code, _artifact = four_arm_eval.merge_personal(out_dir=tmp_path, personal=personal)
+    merged = json.loads(json_path.read_text(encoding="utf-8"))
+    assert code == 3
+    assert merged["diagnostics"] == committed_diagnostics
+    assert "diagnostics" not in merged["tracks"]["committed_fixture"]
+    assert merged["tracks"]["personal_corpus"]["reason"] == "no_approved_corpus"
+    report = (tmp_path / "27-VERDICT.md").read_text(encoding="utf-8")
+    assert "| gain gap | tuning | 0.142254 | 0.184753 | 0.142254 |" in report
+    assert "| gain gap | heldout | 0.184272 | 0.277397 | 0.184272 |" in report
+
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path, force=True)
+    empty = json.loads(json_path.read_text(encoding="utf-8"))
+    empty["diagnostics"] = {}
+    json_path.write_text(json.dumps(empty), encoding="utf-8")
+    _code, merged_empty = four_arm_eval.merge_personal(out_dir=tmp_path, personal=personal)
+    assert merged_empty["diagnostics"] == {}
+
+
 def test_committed_rerun_never_clobbers_personal_block(tmp_path, committed_artifact):
     artifact = copy.deepcopy(committed_artifact)
     artifact["tracks"]["personal_corpus"] = four_arm_eval.insufficient_personal_block(

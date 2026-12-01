@@ -71,8 +71,8 @@ Secondary pair: hybrid+anchor vs hybrid (role: diagnostic).
 
 | gain gap (hybrid+anchor - vec+anchor) | split | absolute | relative | gate mean delta |
 |---|---|---|---|---|
-| gain gap | tuning | None | None | None |
-| gain gap | heldout | None | None | None |
+| gain gap | tuning | 0.142254 | 0.184753 | 0.142254 |
+| gain gap | heldout | 0.184272 | 0.277397 | 0.184272 |
 
 ### Per-leg (category, held-out)
 
@@ -103,16 +103,16 @@ Local observation: hardware-dependent, not reproducible, never asserted. Exclude
 
 | Split | arm | p50 ms | p95 ms | cold start ms | samples |
 |---|---|---|---|---|---|
-| tuning | anchor | 0.191125 | 0.357708 | 0.133584 | 36 |
-| tuning | hybrid | 0.559937 | 0.589448 | 0.551917 | 36 |
-| tuning | hybrid+anchor | 0.637605 | 0.690688 | 0.567750 | 36 |
-| tuning | lex | 0.094812 | 0.110426 | 0.091209 | 36 |
-| tuning | vec+anchor | 0.475542 | 0.497281 | 0.488959 | 36 |
-| held-out | anchor | 0.111271 | 0.136096 | 0.130833 | 20 |
-| held-out | hybrid | 0.559708 | 0.582252 | 0.557792 | 20 |
-| held-out | hybrid+anchor | 0.570395 | 0.594209 | 0.589417 | 20 |
-| held-out | lex | 0.096479 | 0.107029 | 0.097417 | 20 |
-| held-out | vec+anchor | 0.480979 | 0.516696 | 0.503917 | 20 |
+| tuning | anchor | 0.273479 | 0.387386 | 0.151125 | 36 |
+| tuning | hybrid | 0.508813 | 0.539844 | 0.528541 | 36 |
+| tuning | hybrid+anchor | 0.652979 | 0.686896 | 0.552916 | 36 |
+| tuning | lex | 0.100584 | 0.119333 | 0.100167 | 36 |
+| tuning | vec+anchor | 0.417605 | 0.441032 | 0.432291 | 36 |
+| held-out | anchor | 0.123938 | 0.176169 | 0.150458 | 20 |
+| held-out | hybrid | 0.508167 | 0.536563 | 0.502458 | 20 |
+| held-out | hybrid+anchor | 0.522875 | 0.553305 | 0.541708 | 20 |
+| held-out | lex | 0.103458 | 0.127277 | 0.099250 | 20 |
+| held-out | vec+anchor | 0.416292 | 0.433118 | 0.417250 | 20 |
 
 ## Personal corpus track
 
