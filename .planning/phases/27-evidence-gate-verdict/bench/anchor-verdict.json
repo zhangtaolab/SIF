@@ -7,72 +7,20 @@
     "paper_numbers_transferable": false
   },
   "defaults_changed": false,
-  "diagnostics": {
-    "vec_anchor_gain_gap": {
-      "definition": "absolute = mean nDCG@10(hybrid+anchor) - mean nDCG@10(vec+anchor); relative divides that by the vec+anchor mean; gate is the paired noise_gate over rounded per-query deltas and is a distinct value from absolute",
-      "enters_decision": false,
-      "heldout": {
-        "absolute": 0.184272207,
-        "gate": {
-          "baseline_mean": 0.664290155,
-          "ci_high": 0.302616229,
-          "ci_low": 0.078879288,
-          "current_mean": 0.848562362,
-          "helped": 10,
-          "hurt": 0,
-          "mean_delta": 0.18427215,
-          "n": 20,
-          "noise_floor": 0.05,
-          "regression": false,
-          "sufficient": true,
-          "unchanged": 10,
-          "winner": true
-        },
-        "hybrid_to_hybrid_anchor_delta": 0.036546464,
-        "relative": 0.277397167
-      },
-      "inert_note": "anchors do not act on the vector leg, so vec+anchor equals a pure vec: arm query-for-query",
-      "role": "diagnostic",
-      "tuning": {
-        "absolute": 0.142253864,
-        "gate": {
-          "baseline_mean": 0.769967258,
-          "ci_high": 0.227763727,
-          "ci_low": 0.064143169,
-          "current_mean": 0.912221122,
-          "helped": 19,
-          "hurt": 2,
-          "mean_delta": 0.142253806,
-          "n": 36,
-          "noise_floor": 0.027777778,
-          "regression": false,
-          "sufficient": true,
-          "unchanged": 15,
-          "winner": true
-        },
-        "hybrid_to_hybrid_anchor_delta": 0.046707848,
-        "relative": 0.184753134
-      }
-    }
-  },
+  "diagnostics": {},
   "environment": {
     "device": "unknown",
     "git_dirty": true,
-    "git_head": "84418b84e287db006e8d2f5df4c7b70ae3a6b674",
-    "missing_packages": [
-      "sentence-transformers",
-      "transformers",
-      "torch",
-      "modelscope"
-    ],
+    "git_head": "a7907670c67da2b5f1c3f115a6a534d51f1184ad",
+    "missing_packages": [],
     "packages": {
-      "modelscope": "",
-      "sentence-transformers": "",
-      "torch": "",
-      "transformers": ""
+      "modelscope": "1.39.1",
+      "sentence-transformers": "5.4.1",
+      "torch": "2.15.0",
+      "transformers": "5.5.4"
     },
-    "platform": "macOS-27.2.1-arm64-arm-64bit",
-    "python": "3.12.8",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.18",
     "ranking": {
       "SIF_BM25_WEIGHT": "1.0",
       "SIF_RERANK_CANDIDATE_LIMIT": "20",
@@ -80,8 +28,8 @@
       "SIF_VECTOR_WEIGHT": "1.0"
     }
   },
-  "evidence_status": "insufficient",
-  "generated_at": "2026-12-01T01:52:48Z",
+  "evidence_status": "sufficient",
+  "generated_at": "2026-12-01T03:19:01Z",
   "latency": {
     "committed_fixture": {
       "heldout": {
@@ -150,7 +98,38 @@
       }
     },
     "observation": "local, hardware-dependent; recorded, never asserted",
-    "personal_corpus": null,
+    "personal_corpus": {
+      "anchor": {
+        "cold_start_ms": 0.376708922,
+        "p50_ms": 2.649812493,
+        "p95_ms": 30.238541804,
+        "samples": 196
+      },
+      "hybrid": {
+        "cold_start_ms": 159.687459003,
+        "p50_ms": 50.596333516,
+        "p95_ms": 78.886573028,
+        "samples": 196
+      },
+      "hybrid+anchor": {
+        "cold_start_ms": 49.256458995,
+        "p50_ms": 50.288250495,
+        "p95_ms": 78.74524995,
+        "samples": 196
+      },
+      "lex": {
+        "cold_start_ms": 0.883625005,
+        "p50_ms": 2.632521035,
+        "p95_ms": 30.17720874,
+        "samples": 196
+      },
+      "vec+anchor": {
+        "cold_start_ms": 48.919374938,
+        "p50_ms": 45.817249978,
+        "p95_ms": 50.97710347,
+        "samples": 196
+      }
+    },
     "reproducible": false
   },
   "limitation": "The committed bench fixture has 20 held-out queries, below the 101 needed for a 0.01 mean-delta win, so only keep-default or insufficient-evidence is reachable from this track until the personal corpus track supplies held-out N >= 101.",
@@ -168,7 +147,7 @@
       "latency",
       "reproducibility"
     ],
-    "content_sha256": "ef267c09e6a98b8abf353ff4d323052c4b9badeed7af43f871d20df5c9625bc1",
+    "content_sha256": "d028698d4a202f0a8610ae0ba9eb2142e4880595c89c75d012a6f6e8517a6249",
     "fixture_sha256": "90a3b0652abe8cfb4d4017d8ea52b5745da5595f8e305d821703570820fefced",
     "float_precision": 9,
     "instrument_sha256": "9bab90deee27e1c5178c9fa224c0f48f1cf0743eddc9d74e49604f7a6cdd40dc",
@@ -183,26 +162,29 @@
     "bootstrap_seed": 0,
     "conditions": {
       "committed_tuning_adequacy_passed": true,
-      "heldout_ci_excludes_zero": null,
-      "heldout_gate_sufficient": null,
-      "heldout_mean_delta_at_least_epsilon": null,
-      "heldout_strictly_above_noise_floor": null,
-      "personal_heldout_n_at_least_101": null,
-      "personal_track_ran": false,
-      "personal_tuning_screen_passed": null,
+      "heldout_ci_excludes_zero": false,
+      "heldout_gate_sufficient": true,
+      "heldout_mean_delta_at_least_epsilon": false,
+      "heldout_strictly_above_noise_floor": false,
+      "personal_heldout_n_at_least_101": true,
+      "personal_track_ran": true,
+      "personal_tuning_screen_passed": false,
       "tracks_agree_in_direction": true
     },
     "decision": "keep-default",
     "defaults_changed": false,
     "epsilon": 0.01,
-    "evidence_status": "insufficient",
+    "evidence_status": "sufficient",
     "main_pair": [
       "lex",
       "anchor"
     ],
     "min_heldout_for_epsilon_win": 101,
     "reasons": [
-      "personal_track_not_run"
+      "personal_tuning_screen_failed",
+      "heldout_ci_includes_zero",
+      "heldout_mean_delta_below_epsilon",
+      "heldout_not_strictly_above_noise_floor"
     ],
     "secondary_pair": [
       "hybrid",
@@ -2028,11 +2010,600 @@
       }
     },
     "personal_corpus": {
-      "admissible_for_adopt": false,
+      "adequacy": {
+        "adequate": true,
+        "heldout_floor": 101,
+        "heldout_n": 114
+      },
+      "admissible_for_adopt": true,
+      "arms": {
+        "heldout": {
+          "anchor": {
+            "definition": "BM25 lexical leg via the anchor: route; zero-model rule anchors widen the FTS MATCH.",
+            "mean_hit_at_10": 0.929824561,
+            "mean_ndcg_at_10": 0.794891187,
+            "mean_recall_at_10": 0.929824561,
+            "n": 114
+          },
+          "hybrid": {
+            "definition": "Default hybrid route: BM25 + vector fused by RRF, no anchors.",
+            "mean_hit_at_10": 0.947368421,
+            "mean_ndcg_at_10": 0.836917714,
+            "mean_recall_at_10": 0.947368421,
+            "n": 114
+          },
+          "hybrid+anchor": {
+            "definition": "Diagnostic: default hybrid route with derive_rule_anchors injected via SearchOptions.anchor_terms (BM25 leg only).",
+            "mean_hit_at_10": 0.947368421,
+            "mean_ndcg_at_10": 0.836917714,
+            "mean_recall_at_10": 0.947368421,
+            "n": 114
+          },
+          "lex": {
+            "definition": "BM25 lexical leg via the lex: route (no vector, no anchors).",
+            "mean_hit_at_10": 0.929824561,
+            "mean_ndcg_at_10": 0.794891187,
+            "mean_recall_at_10": 0.929824561,
+            "n": 114
+          },
+          "vec+anchor": {
+            "definition": "Diagnostic: literal vec: route with anchor_terms injected; anchors are inert on the vector leg, so it equals a pure vec: arm.",
+            "mean_hit_at_10": 0.666666667,
+            "mean_ndcg_at_10": 0.590413723,
+            "mean_recall_at_10": 0.666666667,
+            "n": 114
+          }
+        },
+        "tuning": {
+          "anchor": {
+            "definition": "BM25 lexical leg via the anchor: route; zero-model rule anchors widen the FTS MATCH.",
+            "mean_hit_at_10": 0.915662651,
+            "mean_ndcg_at_10": 0.747339833,
+            "mean_recall_at_10": 0.915662651,
+            "n": 83
+          },
+          "hybrid": {
+            "definition": "Default hybrid route: BM25 + vector fused by RRF, no anchors.",
+            "mean_hit_at_10": 0.963855422,
+            "mean_ndcg_at_10": 0.811410487,
+            "mean_recall_at_10": 0.963855422,
+            "n": 83
+          },
+          "hybrid+anchor": {
+            "definition": "Diagnostic: default hybrid route with derive_rule_anchors injected via SearchOptions.anchor_terms (BM25 leg only).",
+            "mean_hit_at_10": 0.963855422,
+            "mean_ndcg_at_10": 0.804741578,
+            "mean_recall_at_10": 0.963855422,
+            "n": 83
+          },
+          "lex": {
+            "definition": "BM25 lexical leg via the lex: route (no vector, no anchors).",
+            "mean_hit_at_10": 0.915662651,
+            "mean_ndcg_at_10": 0.755034374,
+            "mean_recall_at_10": 0.915662651,
+            "n": 83
+          },
+          "vec+anchor": {
+            "definition": "Diagnostic: literal vec: route with anchor_terms injected; anchors are inert on the vector leg, so it equals a pure vec: arm.",
+            "mean_hit_at_10": 0.746987952,
+            "mean_ndcg_at_10": 0.651570142,
+            "mean_recall_at_10": 0.746987952,
+            "n": 83
+          }
+        }
+      },
+      "corpus": {
+        "documents": 5341,
+        "fingerprint": "ac774aa32bb394d2",
+        "label": "ScholarCopilot-Dev",
+        "scope_labels": [
+          "ScholarCopilot-Dev"
+        ]
+      },
+      "costs": {
+        "anchor": {
+          "anchor_source": "SearchPipeline.last_anchor_resolution (anchor: route)",
+          "backend": "rules",
+          "cache_hit_rate": null,
+          "cache_hits": 0,
+          "fallback_reason": null,
+          "generator_calls": 0
+        },
+        "hybrid": {
+          "anchor_source": "none",
+          "backend": null,
+          "cache_hit_rate": null,
+          "cache_hits": 0,
+          "fallback_reason": null,
+          "generator_calls": 0
+        },
+        "hybrid+anchor": {
+          "anchor_source": "derive_rule_anchors (pure function, injected via SearchOptions.anchor_terms)",
+          "backend": "rules",
+          "cache_hit_rate": null,
+          "cache_hits": 0,
+          "fallback_reason": null,
+          "generator_calls": 0
+        },
+        "lex": {
+          "anchor_source": "none",
+          "backend": null,
+          "cache_hit_rate": null,
+          "cache_hits": 0,
+          "fallback_reason": null,
+          "generator_calls": 0
+        },
+        "vec+anchor": {
+          "anchor_source": "derive_rule_anchors (pure function, injected via SearchOptions.anchor_terms)",
+          "backend": "rules",
+          "cache_hit_rate": null,
+          "cache_hits": 0,
+          "fallback_reason": null,
+          "generator_calls": 0
+        }
+      },
       "detail": null,
+      "groups": [
+        {
+          "baseline_mean": 0.720628665,
+          "ci_high": 0.0,
+          "ci_low": 0.0,
+          "current_mean": 0.720628665,
+          "diagnostic": true,
+          "helped": 0,
+          "hurt": 0,
+          "language": "en",
+          "leg": "title",
+          "length_bucket": "short",
+          "mean_delta": 0.0,
+          "n": 66,
+          "noise_floor": 0.015151515,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 66,
+          "winner": false
+        },
+        {
+          "baseline_mean": 0.847881084,
+          "ci_high": 0.0,
+          "ci_low": 0.0,
+          "current_mean": 0.847881084,
+          "diagnostic": true,
+          "helped": 0,
+          "hurt": 0,
+          "language": "en",
+          "leg": "title",
+          "length_bucket": "medium",
+          "mean_delta": 0.0,
+          "n": 18,
+          "noise_floor": 0.055555556,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 18,
+          "winner": false
+        },
+        {
+          "baseline_mean": 0.682971879,
+          "ci_high": 0.0,
+          "ci_low": -0.042911357,
+          "current_mean": 0.66866808,
+          "diagnostic": true,
+          "helped": 0,
+          "hurt": 1,
+          "language": "en",
+          "leg": "title",
+          "length_bucket": "long",
+          "mean_delta": -0.014303786,
+          "n": 14,
+          "noise_floor": 0.071428571,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 13,
+          "winner": false
+        },
+        {
+          "baseline_mean": 0.821880111,
+          "ci_high": 0.0,
+          "ci_low": -0.013699781,
+          "current_mean": 0.81731351,
+          "diagnostic": true,
+          "helped": 0,
+          "hurt": 2,
+          "language": "en",
+          "leg": "body",
+          "length_bucket": "long",
+          "mean_delta": -0.004566594,
+          "n": 96,
+          "noise_floor": 0.010416667,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 94,
+          "winner": false
+        }
+      ],
+      "insufficient_groups": [
+        "leg=body/language=en/length=medium"
+      ],
+      "latency": {
+        "anchor": {
+          "cold_start_ms": 0.376708922,
+          "p50_ms": 2.649812493,
+          "p95_ms": 30.238541804,
+          "samples": 196
+        },
+        "hybrid": {
+          "cold_start_ms": 159.687459003,
+          "p50_ms": 50.596333516,
+          "p95_ms": 78.886573028,
+          "samples": 196
+        },
+        "hybrid+anchor": {
+          "cold_start_ms": 49.256458995,
+          "p50_ms": 50.288250495,
+          "p95_ms": 78.74524995,
+          "samples": 196
+        },
+        "lex": {
+          "cold_start_ms": 0.883625005,
+          "p50_ms": 2.632521035,
+          "p95_ms": 30.17720874,
+          "samples": 196
+        },
+        "vec+anchor": {
+          "cold_start_ms": 48.919374938,
+          "p50_ms": 45.817249978,
+          "p95_ms": 50.97710347,
+          "samples": 196
+        }
+      },
+      "llm_generator_arm": {
+        "enters_decision": false,
+        "reason": "optional diagnostic arm; no local GGUF supplied",
+        "status": "not_run"
+      },
+      "main_pair": {
+        "baseline": "lex",
+        "candidate": "anchor",
+        "heldout": {
+          "baseline_mean": 0.794891187,
+          "ci_high": 0.0,
+          "ci_low": 0.0,
+          "current_mean": 0.794891187,
+          "helped": 0,
+          "hurt": 0,
+          "mean_delta": 0.0,
+          "n": 114,
+          "noise_floor": 0.00877193,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 114,
+          "winner": false
+        },
+        "overall": {
+          "baseline_mean": 0.778098723,
+          "ci_high": 0.0,
+          "ci_low": -0.008005274,
+          "current_mean": 0.77485686,
+          "helped": 0,
+          "hurt": 3,
+          "mean_delta": -0.003241858,
+          "n": 197,
+          "noise_floor": 0.005076142,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 194,
+          "winner": false
+        },
+        "role": "adjudicative",
+        "tuning": {
+          "baseline_mean": 0.755034374,
+          "ci_high": 0.0,
+          "ci_low": -0.018646052,
+          "current_mean": 0.747339833,
+          "helped": 0,
+          "hurt": 3,
+          "mean_delta": -0.00769453,
+          "n": 83,
+          "noise_floor": 0.012048193,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 80,
+          "winner": false
+        }
+      },
+      "model": {
+        "dimension": 1024,
+        "model_name": "Qwen/Qwen3-Embedding-0.6B",
+        "model_type": "modelscope"
+      },
+      "notes": [
+        "Known-item grading: one grade-1 target per query, graded through document id; Recall@10 equals Hit@10 by definition (total_relevant = 1).",
+        "This block records aggregate means, gates, fingerprints and corpus basenames only; it never records query text, document paths or ids."
+      ],
+      "per_language": {
+        "en": {
+          "baseline_mean": 0.794891187,
+          "ci_high": 0.0,
+          "ci_low": 0.0,
+          "current_mean": 0.794891187,
+          "helped": 0,
+          "hurt": 0,
+          "mean_delta": 0.0,
+          "n": 114,
+          "noise_floor": 0.00877193,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 114,
+          "winner": false
+        }
+      },
+      "per_language_tuning": {
+        "en": {
+          "baseline_mean": 0.755034374,
+          "ci_high": 0.0,
+          "ci_low": -0.018646052,
+          "current_mean": 0.747339833,
+          "helped": 0,
+          "hurt": 3,
+          "mean_delta": -0.00769453,
+          "n": 83,
+          "noise_floor": 0.012048193,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 80,
+          "winner": false
+        }
+      },
+      "per_leg": {
+        "body": {
+          "baseline_mean": 0.818765498,
+          "ci_high": 0.0,
+          "ci_low": 0.0,
+          "current_mean": 0.818765498,
+          "helped": 0,
+          "hurt": 0,
+          "mean_delta": 0.0,
+          "n": 59,
+          "noise_floor": 0.016949153,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 59,
+          "winner": false
+        },
+        "title": {
+          "baseline_mean": 0.769280563,
+          "ci_high": 0.0,
+          "ci_low": 0.0,
+          "current_mean": 0.769280563,
+          "helped": 0,
+          "hurt": 0,
+          "mean_delta": 0.0,
+          "n": 55,
+          "noise_floor": 0.018181818,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 55,
+          "winner": false
+        }
+      },
+      "per_leg_language": {
+        "body": {
+          "en": {
+            "baseline_mean": 0.818765498,
+            "ci_high": 0.0,
+            "ci_low": 0.0,
+            "current_mean": 0.818765498,
+            "helped": 0,
+            "hurt": 0,
+            "mean_delta": 0.0,
+            "n": 59,
+            "noise_floor": 0.016949153,
+            "regression": false,
+            "sufficient": true,
+            "unchanged": 59,
+            "winner": false
+          }
+        },
+        "title": {
+          "en": {
+            "baseline_mean": 0.769280563,
+            "ci_high": 0.0,
+            "ci_low": 0.0,
+            "current_mean": 0.769280563,
+            "helped": 0,
+            "hurt": 0,
+            "mean_delta": 0.0,
+            "n": 55,
+            "noise_floor": 0.018181818,
+            "regression": false,
+            "sufficient": true,
+            "unchanged": 55,
+            "winner": false
+          }
+        }
+      },
+      "per_leg_language_tuning": {
+        "body": {
+          "en": {
+            "baseline_mean": 0.814833157,
+            "ci_high": 0.0,
+            "ci_low": -0.0311464,
+            "current_mean": 0.803873314,
+            "helped": 0,
+            "hurt": 2,
+            "mean_delta": -0.010959825,
+            "n": 40,
+            "noise_floor": 0.025,
+            "regression": false,
+            "sufficient": true,
+            "unchanged": 38,
+            "winner": false
+          }
+        },
+        "title": {
+          "en": {
+            "baseline_mean": 0.699407599,
+            "ci_high": 0.0,
+            "ci_low": -0.01397114,
+            "current_mean": 0.694750548,
+            "helped": 0,
+            "hurt": 1,
+            "mean_delta": -0.004657047,
+            "n": 43,
+            "noise_floor": 0.023255814,
+            "regression": false,
+            "sufficient": true,
+            "unchanged": 42,
+            "winner": false
+          }
+        }
+      },
+      "per_leg_tuning": {
+        "body": {
+          "baseline_mean": 0.814833157,
+          "ci_high": 0.0,
+          "ci_low": -0.0311464,
+          "current_mean": 0.803873314,
+          "helped": 0,
+          "hurt": 2,
+          "mean_delta": -0.010959825,
+          "n": 40,
+          "noise_floor": 0.025,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 38,
+          "winner": false
+        },
+        "title": {
+          "baseline_mean": 0.699407599,
+          "ci_high": 0.0,
+          "ci_low": -0.01397114,
+          "current_mean": 0.694750548,
+          "helped": 0,
+          "hurt": 1,
+          "mean_delta": -0.004657047,
+          "n": 43,
+          "noise_floor": 0.023255814,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 42,
+          "winner": false
+        }
+      },
+      "queries": {
+        "heldout": 114,
+        "tuning": 83
+      },
+      "query_set_fingerprint": "305815cd13f4d0cd",
       "reason": null,
+      "required_languages": [],
+      "retrieval": "hybrid",
       "role": "verdict_track",
-      "status": "not_run"
+      "saved_run_sha256": "f1575c81a3201f3c3c35026b7d5c776925571dd95a35871b069efc19083acd0a",
+      "secondary_pair": {
+        "baseline": "hybrid",
+        "candidate": "hybrid+anchor",
+        "heldout": {
+          "baseline_mean": 0.836917714,
+          "ci_high": 0.0,
+          "ci_low": 0.0,
+          "current_mean": 0.836917714,
+          "helped": 0,
+          "hurt": 0,
+          "mean_delta": 0.0,
+          "n": 114,
+          "noise_floor": 0.00877193,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 114,
+          "winner": false
+        },
+        "role": "diagnostic",
+        "tuning": {
+          "baseline_mean": 0.811410487,
+          "ci_high": 0.0,
+          "ci_low": -0.019361904,
+          "current_mean": 0.804741578,
+          "helped": 0,
+          "hurt": 2,
+          "mean_delta": -0.006668904,
+          "n": 83,
+          "noise_floor": 0.012048193,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 81,
+          "winner": false
+        }
+      },
+      "status": "ran",
+      "top_k": 10,
+      "tuning_adequacy": {
+        "ci_high": 0.0,
+        "ci_low": -0.018646052,
+        "heldout_read": false,
+        "helped": 0,
+        "hurt": 3,
+        "mean_delta": -0.00769453,
+        "n": 83,
+        "noise_floor": 0.012048193,
+        "note": "The two deltas come from different mechanisms; their difference is not a regression, and the check never asserts equality to the Phase 25 value.",
+        "passed": false,
+        "phase25_mechanism": "RRF fusion of one BM25 probe per derived anchor (Phase 25 spike)",
+        "phase25_reference_delta": 0.130203,
+        "rule": "passed when mean delta > 0 and helped > hurt; this confirms the injection direction on the tuning split only and never reads held-out or decides the verdict",
+        "shipped_route_mechanism": "single-leg OR-alternative FTS MATCH (Phase 26)",
+        "unchanged": 80
+      },
+      "tuning_ranking": {
+        "arms": [
+          {
+            "arm": "hybrid",
+            "gap_to_best": 0.0,
+            "in_tie_group": true,
+            "mean_ndcg_at_10": 0.811410487,
+            "rank": 1
+          },
+          {
+            "arm": "hybrid+anchor",
+            "gap_to_best": 0.006668909,
+            "in_tie_group": true,
+            "mean_ndcg_at_10": 0.804741578,
+            "rank": 2
+          },
+          {
+            "arm": "lex",
+            "gap_to_best": 0.056376113,
+            "in_tie_group": false,
+            "mean_ndcg_at_10": 0.755034374,
+            "rank": 3
+          },
+          {
+            "arm": "anchor",
+            "gap_to_best": 0.064070654,
+            "in_tie_group": false,
+            "mean_ndcg_at_10": 0.747339833,
+            "rank": 4
+          }
+        ],
+        "candidate": "anchor",
+        "candidate_rank_among_all_arms": 4,
+        "candidate_rank_among_promotable": 1,
+        "promotable_arms": [
+          "anchor"
+        ],
+        "rule": "The candidate must rank first among promotable arms and lead the baseline by at least epsilon on tuning; tuning screens only and never decides the held-out verdict.",
+        "screen": {
+          "epsilon": 0.01,
+          "mean_delta": -0.00769453,
+          "n": 83,
+          "passed": false
+        },
+        "tie_group": [
+          "hybrid",
+          "hybrid+anchor"
+        ],
+        "winner_declared": false
+      }
     }
   },
   "verdict_track": "personal_corpus"

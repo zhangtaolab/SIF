@@ -2,8 +2,8 @@
 # Phase 27 Anchor Verdict
 
 **Decision:** keep-default
-**Evidence status:** insufficient
-**Reasons:** personal_track_not_run
+**Evidence status:** sufficient
+**Reasons:** personal_tuning_screen_failed, heldout_ci_includes_zero, heldout_mean_delta_below_epsilon, heldout_not_strictly_above_noise_floor
 **Verdict track:** personal_corpus
 
 ## Committed fixture track
@@ -40,15 +40,15 @@ Tie group: ['hybrid+anchor']. Candidate: anchor (rank 2 of all arms, 1 among pro
 
 | Split | arm | mean nDCG@10 | mean Recall@10 | mean Hit@10 |
 |---|---|---|---|---|
-| tuning | lex | 0.750000 | 0.750000 | 0.750000 |
 | tuning | anchor | 0.877246 | 0.916667 | 0.916667 |
 | tuning | hybrid | 0.865513 | 0.930556 | 0.944444 |
 | tuning | hybrid+anchor | 0.912221 | 0.972222 | 0.972222 |
+| tuning | lex | 0.750000 | 0.750000 | 0.750000 |
 | tuning | vec+anchor | 0.769967 | 0.819444 | 0.944444 |
-| held-out | lex | 0.750000 | 0.750000 | 0.750000 |
 | held-out | anchor | 0.791700 | 0.800000 | 0.800000 |
 | held-out | hybrid | 0.812016 | 0.825000 | 0.850000 |
 | held-out | hybrid+anchor | 0.848562 | 0.875000 | 0.900000 |
+| held-out | lex | 0.750000 | 0.750000 | 0.750000 |
 | held-out | vec+anchor | 0.664290 | 0.725000 | 0.850000 |
 
 ### Default proof
@@ -71,17 +71,17 @@ Secondary pair: hybrid+anchor vs hybrid (role: diagnostic).
 
 | gain gap (hybrid+anchor - vec+anchor) | split | absolute | relative | gate mean delta |
 |---|---|---|---|---|
-| gain gap | tuning | 0.142254 | 0.184753 | 0.142254 |
-| gain gap | heldout | 0.184272 | 0.277397 | 0.184272 |
+| gain gap | tuning | None | None | None |
+| gain gap | heldout | None | None | None |
 
 ### Per-leg (category, held-out)
 
 | category | N | mean delta | 1/N floor | sufficient | winner |
 |---|---|---|---|---|---|
 | keyword | 5 | 0.000000 | 0.200000 | False | False |
-| synonym | 5 | 0.166798 | 0.200000 | False | False |
 | multilingual | 5 | 0.000000 | 0.200000 | False | False |
 | rival | 5 | 0.000000 | 0.200000 | False | False |
+| synonym | 5 | 0.166798 | 0.200000 | False | False |
 
 ### Per-language
 
@@ -91,10 +91,10 @@ insufficient -- fixture has no language field.
 
 | arm | backend | generator_calls | cache_hits | cache_hit_rate | fallback_reason |
 |---|---|---|---|---|---|
-| lex | None | 0 | 0 | None | None |
 | anchor | rules | 0 | 0 | None | None |
 | hybrid | None | 0 | 0 | None | None |
 | hybrid+anchor | rules | 0 | 0 | None | None |
+| lex | None | 0 | 0 | None | None |
 | vec+anchor | rules | 0 | 0 | None | None |
 
 ### Latency
@@ -103,22 +103,64 @@ Local observation: hardware-dependent, not reproducible, never asserted. Exclude
 
 | Split | arm | p50 ms | p95 ms | cold start ms | samples |
 |---|---|---|---|---|---|
-| tuning | lex | 0.094812 | 0.110426 | 0.091209 | 36 |
 | tuning | anchor | 0.191125 | 0.357708 | 0.133584 | 36 |
 | tuning | hybrid | 0.559937 | 0.589448 | 0.551917 | 36 |
 | tuning | hybrid+anchor | 0.637605 | 0.690688 | 0.567750 | 36 |
+| tuning | lex | 0.094812 | 0.110426 | 0.091209 | 36 |
 | tuning | vec+anchor | 0.475542 | 0.497281 | 0.488959 | 36 |
-| held-out | lex | 0.096479 | 0.107029 | 0.097417 | 20 |
 | held-out | anchor | 0.111271 | 0.136096 | 0.130833 | 20 |
 | held-out | hybrid | 0.559708 | 0.582252 | 0.557792 | 20 |
 | held-out | hybrid+anchor | 0.570395 | 0.594209 | 0.589417 | 20 |
+| held-out | lex | 0.096479 | 0.107029 | 0.097417 | 20 |
 | held-out | vec+anchor | 0.480979 | 0.516696 | 0.503917 | 20 |
 
 ## Personal corpus track
 
-Status: not_run -- None.
+- Corpus: ScholarCopilot-Dev (5341 documents); fingerprint: ac774aa32bb394d2
+- Model: Qwen/Qwen3-Embedding-0.6B (modelscope); retrieval: hybrid; top_k: 10
+- Held-out N: 114; admissible for adopt: True
 
-The verdict track has insufficient evidence; the default is unchanged (keep-default).
+| Split | N | baseline mean | candidate mean | mean delta | 95% CI | 1/N floor | helped/hurt/unchanged | winner |
+|---|---|---|---|---|---|---|---|---|
+| tuning | 83 | 0.755034 | 0.747340 | -0.007695 | [-0.018646, 0.000000] | 0.012048 | 0/3/80 | False |
+| heldout | 114 | 0.794891 | 0.794891 | 0.000000 | [0.000000, 0.000000] | 0.008772 | 0/0/114 | False |
+
+### Personal per-leg
+
+| leg | N | mean delta | 1/N floor | sufficient | winner |
+|---|---|---|---|---|---|
+| title | 55 | 0.000000 | 0.018182 | True | False |
+| body | 59 | 0.000000 | 0.016949 | True | False |
+
+### Personal per-language
+
+| language | N | mean delta | 1/N floor | sufficient | winner |
+|---|---|---|---|---|---|
+| en | 114 | 0.000000 | 0.008772 | True | False |
+
+### Personal per-leg x per-language
+
+| leg | language | N | mean delta | 1/N floor | sufficient | winner |
+|---|---|---|---|---|---|---|
+| title | en | 55 | 0.000000 | 0.018182 | True | False |
+| body | en | 59 | 0.000000 | 0.016949 | True | False |
+
+Insufficient groups (N < 10): leg=body/language=en/length=medium
+
+### Personal costs
+
+| arm | backend | generator_calls | cache_hits | cache_hit_rate |
+|---|---|---|---|---|
+| lex | None | 0 | 0 | None |
+| anchor | rules | 0 | 0 | None |
+| hybrid | None | 0 | 0 | None |
+| hybrid+anchor | rules | 0 | 0 | None |
+| vec+anchor | rules | 0 | 0 | None |
+
+### LLM diagnostic arm
+
+- status: not_run; enters decision: False
+- optional diagnostic arm; no local GGUF supplied
 
 ## Limitation
 
