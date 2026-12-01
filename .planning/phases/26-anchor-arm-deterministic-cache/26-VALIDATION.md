@@ -147,3 +147,13 @@ Two record notes came out of the same audit:
 | Escalated | 0 |
 | Tasks | 11 |
 | Tests added | 14 |
+
+## Validation Audit 2026-12-01
+
+| Metric | Count |
+|---|---|
+| Gaps found | 0 |
+| Resolved | 0 |
+| Escalated | 0 |
+| Tasks | 11 |
+| Tests added | 0 |
