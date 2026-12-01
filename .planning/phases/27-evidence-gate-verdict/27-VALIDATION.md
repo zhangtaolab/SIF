@@ -12,7 +12,8 @@ created: "2026-11-30"
 # Phase 27 — Validation Strategy
 
 > Per-phase validation contract for feedback sampling during execution. This map was
-> reconciled against the written plans and audited on 2026-12-01 (see Audit Findings).
+> reconciled against the written plans and audited on 2026-12-01 (see Audit Findings),
+> then re-audited the same day after the review fix `3f594c9c` (see Re-audit).
 
 ---
 
@@ -24,7 +25,7 @@ created: "2026-11-30"
 | **Config file** | `pyproject.toml` → `[tool.pytest.ini_options]` (`addopts = --cov=src/sif ...`), `[tool.coverage.report] fail_under = 90` |
 | **Quick run command** | `.venv/bin/python -m pytest tests/unit/scripts/test_four_arm_eval.py -q --no-cov` |
 | **Full suite command** | `.venv/bin/python -m pytest --ignore=tests/unit/inference/test_reranker.py -q` (local form) |
-| **Estimated runtime** | ~15 seconds (quick, 55 tests); ~240 seconds (full) |
+| **Estimated runtime** | ~15 seconds (quick, 59 tests); ~240 seconds (full) |
 
 The local form keeps `--ignore=tests/unit/inference/test_reranker.py` because those tests build
 against the real model cache (accepted risk T-19-36). The earlier note that `.venv` lacks `torch`
@@ -44,10 +45,11 @@ base interpreter, so it is not used.
 
 ## Per-Task Verification Map
 
-Task IDs follow the written plans (`27-0N`, task index). Every `-k` command below was run on
-2026-12-01 and the number in the status column is what it selected and passed. The six instrument
-rows cover all 55 tests of the file; `two_track_direction_disagreement_never_adopts` belongs to
-two rows because it is both a gate rule and a verdict rule.
+Task IDs follow the written plans (`27-0N`, task index). Every `-k` command below was re-measured on
+2026-12-01 after the review fix. The number in the status column is what it selects; the whole file
+passes (59 tests), so each selection passes. The six instrument rows cover all 59 tests of the
+file. Five tests belong to two rows: `two_track_direction_disagreement_never_adopts` is both a gate
+rule and a verdict rule, and four others pin a behaviour that two tasks share.
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
@@ -56,8 +58,8 @@ two rows because it is both a gate rule and a verdict rule.
 | 27-02-01 | 02 | 2 | EVL-03, EVL-05 | T-27-05 / T-27-06 | Adequacy reads the tuning split only; a failed adequacy spends no four-arm budget; the committed track can never adopt | unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "tie_rule or adequacy or boundaries or never_adopt or preflight or limitation_text" -q --no-cov` | ✅ | ✅ green (9) |
 | 27-02-02 | 02 | 2 | EVL-03, EVL-04, EVL-05 | T-27-07 | A default arm that misses the snapshot fails the run; constants mirror the shipped values; non-finite floats are refused | unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "reproduces_snapshot or snapshot_mismatch or anchor_route_equals or constants_match or display_means or rerun_has_identical or non_finite" -q --no-cov`; `pytest tests/unit/search/test_bench_snapshot.py -q --no-cov` | ✅ | ✅ green (7 + 15) |
 | 27-03-01 | 03 | 3 | EVL-01, EVL-02, EVL-03, EVL-04, EVL-05 | T-27-08 / T-27-09 / T-27-11 | Untrusted saved-run JSON is validated and every failure maps to an insufficient block; a missing or relative GGUF path is refused before the embedder loads | unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "stage_commands or personal_replay or llm_diagnostic or failed_personal_stage or eval_stage_without or llm_anchor_gguf or unavailable_embedder or unresolved_saved_target or invalid_saved_run or required_languages or small_per_leg or ran_llm_diagnostic" -q --no-cov` | ✅ | ✅ green (15) |
-| 27-03-02 | 03 | 3 | EVL-01, EVL-03, EVL-05 | T-27-09 / T-27-10 / T-27-12 | Paths outside the scratch root and merges without a same-instrument artifact are refused; failure details are redacted; absent evidence stays `keep-default` | unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "absent_personal or disagreement or merge or never_clobber or dry_run or every_condition or refusals_exit_two or stage_oserror or redacts or renders_the_personal_block or json_prints_one_machine_summary_after" -q --no-cov` | ✅ | ✅ green (14) |
-| 27-06-01 | 06 | 4 | EVL-01, EVL-02, EVL-03, EVL-04, EVL-05 | T-27-13 / T-27-SC | Two independent runs share one content digest; the committed block's measured values are pinned | unit + shell gates | `pytest tests/unit/scripts/test_four_arm_eval.py -k "rerun_has_identical or structurally_unadmissible" -q --no-cov`; plan verify lines 108-116, re-run 2026-12-01 (adequacy values, two-run digest, instrument hash) | ✅ | ✅ green (2 + gates) |
+| 27-03-02 | 03 | 3 | EVL-01, EVL-03, EVL-05 | T-27-09 / T-27-10 / T-27-12 | Paths outside the scratch root and merges without a same-instrument artifact are refused; failure details are redacted; absent evidence stays `keep-default`; the dry run prints only the four pinned ranking keys and never credentials; the ninth condition reads the committed held-out delta | unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "absent_personal or disagreement or merge or never_clobber or dry_run or prints_exactly_the_pinned_ranking_keys or committed_heldout_positive or every_condition or refusals_exit_two or stage_oserror or redacts or renders_the_personal_block or json_prints_one_machine_summary_after" -q --no-cov` | ✅ | ✅ green (17) |
+| 27-06-01 | 06 | 4 | EVL-01, EVL-02, EVL-03, EVL-04, EVL-05 | T-27-13 / T-27-SC | Two independent runs share one content digest; the committed block's measured values are pinned; the content digest excludes the nested personal latency, so a replay is digest-stable | unit + shell gates | `pytest tests/unit/scripts/test_four_arm_eval.py -k "rerun_has_identical or latency_never_enters or structurally_unadmissible" -q --no-cov`; plan verify lines 108-116, re-run 2026-12-01 (adequacy values, two-run digest, instrument hash) | ✅ | ✅ green (3 + gates) |
 | 27-04-01 | 04 | 5 | EVL-01, EVL-03, EVL-05 | T-27-14 / T-27-15 | Hard human gate: nothing runs on a personal corpus without an explicit operator choice | human gate + probes | probes at `27-04-PLAN.md` lines 119-124, run before dispatch on 2026-12-01 | n/a | ✅ answered (option A) |
 | 27-04-02 | 04 | 5 | EVL-01, EVL-03, EVL-04, EVL-05 | T-27-15 / T-27-16 | A committed re-run never clobbers recorded personal evidence; the merge carries the committed diagnostics | shell assert + unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "never_clobbers or carries_the_committed" -q --no-cov`; plan verify line 155 (read-only), re-run 2026-12-01 | ✅ | ✅ green (2 + gate) |
 | 27-05-01 | 05 | 6 | EVL-01 to EVL-05 (ROADMAP SC4) | T-27-18 | Doc numbers come from the artifact and cite its content digest | docs tests + shell gates | `pytest tests/test_docs.py -q --no-cov`; both docs generators, re-run 2026-12-01 with zero diff; the artifact assert at `27-05-PLAN.md` line 169, re-run 2026-12-01 (exit 0) | ✅ | ✅ green |
@@ -74,7 +76,7 @@ guard they exercise is pinned by `test_committed_rerun_never_clobbers_personal_b
 
 ## Wave 0 Requirements
 
-- [x] `tests/unit/scripts/test_four_arm_eval.py` — landed with plan `27-01`; extended by `27-02`, `27-03`, quick task `261201-gag` and this audit (30 → 55 tests)
+- [x] `tests/unit/scripts/test_four_arm_eval.py` — landed with plan `27-01`; extended by `27-02`, `27-03`, quick tasks `261201-gag` and `261201-sf4` and the two Nyquist audits (30 → 59 tests)
 - [x] `tests/unit/scripts/__init__.py` — exists; the spec-loading pattern from `test_chunk_sweep.py` is reused
 - [x] No new shared fixture: `tests.support.bench.build_bench_db` + `ConceptEmbedder` remain the substrate
 - [x] Framework install: none
@@ -87,7 +89,7 @@ guard they exercise is pinned by `test_committed_rerun_never_clobbers_personal_b
 |----------|-------------|------------|-------------------|
 | Personal-corpus replay through the real file-DB path with the real embedder (`_replay_saved_personal` success branch) | EVL-01, EVL-03, EVL-04, EVL-05 | Needs the operator-approved corpus and a real embedder | Ran as option A on 2026-12-01: `tracks.personal_corpus.status: ran`, held-out N=114, label `ScholarCopilot-Dev`, fingerprint `ac774aa32bb394d2`. Every branch around it (stage plan, replay, merge, verdict, all failure paths) is unit-tested with injected doubles. |
 | Operator check that the personal block names the corpus they approved (`27-04` Task 2) | EVL-01 | Only the operator knows which corpus they approved | Open human check. Read the `Personal corpus track` section of `27-VERDICT.md` and confirm the label. Carried to UAT. |
-| Specific p50/p95 latency values | EVL-04 | Non-deterministic by design; recorded, never asserted | Block shape, non-negativity and exclusion from the content digest are tested (`test_latency_fields_are_present_and_non_negative`, `test_committed_rerun_has_identical_content_digest`). |
+| Specific p50/p95 latency values | EVL-04 | Non-deterministic by design; recorded, never asserted | Block shape, non-negativity and exclusion from the content digest are tested (`test_latency_fields_are_present_and_non_negative`, `test_committed_rerun_has_identical_content_digest`, `test_personal_latency_never_enters_the_content_digest`). |
 
 *Every requirement has automated verification; these rows are real-environment and human checks that supplement it.*
 
@@ -170,8 +172,9 @@ evidence under `bench/` was byte-identical before and after the audit.
 **Still never executed (the remaining 3%).** Import fallbacks and the `__main__` guard; two
 defensive branches that cannot be reached with the current stage table or fixture (the
 `saved_path is None` arm, `arm_summary` with zero evaluations); formatting defaults for `None`
-cells and default report paths; the real-embedder replay path (first manual row above); and the
-corrupt-artifact branch (observation 3 below).
+cells and default report paths; the real-embedder replay path (first manual row above); the
+corrupt-artifact branch (observation 3 below); and, since the review fix, the guard in
+`content_digest` for a `tracks.personal_corpus` that is not a mapping (see Re-audit).
 
 **Observations, not test gaps (passed to the security record and the code review).**
 
@@ -189,6 +192,65 @@ corrupt-artifact branch (observation 3 below).
    absolute-path rule instead of being replaced by its basename, because `redact_paths`
    substitutes only the resolved form. Nothing leaks either way.
 
+### Re-audit (2026-12-01, after the review fix)
+
+**Why.** Quick task `261201-sf4` (`3f594c9c`) changed five behaviours in the instrument after the
+audit above and added three tests, so the map and the mutation evidence were measured again.
+
+**Method.** The fix diff was read hunk by hunk, and every behaviour it introduced was turned into
+source-level mutants, applied in memory as before. The whole pre-fix source was run as well. Line
+and branch coverage was re-measured, and every test was routed through the map's `-k` rows.
+
+**Result.** One behaviour had no test that could fail; it has one now. The map had lost two tests.
+
+| Check | Before the re-audit | After |
+|-------|---------------------|-------|
+| Tests in the file | 58 | 59 |
+| Lines of the instrument executed | 97% (925 of 947) | the same 925 of 947 |
+| Fix mutants killed | 10 of 13 | 12 of 13 |
+| Tests selected by at least one map row | 56 of 58 | 59 of 59 |
+
+**The gap.** The CR-02 fix has two layers. One removes the anchor credentials from the stage
+environment, and `test_personal_dry_run_never_echoes_credentials` kills its mutant. The other is
+the allowlist: the dry run prints only the four pinned ranking keys. Two mutants of that line
+survived the whole file, one that prints every `SIF_*` key of the stage environment and one that
+prints none. The stage environment is built from the whole `os.environ`, and 42 `SIF_*` settings
+reach it unremoved (none credential-like by name), so the first survivor was a real difference.
+The existing test plants only the three variables that the first layer removes. The older
+`test_personal_dry_run_invokes_no_subprocess` checks only that printed keys start with `SIF_`,
+which an empty dictionary also satisfies.
+
+**Fix.** One test, `test_personal_dry_run_prints_exactly_the_pinned_ranking_keys` (row 27-03-02):
+a planted unlisted `SIF_*` variable is not echoed, the four stages keep their order, and every
+stage's printed `env` equals the four pinned ranking keys. No implementation change.
+
+| Mutant disables | Killed only by |
+|-----------------|----------------|
+| removal of the anchor credentials from the stage environment | `test_personal_dry_run_never_echoes_credentials` |
+| the dry-run allowlist: every `SIF_*` key printed; no key printed | `test_personal_dry_run_prints_exactly_the_pinned_ranking_keys` |
+| the `ran` rule, so an `insufficient` block counts as a run (the CR-01 defect) | `test_absent_personal_corpus_is_insufficient`; `test_failed_personal_stage_is_recorded_as_insufficient` |
+| the reason for an unknown personal status (none recorded; wrong prefix) | `test_absent_personal_corpus_is_insufficient` |
+| the nested personal latency in `content_digest` (kept; `reason` stripped instead) | `test_personal_latency_never_enters_the_content_digest` |
+| `committed_heldout_positive` (renamed back; always true; always false; reads the personal track) | the rename by 34 tests; the others by `test_two_track_direction_disagreement_never_adopts`, `test_adopt_requires_every_condition`, `test_committed_heldout_positive_is_the_recorded_condition` |
+
+The whole pre-fix source fails six tests on the current file: the five the fix record names and
+the new one. Under every mutant the write guard against paths inside the repository stayed
+quiet, and the instrument on disk was not edited.
+
+**Map.** Two fix tests were selected by no row. They are routed now:
+`test_personal_latency_never_enters_the_content_digest` to 27-06-01 and
+`test_committed_heldout_positive_is_the_recorded_condition` to 27-03-02.
+
+**One survivor, left without a test.** Removing the `isinstance` guard that the fix added to
+`content_digest`, for an artifact without a personal block, kills nothing. The instrument's only
+artifact writer always stores that block as a dictionary, so the arm cannot be reached from
+anything it writes. It is listed with the other defensive arms above.
+
+**Gates on the re-audited tree.** `ruff check src tests scripts` and `ruff format --check src tests
+scripts` are clean. The instrument's battery is 59 passed in about 15 seconds. The full suite in the
+local form is 3440 passed, 1 skipped at 94.17% coverage (237 seconds). The committed evidence under
+`bench/` is untouched.
+
 ---
 
 ## Validation Sign-Off
@@ -197,7 +259,7 @@ corrupt-artifact branch (observation 3 below).
 - [x] Sampling continuity: no 3 consecutive tasks without automated verify
 - [x] Wave 0 covers all MISSING references
 - [x] No watch-mode flags
-- [x] Feedback latency < 60s (quick run: 55 passed in about 15 s)
+- [x] Feedback latency < 60s (quick run: 59 passed in about 15 s)
 - [x] `nyquist_compliant: true` set in frontmatter
 
 **Approval:** validated 2026-12-01 — COMPLIANT
@@ -211,3 +273,13 @@ corrupt-artifact branch (observation 3 below).
 | Escalated | 0 |
 | Tasks | 11 |
 | Tests added | 25 |
+
+## Validation Audit 2026-12-01
+
+| Metric | Count |
+|---|---|
+| Gaps found | 1 |
+| Resolved | 1 |
+| Escalated | 0 |
+| Tasks | 11 |
+| Tests added | 1 |
