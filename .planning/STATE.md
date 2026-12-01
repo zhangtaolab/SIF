@@ -5,11 +5,11 @@ milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRE
 current_phase: 27
 current_phase_name: Evidence Gate & Verdict
 status: verifying
-stopped_at: "Phase 27: all 6 plans complete. 27-05 landed as 8a448ced, 57886fbb and cf6cf7b4, and the wave gates and the post-merge gate passed (3411 passed / 1 skipped at 94.16 percent; ty baseline 14 of 14). NOT run yet: aggregate_results, the shared verification step (code review, regression gate, verifier), update_roadmap and transition, because that session stopped on context budget. Next: /gsd-execute-phase 27 in a fresh session resumes at the phase gates (#2868). Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work."
-last_updated: "2026-12-01T10:58:33.840Z"
+stopped_at: "Phase 27: fix before verify. All 6 plans complete. The phase gates ran on 2026-12-01 as far as the code review: Nyquist validated with 25 tests (94713559, bf4d9dfe), 27-SECURITY.md created with T-27-11 reopened (4a4b26ad, 7944c140), 27-REVIEW.md and its ledger hold 14 open findings (a36ebb19, 7afb437c). NOT run: the verifier, update_roadmap and the transition. The operator chose to fix CR-01, CR-02 and the doc warnings first. A fix changes instrument_sha256, so regenerate the committed evidence and re-merge the saved personal run by replay, then run /gsd-execute-phase 27 in a fresh session. Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work."
+last_updated: "2026-12-01T12:20:47.028Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 27 execution started
-state_head: cf6cf7b41a7837adf7abb794379cfa1b1b901dd2
+state_head: 7944c14033ed112a69750eb8a6d6fef5fe9c2d78
 progress:
   total_phases: 3
   completed_phases: 2
@@ -32,7 +32,7 @@ progress:
 
 Phase: 27 (Evidence Gate & Verdict) — EXECUTING
 Plan: 6 of 6
-Status: Phase complete — ready for verification
+Status: Fix before verify — Nyquist, security and code review ran; 14 review findings open (2 critical); verifier not run
 Last activity: 2026-12-01 — Phase 27 execution started
 
 
@@ -117,6 +117,14 @@ Last activity: 2026-12-01 — Phase 27 execution started
 ## Accumulated Context
 
 ### Decisions
+
+Recent (Phase 27 verification gates, 2026-12-01):
+
+- [2026-12-01]: `/gsd-execute-phase 27` resumed at the phase gates (#2868) and ran Nyquist validation, the security audit and the code review as `verify:post` / `execute:post` hooks. UI review was judged not applicable (no frontend file among the phase's 27 changed files). The operator then chose to fix the review findings before the verifier runs.
+- [2026-12-01]: Nyquist audit found 22 behaviours of `scripts/four_arm_eval.py` with no test that could fail (30 tests, 87% of lines). Two passes of `gsd-nyquist-auditor` added 25 tests with no implementation change (`94713559`); 33 in-memory source mutants were each killed only by new tests. `27-VALIDATION.md` is `validated` / `nyquist_compliant: true` (`bf4d9dfe`). Left unpinned on purpose: `_existing_artifact` treats an unreadable artifact as absent (owner decision).
+- [2026-12-01]: `27-SECURITY.md` created with the 19 planned threats closed at L1 (`4a4b26ad`). T-27-11 was reopened after code review CR-02 (`7944c140`): the personal dry-run echoes `SIF_ANCHOR_API_KEY` and `SIF_ANCHOR_API_BASE`. Medium severity, so `threats_open` stays 0.
+- [2026-12-01]: Code review (`27-REVIEW.md` `a36ebb19`, ledger `7afb437c`): 2 Critical, 9 Warning, 3 Info, all `open`. The orchestrator reproduced both Criticals. CR-01: an `insufficient` personal block counts as ran and records six gate reasons that were never evaluated. CR-02: the dry-run leak above. WR-01, WR-03 and WR-09 contradict the docs (content digest includes the personal block's nested latency; "Both tracks agree in direction"; the documented reproduction command exits 2). The committed `keep-default` verdict is not affected.
+- [2026-12-01]: A fix changes `instrument_sha256`, so the committed evidence must be regenerated and the saved personal run re-merged by replay before `/gsd-execute-phase 27` re-runs the gates. Full suite with the new tests: 3436 passed / 1 skipped at 94.17%. Regression gate: the resolved `make test` exits 2 at collection under the base interpreter; the local form gave 485 passed across 16 prior-phase files.
 
 Recent (Nyquist validation, 2026-11-30):
 
@@ -409,6 +417,7 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ### Blockers/Concerns
 
+- ⚠️ [Phase 27, code review 2026-12-01] 14 findings `open` in `27-REVIEW-DISPOSITION.md`, among them CR-01 (an `insufficient` personal block is treated as a run track and records gate reasons that were never evaluated) and CR-02 (the personal dry-run prints `SIF_ANCHOR_API_KEY` to stdout). The operator chose to fix before verification. T-27-11 is open in `27-SECURITY.md` until CR-02 is fixed.
 - ⚠️ [Phase 25, audit debt] 没有 `25-SECURITY.md`，`/gsd-secure-phase 25` 未跑。其余 v1.3 审计债已于 2026-11-30 关闭：`26-VALIDATION.md` 为 `validated`、`nyquist_compliant: true`；`25-VALIDATION.md` 为 `validated`、`nyquist_compliant: false`（PARTIAL —— SPK-01/02/03 按设计只能人工或工件验证）；`26-SECURITY.md` 已有，`threats_open: 0`。
 - ℹ️ [CI, 2026-11-28] Test Matrix 自 `8babd7a1` 起为 6-cell（py3.11–3.13 × ubuntu/macos）。下面 AR-17-03 及 Phase 17 各条里的「8-cell」描述的是当时的状态。
 
@@ -479,8 +488,8 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ## Session Continuity
 
-Last session: 2026-12-01T10:58:33.771Z
-Stopped at: Phase 27: all 6 plans complete. 27-05 landed as 8a448ced, 57886fbb and cf6cf7b4, and the wave gates and the post-merge gate passed (3411 passed / 1 skipped at 94.16 percent; ty baseline 14 of 14). NOT run yet: aggregate_results, the shared verification step (code review, regression gate, verifier), update_roadmap and transition, because that session stopped on context budget. Next: /gsd-execute-phase 27 in a fresh session resumes at the phase gates (#2868). Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work.
+Last session: 2026-12-01T12:20:46.953Z
+Stopped at: Phase 27: fix before verify. All 6 plans complete. The phase gates ran on 2026-12-01 as far as the code review: Nyquist validated with 25 tests (94713559, bf4d9dfe), 27-SECURITY.md created with T-27-11 reopened (4a4b26ad, 7944c140), 27-REVIEW.md and its ledger hold 14 open findings (a36ebb19, 7afb437c). NOT run: the verifier, update_roadmap and the transition. The operator chose to fix CR-01, CR-02 and the doc warnings first. A fix changes instrument_sha256, so regenerate the committed evidence and re-merge the saved personal run by replay, then run /gsd-execute-phase 27 in a fresh session. Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work.
 Resume file: None
 
 - **Nyquist validation of Phases 25 and 26 (2026-11-30):** `/gsd-validate-phase 25` and `26` audited both validation strategies. Phase 26: 7 behaviors had no test that could fail; `c1bfdba2` added 13 test functions (14 tests in 7 files; no implementation change), and each was shown to fail under an in-process mutation of the behavior it guards. `26-VALIDATION.md` is `validated` / `nyquist_compliant: true`; `26-VERIFICATION.md` was regenerated `passed` 6/6 with the owner's 2026-11-28 override unchanged (`b91aad09`). Phase 25: recorded as PARTIAL (`nyquist_compliant: false`) by the owner's choice; the day's re-run reproduced the committed delta evidence row for row and confirmed the recorded MCP contract facts against the live source. `26-REVIEW.md` INFO-1 is corrected in `26-REVIEW-DISPOSITION.md`: the vocabulary guard keeps a multi-word anchor when the phrase occurs in the index. Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-secure-phase 25`. Nothing from 2026-11-30 is pushed, so the new tests have not run in CI.
@@ -497,7 +506,7 @@ Resume file: None
 
 ## Operator Next Steps
 
-- `/gsd-execute-phase 27` — all 6 plans are complete (27-05: `8a448ced`, `57886fbb`, `cf6cf7b4`), and the wave gates and the post-merge gate passed. Phase verification has not run: in a fresh session this command resumes at the phase gates (`aggregate_results`, code review, regression gate, verifier) and then marks the phase complete. Notes for that run: `make build` passes only in the default shell, because the project `.venv` has no `build` module and `build` is not in `uv.lock`; `make test` resolves to miniconda's bare `pytest`, so the test gate was run in the documented local form.
+- Fix the Phase 27 code review findings first, in a fresh session and as a quick task: CR-01 and CR-02 for sure, WR-01, WR-03 and WR-09 recommended (they contradict the docs). Any fix changes `instrument_sha256`, so regenerate the three artifacts and re-merge the saved personal run by replay; then `/gsd-execute-phase 27` re-runs the gates (hooks, incremental code review, regression gate, verifier) and marks the phase complete. Read `.planning/phases/27-evidence-gate-verdict/.continue-here.md` directly, not `/gsd-resume-work`.
 - ty debt: 27-05's ty gate compares against the 14-diagnostic baseline (operator decision, 2026-12-01). Clear the debt with a follow-up task after Phase 27; see Deferred Items.
 - Open human check from 27-04 Task 2: confirm that the committed personal block (ScholarCopilot-Dev, 5341 documents) names the corpus you approved.
 - Optional: `/gsd-secure-phase 25` — the one v1.3 audit item still open (no `25-SECURITY.md` exists). `/gsd-validate-phase 25` and `/gsd-validate-phase 26` were run on 2026-11-30 (25: PARTIAL by the owner's choice, 26: COMPLIANT)
