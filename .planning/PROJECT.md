@@ -10,6 +10,8 @@ DocSift 是 [qmd](https://github.com/tobi/qmd) 的 Python 重构版本，一个�
 
 ## Current Milestone: v1.3 Anchor-Augmented Retrieval Evidence
 
+**Status（2026-12-01）:** Phases 25–27 全部验证通过（`passed`），verdict 为 `keep-default`；里程碑尚未 ship、未归档（`/gsd-complete-milestone v1.3` 待 owner 决定）。
+
 **Goal:** 在不破坏 CLI / MCP / 默认检索行为与 local-first 约束的前提下，新增默认关闭、可缓存、可证伪的 `anchor:` 检索臂，并由 SIF 自己的 held-out 证据决定是否升默认。
 
 **Target features:**
@@ -136,9 +138,16 @@ DocSift 是 [qmd](https://github.com/tobi/qmd) 的 Python 重构版本，一个�
 - ✓ LFM3 GGUF 仅作用户自备的可选实验臂：不打进 wheel/sdist、不自动下载，静态守卫 + 用户文档 + Key Decisions 三处记录 `LFM Open License v1.0` 的 $10M 营收阈值与再分发义务 — Validated in Phase 26 (CTR-03)
 - ✓ 本地全量门禁：`ty`/`ruff`/`ruff format`、`make docs-generate` 零 diff、MCP 契约 13 passed、验证时 11 个冻结路径自 v1.2.5 无 diff、3367 passed / 94.18% coverage（reranker 需 torch，用计划内 `--ignore` 回退）；8-cell CI run `46144675032`（commit `e2033ecd`）9/9 job 全绿 — Validated in Phase 26 (CTR-04)。同日取消 Python 3.10 支持后，冻结路径中的 `pyproject.toml`/`uv.lock` 仅有该改动带来的差异（见 Key Decisions），MCP 契约的 9 个路径仍为零 diff
 
+### Validated（v1.3 — Phase 27 证据门禁与 verdict，2026-12-01）
+
+- ✓ 四臂评测 + 配对 bootstrap + held-out 门禁产出 verdict：`lex` / `anchor` / `hybrid` / `hybrid+anchor` 加 `vec:`+anchor 诊断臂经 `search_fn` 注入在同一冻结 fixture 上评测，报告 nDCG@10、Recall@10、Hit@10、gain gap、per-leg × per-language、p50/p95 与调用计数；verdict 为 **`keep-default`（evidence sufficient）**，`defaults_changed=false` — Validated in Phase 27 (EVL-01..05)
+- ✓ committed fixture 轨（held-out N=20，anchor 对 lex +0.041700，1/N=0.05）只是可复现的对照，两次独立运行 `content_sha256` 相同；personal 轨（`ScholarCopilot-Dev`，5341 篇，held-out N=114）是唯一可采纳的 verdict 轨，主配对 held-out delta 0.000000、tuning -0.007695（helped 0 / hurt 3），四条拒绝理由逐条记录；三份同源 artifact（JSON 权威，CSV 与报告派生）— Validated in Phase 27 (EVL-02/03/05)
+- ✓ 文档写明论文数值不可迁移到个人 Markdown 笔记、必须本机实测，并记录 `LFM Open License v1.0` 约束；`src/`、`pyproject.toml`、`uv.lock`、bench fixture 与 9 个 MCP 冻结路径零改动 — Validated in Phase 27 (ROADMAP SC3/SC4)
+- ✓ 本地全量门禁：验证时 3440 passed / 1 skipped / 94.17% coverage、ruff、ty 按 14 条诊断基线比较（owner 决定）、docs 生成零 diff、MCP 契约 13 passed；6-cell CI 只在已推送的 `7a43183d` 上跑过，其后的 Phase 27 提交未推送 — Validated in Phase 27
+
 ### Active
 
-- [x] 四臂评测产出配对 delta、bootstrap CI、held-out verdict；未胜出时记录 `keep-default` 且不改默认（Phase 27）
+- （无：v1.3 的需求已全部进入上方的 Validated；下一步由里程碑收尾决定）
 
 ### Out of Scope
 
@@ -222,6 +231,7 @@ DocSift 是 [qmd](https://github.com/tobi/qmd) 的 Python 重构版本，一个�
 | v1.3 契约：不新增 MCP 请求字段、不动 7 工具与 5 份 wire goldens、不新增 runtime 依赖 | `QueryInput` 与函数签名即发布 schema；`test_packaging.py` 冻结 13 项 runtime deps；`anchor:` 前缀可直接透传现有 `query` 字符串 | Phase 25 冻结、Phase 26 保持；2026-11-28 修订：取消 Python 3.10 支持使 `pyproject.toml`/`uv.lock` 不再与 v1.2.5 逐字节相同（仅 `requires-python`、classifier 与 <3.11 专用条目），三条实质约束不变 |
 | 2026-11-28：取消 Python 3.10 支持（3.10 已于 2026-10 EOL）；`requires-python >= 3.11`，CI 矩阵 8-cell → 6-cell（py3.11–3.13 × ubuntu/macos） | Phase 26 的 8-cell 证据在改动之前取得（run `46144675032` on `e2033ecd`）；`uv.lock` 只剪掉 <3.11 专用条目（12 个包条目、122 个 cp310/pp310 wheel），3.11+ 上每个保留的 wheel/sdist 的 URL 与哈希逐一不变，运行时依赖与全部 6 个 extra 的解析结果不变。Ruff `target-version = "py310"` 与 ty `python-version = "3.10"` 暂留：提到 py311 会引出 125 条 pyupgrade 告警（123 条可自动修），另案处理 | Applied 2026-11-28 — 6-cell run `46149558169` on `8babd7a1` 全绿 |
 | Phase 27 verdict：四臂（lex/anchor/hybrid/hybrid+anchor）与 vec:+anchor 诊断臂在 committed fixture 上可复现（held-out N=20，anchor 对 lex +0.0417，1/N=0.05，winner=false）；personal 轨 N≥101 为唯一可采纳的 verdict 轨（`min_heldout_for_epsilon_win=101`，证据 `anchor-verdict.json`）；verdict 为 keep-default（sufficient），默认值不变；personal 轨已实跑（held-out N=114，语料指纹 `ac774aa32bb394d2`） | 0.01 tie rule + 10,000 次 bootstrap CI 排除 0 + 严格 1/N 三条同时成立才 adopt；committed 轨结构上不可能胜出；adopt 只表示证据支持升默认，默认切换留给 v1.4 的 ANC-F1 / ANC-F3 | Phase 27 Complete（default unchanged） |
+| 2026-12-01：Phase 27 的 ty 门按 14 条诊断基线比较，而不是要求 `ty check src/sif` 退出 0 | 重建后的 `.venv` 上 `ty` 报 14 条诊断，全部位于 `src/sif/embedding/embedder.py` 与 `src/sif/search/rerank.py`；`src/` 自 `8babd7a1` 起零改动，27-05 禁止为过门禁改 `src/sif`；owner 在 27-05 派发前选择基线门 | Applied 2026-12-01 — 新增诊断或基线条目消失都会让门失败；14 条记为 v1.3 之后的跟进任务（见 STATE.md Deferred Items） |
 
 ## Context（v1.2 shipped 2026-11-18）
 
@@ -266,4 +276,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-28 after Phase 26 complete（默认关闭、可缓存、失败回退的 `anchor:` 检索臂落地；UAT 24/24、8-cell CI 全绿后签收；同日取消 Python 3.10 支持，CI 矩阵改为 6-cell；Phase 27 证据门禁待规划）*
+*Last updated: 2026-12-01 after Phase 27 complete（四臂证据门禁产出 `keep-default` / sufficient，默认值不变；UAT 36/36、验证 11/11 must-haves `passed`；v1.3 三个阶段全部完成，里程碑尚未 ship、未归档）*

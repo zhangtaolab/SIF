@@ -16,7 +16,7 @@
     {
       "number": "27",
       "name": "Evidence Gate & Verdict",
-      "status": "in_progress"
+      "status": "complete"
     }
   ],
   "next": {
@@ -24,5 +24,5 @@
     "label": "Resume work",
     "reason": "Work is paused — pick up where you left off"
   },
-  "updated_at": "2026-12-01T10:51:02.811Z"
+  "updated_at": "2026-12-01T15:14:35.756Z"
 }

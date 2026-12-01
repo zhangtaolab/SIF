@@ -70,7 +70,7 @@ Full detail: `.planning/milestones/v1.2-ROADMAP.md`
 
 - [x] **Phase 25: Contract Freeze & Feasibility Spike** — SPK-01, SPK-02, SPK-03, CTR-01, CTR-02 (completed 2026-11-28)
 - [x] **Phase 26: Anchor Arm + Deterministic Cache** — ANC-01, ANC-02, ANC-03, ANC-04, ANC-05, GEN-01, GEN-02, GEN-03, GEN-04, CTR-03, CTR-04 (completed 2026-11-28) — UAT 24/24 complete；8-cell CI run `46144675032`（`e2033ecd`）全绿；2026-11-28 取消 Python 3.10 支持后矩阵为 6-cell，run `46149558169`（`8babd7a1`）全绿
-- [ ] **Phase 27: Evidence Gate & Verdict** — EVL-01, EVL-02, EVL-03, EVL-04, EVL-05
+- [x] **Phase 27: Evidence Gate & Verdict** — EVL-01, EVL-02, EVL-03, EVL-04, EVL-05 (completed 2026-12-01)
 
 Full detail: `.planning/REQUIREMENTS.md` (v1.3 Requirements + Traceability)
 
@@ -136,7 +136,7 @@ Full detail: `.planning/REQUIREMENTS.md` (v1.3 Requirements + Traceability)
   3. 报告产出明确的 `adopt` 或 `keep-default` verdict；只有 tuning 排名 + held-out 胜出（0.01 tie rule 且 CI 排除 0）才讨论升默认，`keep-default` 时默认检索行为与 v1.2.5 完全一致、默认值不变仍被接受为交付。
   4. 文档明确论文数值（+0.11–0.19 nDCG 等）不可迁移到个人 Markdown 笔记、必须本机实测，并记录 `LFM Open License v1.0` 约束。
 
-**Plans:** 6/6 plans executed
+**Plans:** 6/6 plans complete
 **Wave 1**
 - [x] 27-01-PLAN.md — 证据仪器 tracer：committed 轨 `lex` vs `anchor` 端到端到三份同源 artifact，再展开四臂、Recall@10、gain gap、per-leg、延迟与成本（EVL-01..05）
 

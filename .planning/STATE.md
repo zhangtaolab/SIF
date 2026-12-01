@@ -4,15 +4,15 @@ milestone: v1.3
 milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRESS (started 2026-11-27)</summary>
 current_phase: 27
 current_phase_name: Evidence Gate & Verdict
-status: verifying
-stopped_at: "Phase 27: phase gates have run; one operator check is open. /gsd-execute-phase 27 on 2026-12-01 ran the Nyquist re-audit (one test gap in the CR-02 fix filled, 9b347fe7; map and record 85362705), the security re-audit (cb2b5b54: threats_open 0; T-27-11 stays open at medium for review finding WR-04, Windows paths not redacted), the incremental code review since a36ebb19 (a77e3209: 14 findings, 0 critical; ledger 7e0f4c99: 14 open, 5 fixed), the regression gate (508 passed across 17 prior-phase files in the local form; make test fails at collection under the base interpreter) and the verifier (27-VERIFICATION.md: human_needed, 11 of 11 must-haves). 27-UAT.md holds the one human item: the operator confirms the personal block names the corpus and interpreter they approved. Next: /gsd-verify-work 27. update_roadmap and the transition have not run."
-last_updated: "2026-12-01T14:46:54.378Z"
+status: completed
+stopped_at: "Phase 27 complete (2026-12-01): UAT 36/36, verification passed 11/11; v1.3's three phases are all verified. The transition stopped at the milestone boundary: milestone completion and archiving (/gsd-complete-milestone v1.3) wait for the owner, and every commit after 7a43183d is unpushed."
+last_updated: "2026-12-01T15:17:58.150Z"
 last_activity: 2026-12-01
-last_activity_desc: Phase 27 phase gates run; human verification pending
-state_head: 0cca87f12cbc0694afedaea9c617b8501c4dbc55
+last_activity_desc: Phase 27 complete
+state_head: 384da9993f1497de9f72959972e40aa7940c75a0
 progress:
   total_phases: 3
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 12
   completed_plans: 12
 ---
@@ -23,17 +23,17 @@ progress:
 
 - **Name:** DocSift (package `sif`, PyPI `docsif`)
 - **Core Value:** 用户可以在自己的笔记和文档库中，用自然语言快速、准确地找到需要的信息——无论关键词是否匹配。
-- **Current Focus:** v1.3 Anchor-Augmented Retrieval Evidence — **in progress (started 2026-11-27)**: 新增默认关闭、可缓存、可证伪的 `anchor:` 检索臂，并由 SIF 自己的 held-out 证据决定 adopt/keep-default；Phase 25 已完成（12/12 must-haves verified `passed`）：契约冻结逐字节证明 + 兼容性/信号 spike 判定 `directional-signal`（平均 paired nDCG@10 +0.130203，helped 6/hurt 0，36 tuning-only 查询，重跑一致），Phases 26/27 解锁；Phase 26 Anchor Arm + Deterministic Cache 已完成（4/4 plans，6/6 must-haves（含 1 条 owner 接受的 override） `passed`，UAT 24/24 complete，8-cell CI run `46144675032` 全绿；2026-11-28 取消 Python 3.10 支持，CI 矩阵改为 6-cell 且 run `46149558169` 全绿）；下一阶段 Phase 27 Evidence Gate & Verdict 待规划。前一里程碑 v1.2 Search Precision and Agent Experience — **shipped and archived 2026-11-18**: PR #3 merged `dev` → `main` (merge commit `975cb09`), tag `v1.2.0` pushed, `docsif 1.2.0` published to TestPyPI and PyPI (Publish run 44289577210), and the milestone closed to `.planning/milestones/v1.2-*`. All 8 phases verified `passed` with fresh fingerprints (17: 55/55, 18: 44/44, 19: 63/63, 20: 26/26, 21: 63/63, 22: 77/77, 23: 31/31, 24: 43/43 truths), all `threats_open: 0`. Post-ship Phase 19 gap round re-verified `passed` 2026-11-27 (115/115, UAT 18/18, validation re-certified).
+- **Current Focus:** v1.3 Anchor-Augmented Retrieval Evidence — **三个阶段全部完成（started 2026-11-27，Phase 27 于 2026-12-01 验证通过；尚未 ship、未归档）**: 新增默认关闭、可缓存、可证伪的 `anchor:` 检索臂，并由 SIF 自己的 held-out 证据决定 adopt/keep-default；Phase 25 已完成（12/12 must-haves verified `passed`）：契约冻结逐字节证明 + 兼容性/信号 spike 判定 `directional-signal`（平均 paired nDCG@10 +0.130203，helped 6/hurt 0，36 tuning-only 查询，重跑一致），Phases 26/27 解锁；Phase 26 Anchor Arm + Deterministic Cache 已完成（4/4 plans，6/6 must-haves（含 1 条 owner 接受的 override） `passed`，UAT 24/24 complete，8-cell CI run `46144675032` 全绿；2026-11-28 取消 Python 3.10 支持，CI 矩阵改为 6-cell 且 run `46149558169` 全绿）；Phase 27 Evidence Gate & Verdict 已完成（6/6 plans，11/11 must-haves `passed`，UAT 36/36 complete）：verdict `keep-default` / `sufficient`，personal 轨 held-out N=114 上 anchor 对 lex 的主配对 delta 为 0.000000，`defaults_changed=false`，产品代码、依赖与 fixture 零改动；里程碑收尾（push、CI、ship、`/gsd-complete-milestone v1.3`）待 owner 决定。前一里程碑 v1.2 Search Precision and Agent Experience — **shipped and archived 2026-11-18**: PR #3 merged `dev` → `main` (merge commit `975cb09`), tag `v1.2.0` pushed, `docsif 1.2.0` published to TestPyPI and PyPI (Publish run 44289577210), and the milestone closed to `.planning/milestones/v1.2-*`. All 8 phases verified `passed` with fresh fingerprints (17: 55/55, 18: 44/44, 19: 63/63, 20: 26/26, 21: 63/63, 22: 77/77, 23: 31/31, 24: 43/43 truths), all `threats_open: 0`. Post-ship Phase 19 gap round re-verified `passed` 2026-11-27 (115/115, UAT 18/18, validation re-certified).
 - **Tech Stack:** Python 3.11+, SQLite (FTS5 + sqlite-vec), Click, Pydantic, sentence-transformers 5.4.1 (locked), llama-cpp-python; v1.2 added ONLY `mcp>=2.3.0,<3` + `rapidfuzz>=3.14.5,<4`
-- See: .planning/PROJECT.md (updated 2026-11-28 after Phase 26 complete)
+- See: .planning/PROJECT.md (updated 2026-12-01 after Phase 27 complete)
 - Archives: v1.0/v1.1/v1.2 phase artifacts, full decision logs, per-plan metrics under .planning/milestones/
 
 ## Current Position
 
-Phase: 27 (Evidence Gate & Verdict) — VERIFYING (human verification pending)
-Plan: 6 of 6
-Status: Phase gates run, one operator check open — `/gsd-execute-phase 27` ran the Nyquist re-audit, the security re-audit, the incremental code review, the regression gate and the verifier on 2026-12-01; `27-VERIFICATION.md` is `human_needed` with 11 of 11 must-haves; the operator's provenance check is in `27-UAT.md`; 14 code-review findings remain open (0 critical); T-27-11 stays open at medium severity for WR-04; `update_roadmap` and the transition have not run
-Last activity: 2026-12-01 - Ran the Phase 27 phase gates up to the verifier: Nyquist re-audit (one test gap in the CR-02 fix filled), security re-audit (all 19 rows re-checked), incremental code review with its disposition ledger (14 open, 5 fixed), regression gate (508 passed across 17 prior-phase files in the local form), verifier report `human_needed`; `27-UAT.md` persisted with the operator's provenance check.
+Phase: 27 (Evidence Gate & Verdict)
+Plan: 6 of 6 complete — this is the last phase of v1.3
+Status: All phases of v1.3 complete — Phase 27 verified `passed` (11/11 must-haves) with UAT 36/36 complete on 2026-12-01; the transition stopped at the milestone boundary. Milestone completion and archiving (`/gsd-complete-milestone v1.3`) wait for the owner; nothing after `7a43183d` is pushed.
+Last activity: 2026-12-01 - `/gsd-verify-work 27`: Claude-run UAT (36/36), verification canonicalized to `passed`, Phase 27 marked complete in ROADMAP.md; PROJECT.md and this file updated for the transition.
 
 
 ## Performance Metrics
@@ -117,6 +117,14 @@ Last activity: 2026-12-01 - Ran the Phase 27 phase gates up to the verifier: Nyq
 ## Accumulated Context
 
 ### Decisions
+
+Recent (Phase 27 sign-off, 2026-12-01):
+
+- [2026-12-01]: `/gsd-verify-work 27` 按 owner 对本仓库的既有授权由 Claude 代测，没有逐条问答。`27-UAT.md` 36/36 complete（`384da999`）：六个 SUMMARY 的 32 条 coverage 条目、4 个全自动覆盖 SUMMARY 各一条确认摘要，以及 27-VERIFICATION.md 留下的人工项。两行 operator 出处确认（27-04/D5、27-05/D5）依据记录在案的 owner 决定与实测事实关闭，owner 可重开。
+- [2026-12-01]: 出处证据 —— 批准的语料根目录名 `ScholarCopilot-Dev`、解释器 `SIF/.venv/bin/python`（gitignored `personal-decision.json`，2026-12-01T02:43:29Z 作答）；scratch DB 中 5341 篇文档全部位于该根目录下，重算指纹 `ac774aa32bb394d2`；saved run 的哈希等于 artifact 记录的 `saved_run_sha256`；该 `.venv` 的包版本与 artifact 的 `environment` 一致，embedder identity 与索引中记录的一致。
+- [2026-12-01]: 复现 —— committed 轨三次独立运行 `content_sha256 a98f9aa37d5f…`，committed 块、diagnostics 与 CSV 同已提交证据逐字节一致；personal 轨用 scratch DB 与 saved run 的逐字节副本回放并合并到 scratch 目录，`content_sha256 bf03bc917df6…` 与已提交 artifact 相同（仅 15 个嵌套 latency 值不同）。本地门禁：3440 passed / 1 skipped / 94.17%，ruff、ty 基线门、docs 生成零 diff。CI 只在已推送的 `7a43183d` 上绿过。
+- [2026-12-01]: 过渡停在里程碑边界。Phase 27 已在 ROADMAP.md 标记完成，`27-VERIFICATION.md` 由 `human_needed` 规范化为 `passed`；`/gsd-complete-milestone v1.3`（归档不可逆，含发布标签步骤）没有自动执行，等 owner 决定先 push、CI、ship，还是直接归档。v1.2 的先例是先 ship（PR `dev` → `main`、tag、publish）后归档。
+- [2026-12-01]: 探针事故与复原 —— 为隔离回放，把真实模型缓存目录以符号链接挂进 scratch 的 `SIF_CACHE_DIR`；SIF 的 legacy 模型收编（`ModelDownloader`）因此把默认 embedding 模型目录移进了 scratch，并改写了它的 `.sif-model.json`。已移回原位（同一 inode），manifest 15 个文件校验通过，默认路径加载正常；残留差异只有目录 mtime 与 manifest 的 `created_at`。隔离缓存时应复制模型目录，不用符号链接。
 
 Recent (Phase 27 verification gates, 2026-12-01):
 
@@ -418,7 +426,10 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ### Blockers/Concerns
 
-- ⚠️ [Phase 27, code review 2026-12-01] 14 findings `open` in `27-REVIEW-DISPOSITION.md`, among them CR-01 (an `insufficient` personal block is treated as a run track and records gate reasons that were never evaluated) and CR-02 (the personal dry-run prints `SIF_ANCHOR_API_KEY` to stdout). The operator chose to fix before verification. T-27-11 is open in `27-SECURITY.md` until CR-02 is fixed.
+- ⚠️ [Phase 27, code review 2026-12-01] `27-REVIEW-DISPOSITION.md`：19 条中 5 条 `fixed`（CR-01、CR-02、WR-01、WR-03、WR-09，quick task 261201-sf4，`3f594c9c`），14 条 `open`（WR-02、WR-04 至 WR-08、WR-10、WR-11 共 8 条 warning；IN-01 至 IN-05、IN-07 共 6 条 info），0 条 critical。verdict 与已提交证据不受影响；是否留到 v1.4 或另开任务，待 owner 决定。T-27-11 在 `27-SECURITY.md` 中保持 open（medium，WR-04：Windows 绝对路径未脱敏），`threats_open: 0`。
+- ⚠️ [CI, 2026-12-01] `dev` 上 `7a43183d` 之后的提交都未推送（Phase 27 的 personal 轨合并、文档、两次仪器修复 `1c2e2208` 与 `3f594c9c`、Nyquist 测试、UAT 与过渡记录）。Test Matrix 最后一次绿在 `7a43183d`；`3f594c9c` 之后的仪器和 59 个测试的测试文件没有跑过 CI。
+- ⚠️ [Phase 26 verification, 2026-12-01] `26-VERIFICATION.md` 读作 `stale`：它的覆盖集里有 `docs/changelog.md` 与 `docs/search-algorithms.md`，两份文档在 Phase 27 的 27-05 中改动。`/gsd-execute-phase 26` 会续跑到验证门禁并重跑 verifier；`/gsd-complete-milestone v1.3` 的预检会看到它。
+- ℹ️ [model cache, observed 2026-12-01] `ModelDownloader` 的 legacy 收编（`src/sif/models/download.py`：`_adopt_legacy_model` → `_install_directory`）在缓存根目录名为 `models` 时探测 `../<owner>/<name___>` 并以 `rename` 迁移；该路径若经符号链接指向真实缓存，目录会被移出真实缓存（本次会话在 scratch `SIF_CACHE_DIR` 上触发过一次，已复原，见 Decisions）。是否让收编拒绝解析后落在缓存根目录之外的真实路径，可作后续任务。
 - ⚠️ [Phase 25, audit debt] 没有 `25-SECURITY.md`，`/gsd-secure-phase 25` 未跑。其余 v1.3 审计债已于 2026-11-30 关闭：`26-VALIDATION.md` 为 `validated`、`nyquist_compliant: true`；`25-VALIDATION.md` 为 `validated`、`nyquist_compliant: false`（PARTIAL —— SPK-01/02/03 按设计只能人工或工件验证）；`26-SECURITY.md` 已有，`threats_open: 0`。
 - ℹ️ [CI, 2026-11-28] Test Matrix 自 `8babd7a1` 起为 6-cell（py3.11–3.13 × ubuntu/macos）。下面 AR-17-03 及 Phase 17 各条里的「8-cell」描述的是当时的状态。
 
@@ -490,10 +501,11 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ## Session Continuity
 
-Last session: 2026-12-01T14:46:54.305Z
-Stopped at: Phase 27: phase gates have run; one operator check is open. /gsd-execute-phase 27 on 2026-12-01 ran the Nyquist re-audit (one test gap in the CR-02 fix filled, 9b347fe7; map and record 85362705), the security re-audit (cb2b5b54: threats_open 0; T-27-11 stays open at medium for review finding WR-04, Windows paths not redacted), the incremental code review since a36ebb19 (a77e3209: 14 findings, 0 critical; ledger 7e0f4c99: 14 open, 5 fixed), the regression gate (508 passed across 17 prior-phase files in the local form; make test fails at collection under the base interpreter) and the verifier (27-VERIFICATION.md: human_needed, 11 of 11 must-haves). 27-UAT.md holds the one human item: the operator confirms the personal block names the corpus and interpreter they approved. Next: /gsd-verify-work 27. update_roadmap and the transition have not run.
+Last session: 2026-12-01T15:17:58.078Z
+Stopped at: Phase 27 complete (2026-12-01): UAT 36/36, verification passed 11/11; v1.3's three phases are all verified. The transition stopped at the milestone boundary: milestone completion and archiving (/gsd-complete-milestone v1.3) wait for the owner, and every commit after 7a43183d is unpushed.
 Resume file: None
 
+- **Phase 27 signed off (2026-12-01):** `/gsd-verify-work 27` was run by Claude under the owner's standing instruction: `27-UAT.md` 36/36 complete (`384da999`); its two operator-provenance rows were closed on the recorded owner decision and measured facts and can be reopened. `27-VERIFICATION.md` was canonicalized to `passed` (11/11 must-haves) and ROADMAP.md marks Phase 27 complete. Re-executed first-hand: instrument tests 59 passed, full suite 3440 passed / 1 skipped / 94.17%, ruff and the ty baseline gate green, docs generation zero diff, the committed track reproduced three times (`a98f9aa37d5f…`), the personal replay-merge reproduced (`bf03bc917df6…`), the three zero-diff proofs hold. The transition stopped at the milestone boundary. Next: the owner decides between pushing and shipping first and then `/gsd-complete-milestone v1.3`, or archiving directly; `/gsd-execute-phase 26` refreshes the stale Phase 26 report.
 - **Nyquist validation of Phases 25 and 26 (2026-11-30):** `/gsd-validate-phase 25` and `26` audited both validation strategies. Phase 26: 7 behaviors had no test that could fail; `c1bfdba2` added 13 test functions (14 tests in 7 files; no implementation change), and each was shown to fail under an in-process mutation of the behavior it guards. `26-VALIDATION.md` is `validated` / `nyquist_compliant: true`; `26-VERIFICATION.md` was regenerated `passed` 6/6 with the owner's 2026-11-28 override unchanged (`b91aad09`). Phase 25: recorded as PARTIAL (`nyquist_compliant: false`) by the owner's choice; the day's re-run reproduced the committed delta evidence row for row and confirmed the recorded MCP contract facts against the live source. `26-REVIEW.md` INFO-1 is corrected in `26-REVIEW-DISPOSITION.md`: the vocabulary guard keeps a multi-word anchor when the phrase occurs in the index. Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-secure-phase 25`. Nothing from 2026-11-30 is pushed, so the new tests have not run in CI.
 - **Record cleanup and Phase 26 re-verification (2026-11-30):** quick task `261130-hvy` fixed the unparseable frontmatter of `26-04-SUMMARY.md` (GSD tooling had read that summary as empty), tracked the v1.3 research brief, corrected stale wording in this file and closed WINDOWS #14/#15 (ledger: 0 open); #14's human check was performed by the orchestrator on a scratch index at the owner's request and passed. Phase 26's verification was then regenerated `passed`, 6/6 must-haves, with the one owner-accepted override unchanged (`26-VERIFICATION.md`, commit `d124f4d1`). Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-validate-phase 25`, `/gsd-secure-phase 25`, `/gsd-validate-phase 26`.
 - **Phase 26 signed off (2026-11-28):** UAT 24/24 complete (`26-UAT.md`); verification regenerated as `passed`, 6/6 must-haves, with the fingerprint recomputed on the final tree. The 8-cell Test Matrix run `46144675032` is green on `e2033ecd`; the first run (`46143534219`) had failed in both py3.10 cells on a test-only mock defect that `e2033ecd` fixed. On the owner's instruction Python 3.10 support was then removed (`8babd7a1`): `requires-python >= 3.11`, a six-cell matrix, run `46149558169` green. Next: `/gsd-discuss-phase 27` (Evidence Gate & Verdict). Open audit debt: `/gsd-validate-phase 26`.
@@ -508,8 +520,10 @@ Resume file: None
 
 ## Operator Next Steps
 
-- Verify Phase 27 in a fresh session. Quick task `261201-sf4` (`3f594c9c`) landed the fix for CR-01, CR-02, WR-01, WR-03 and WR-09 with the evidence regenerated, so the precondition for verification holds. Before the verifier, refresh the two records that predate the fix: `27-SECURITY.md` still reopens T-27-11 and cites the pre-fix digests (`/gsd-secure-phase 27`), and `27-VALIDATION.md` was audited before the fix (`/gsd-validate-phase 27`). Then `/gsd-execute-phase 27` re-runs the gates (hooks, incremental code review, regression gate, verifier) and marks the phase complete. Nine findings stay open in `27-REVIEW-DISPOSITION.md` (WR-02, WR-04 to WR-08, IN-01 to IN-03): decide whether to fix them before or after verification. Read `.planning/phases/27-evidence-gate-verdict/.continue-here.md` directly, not `/gsd-resume-work`.
+- Decide how to close v1.3. All three phases are verified `passed` and Phase 27 is marked complete in ROADMAP.md. `/gsd-complete-milestone v1.3` archives the milestone irreversibly (ROADMAP and REQUIREMENTS archives, phase directories moved, a release-tag step), and its pre-close audit will see `26-VERIFICATION.md` as `stale`. The v1.2 precedent pushed, shipped (`/gsd-ship`: PR `dev` → `main`, tag, publish) and archived afterwards.
+- 可重开的两行：`27-UAT.md` 的 test 1 与 test 2（personal 轨出处）由 Claude 依据记录在案的 owner 决定关闭（方案 A：语料根目录名 `ScholarCopilot-Dev`，解释器 `SIF/.venv/bin/python`）。如果那不是你批准的语料或解释器，重开这两行，Phase 27 的完成状态随之作废。
+- `/gsd-execute-phase 26` refreshes the Phase 26 verification report, which reads `stale` on two docs files changed by 27-05.
+- Unpushed: every commit on `dev` after `7a43183d` (the 27-04 pair, quick tasks 261201-gag and 261201-sf4, the 27-05 commits, the Nyquist tests, the gate records, the UAT and the transition records). Pushing starts the 6-cell Test Matrix; the instrument as of `3f594c9c` and its 59-test file have no CI run yet.
+- 14 review findings stay `open` in `27-REVIEW-DISPOSITION.md` (8 warning, 6 info, 0 critical), among them WR-02 (stale limitation clause in the artifact, report and docs) and WR-04 (Windows paths not redacted; T-27-11 open at medium): decide whether they go to v1.4 or a follow-up task.
 - ty debt: 27-05's ty gate compares against the 14-diagnostic baseline (operator decision, 2026-12-01). Clear the debt with a follow-up task after Phase 27; see Deferred Items.
-- Open human check from 27-04 Task 2: confirm that the committed personal block (ScholarCopilot-Dev, 5341 documents) names the corpus you approved.
 - Optional: `/gsd-secure-phase 25` — the one v1.3 audit item still open (no `25-SECURITY.md` exists). `/gsd-validate-phase 25` and `/gsd-validate-phase 26` were run on 2026-11-30 (25: PARTIAL by the owner's choice, 26: COMPLIANT)
-- Unpushed: the local commits on `dev` after `7a43183d` (the 27-04 pair, the pause records, quick tasks 261201-gag and 261201-sf4, the 27-05 amendment, the three 27-05 commits and the docs commits). Pushing starts the 6-cell CI matrix
