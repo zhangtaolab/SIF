@@ -5,11 +5,11 @@ milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRE
 current_phase: 27
 current_phase_name: Evidence Gate & Verdict
 status: verifying
-stopped_at: "Phase 27: fix landed, records to refresh, then verify. Quick task 261201-sf4 (3f594c9c) fixed review findings CR-01, CR-02, WR-01, WR-03 and WR-09 and regenerated the evidence by replay (instrument 01553d1a42b4, merged content bf03bc917df6); 27-REVIEW-DISPOSITION.md now has 9 open (WR-02, WR-04 to WR-08, IN-01 to IN-03). Before the verifier, refresh the two records that predate the fix: 27-SECURITY.md still reopens T-27-11 and cites the pre-fix digests, and 27-VALIDATION.md was audited before it. Then /gsd-execute-phase 27 in a fresh session runs the phase gates: incremental code review, regression gate, verifier, update_roadmap and the transition, none of which have run. Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work."
-last_updated: "2026-12-01T13:36:30.869Z"
+stopped_at: "Phase 27: phase gates have run; one operator check is open. /gsd-execute-phase 27 on 2026-12-01 ran the Nyquist re-audit (one test gap in the CR-02 fix filled, 9b347fe7; map and record 85362705), the security re-audit (cb2b5b54: threats_open 0; T-27-11 stays open at medium for review finding WR-04, Windows paths not redacted), the incremental code review since a36ebb19 (a77e3209: 14 findings, 0 critical; ledger 7e0f4c99: 14 open, 5 fixed), the regression gate (508 passed across 17 prior-phase files in the local form; make test fails at collection under the base interpreter) and the verifier (27-VERIFICATION.md: human_needed, 11 of 11 must-haves). 27-UAT.md holds the one human item: the operator confirms the personal block names the corpus and interpreter they approved. Next: /gsd-verify-work 27. update_roadmap and the transition have not run."
+last_updated: "2026-12-01T14:46:54.378Z"
 last_activity: 2026-12-01
-last_activity_desc: Phase 27 execution started
-state_head: 3f594c9c5b7f623ffadcc43bce4d8c25b25c42bd
+last_activity_desc: Phase 27 phase gates run; human verification pending
+state_head: 0cca87f12cbc0694afedaea9c617b8501c4dbc55
 progress:
   total_phases: 3
   completed_phases: 2
@@ -30,10 +30,10 @@ progress:
 
 ## Current Position
 
-Phase: 27 (Evidence Gate & Verdict) — EXECUTING
+Phase: 27 (Evidence Gate & Verdict) — VERIFYING (human verification pending)
 Plan: 6 of 6
-Status: Fix landed, verify next — quick task 261201-sf4 (`3f594c9c`) fixed CR-01, CR-02, WR-01, WR-03 and WR-09 and regenerated the evidence; 9 review findings open (0 critical); 27-SECURITY.md and 27-VALIDATION.md predate the fix; verifier not run
-Last activity: 2026-12-01 - Completed quick task 261201-sf4: Fix five code-review findings from 27-REVIEW.md (CR-01, CR-02, WR-01, WR-03, WR-09) with a failing test first for every code change, then regenerate the Phase 27 evidence with the changed instrument.
+Status: Phase gates run, one operator check open — `/gsd-execute-phase 27` ran the Nyquist re-audit, the security re-audit, the incremental code review, the regression gate and the verifier on 2026-12-01; `27-VERIFICATION.md` is `human_needed` with 11 of 11 must-haves; the operator's provenance check is in `27-UAT.md`; 14 code-review findings remain open (0 critical); T-27-11 stays open at medium severity for WR-04; `update_roadmap` and the transition have not run
+Last activity: 2026-12-01 - Ran the Phase 27 phase gates up to the verifier: Nyquist re-audit (one test gap in the CR-02 fix filled), security re-audit (all 19 rows re-checked), incremental code review with its disposition ledger (14 open, 5 fixed), regression gate (508 passed across 17 prior-phase files in the local form), verifier report `human_needed`; `27-UAT.md` persisted with the operator's provenance check.
 
 
 ## Performance Metrics
@@ -490,8 +490,8 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ## Session Continuity
 
-Last session: 2026-12-01T13:36:30.793Z
-Stopped at: Phase 27: fix landed, records to refresh, then verify. Quick task 261201-sf4 (3f594c9c) fixed review findings CR-01, CR-02, WR-01, WR-03 and WR-09 and regenerated the evidence by replay (instrument 01553d1a42b4, merged content bf03bc917df6); 27-REVIEW-DISPOSITION.md now has 9 open (WR-02, WR-04 to WR-08, IN-01 to IN-03). Before the verifier, refresh the two records that predate the fix: 27-SECURITY.md still reopens T-27-11 and cites the pre-fix digests, and 27-VALIDATION.md was audited before it. Then /gsd-execute-phase 27 in a fresh session runs the phase gates: incremental code review, regression gate, verifier, update_roadmap and the transition, none of which have run. Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work.
+Last session: 2026-12-01T14:46:54.305Z
+Stopped at: Phase 27: phase gates have run; one operator check is open. /gsd-execute-phase 27 on 2026-12-01 ran the Nyquist re-audit (one test gap in the CR-02 fix filled, 9b347fe7; map and record 85362705), the security re-audit (cb2b5b54: threats_open 0; T-27-11 stays open at medium for review finding WR-04, Windows paths not redacted), the incremental code review since a36ebb19 (a77e3209: 14 findings, 0 critical; ledger 7e0f4c99: 14 open, 5 fixed), the regression gate (508 passed across 17 prior-phase files in the local form; make test fails at collection under the base interpreter) and the verifier (27-VERIFICATION.md: human_needed, 11 of 11 must-haves). 27-UAT.md holds the one human item: the operator confirms the personal block names the corpus and interpreter they approved. Next: /gsd-verify-work 27. update_roadmap and the transition have not run.
 Resume file: None
 
 - **Nyquist validation of Phases 25 and 26 (2026-11-30):** `/gsd-validate-phase 25` and `26` audited both validation strategies. Phase 26: 7 behaviors had no test that could fail; `c1bfdba2` added 13 test functions (14 tests in 7 files; no implementation change), and each was shown to fail under an in-process mutation of the behavior it guards. `26-VALIDATION.md` is `validated` / `nyquist_compliant: true`; `26-VERIFICATION.md` was regenerated `passed` 6/6 with the owner's 2026-11-28 override unchanged (`b91aad09`). Phase 25: recorded as PARTIAL (`nyquist_compliant: false`) by the owner's choice; the day's re-run reproduced the committed delta evidence row for row and confirmed the recorded MCP contract facts against the live source. `26-REVIEW.md` INFO-1 is corrected in `26-REVIEW-DISPOSITION.md`: the vocabulary guard keeps a multi-word anchor when the phrase occurs in the index. Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-secure-phase 25`. Nothing from 2026-11-30 is pushed, so the new tests have not run in CI.
