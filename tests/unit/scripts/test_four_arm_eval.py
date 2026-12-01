@@ -21,10 +21,12 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import click
 import pytest
 
 import sif.cli.commands.eval as sif_eval
 from sif.cli import error_handling
+from sif.search import personal_bench
 from sif.search.anchor import AnchorResolver
 from sif.search.benchmark import ndcg_at_k
 from sif.search.personal_bench import (
@@ -1114,3 +1116,761 @@ def test_personal_dry_run_invokes_no_subprocess(tmp_path, monkeypatch, capsys):
         assert command["stage"]
         assert command["argv"]
         assert all(key.startswith("SIF_") for key in command["env"])
+
+
+# --- Nyquist validation gaps (Phase 27) ---
+
+
+def _copy_failing_adequacy() -> dict[str, Any]:
+    """Return the measured failing tuning-adequacy payload for the skipped-budget tests."""
+    return {
+        "ci_high": 0.23132530555555558,
+        "ci_low": 0.04599397222222222,
+        "heldout_read": False,
+        "helped": 0,
+        "hurt": 3,
+        "mean_delta": -0.007695,
+        "n": 36,
+        "noise_floor": 0.027777777777777776,
+        "note": "probe",
+        "passed": False,
+        "phase25_mechanism": "probe",
+        "phase25_reference_delta": 0.130203,
+        "rule": "probe",
+        "shipped_route_mechanism": "probe",
+        "unchanged": 33,
+    }
+
+
+def test_failed_tuning_adequacy_skips_the_four_arm_budget(tmp_path, monkeypatch):
+    """A failed tuning gate must spend no four-arm budget and record the skip."""
+    failing = _copy_failing_adequacy()
+
+    def failing_adequacy(_conn: Any) -> dict[str, Any]:
+        return failing
+
+    arm_calls: list[int] = []
+    original = four_arm_eval.build_committed_arms
+
+    def spy(conn: Any) -> Any:
+        arm_calls.append(1)
+        return original(conn)
+
+    monkeypatch.setattr(four_arm_eval, "tuning_adequacy", failing_adequacy)
+    monkeypatch.setattr(four_arm_eval, "build_committed_arms", spy)
+
+    code = four_arm_eval.main(["--track", "committed", "--out-dir", str(tmp_path)])
+
+    assert code == 3
+    assert arm_calls == []
+    artifact = json.loads((tmp_path / "anchor-verdict.json").read_text(encoding="utf-8"))
+    assert artifact["decision"] == "keep-default"
+    assert artifact["evidence_status"] == "insufficient"
+    assert artifact["defaults_changed"] is False
+    committed = artifact["tracks"]["committed_fixture"]
+    assert committed["four_arm_run"] == "skipped_tuning_adequacy_failed"
+    assert committed["arms"] == {}
+    assert committed["rows"] == []
+    assert committed["main_pair"] is None
+    assert committed["secondary_pair"] is None
+    assert committed["tuning_ranking"] is None
+    assert committed["default_proof"] is None
+    assert committed["tuning_adequacy"]["passed"] is False
+    assert committed["admissible_for_adopt"] is False
+    assert len((tmp_path / "four-arm-delta.csv").read_text(encoding="utf-8").splitlines()) == 1
+    report = (tmp_path / "27-VERDICT.md").read_text(encoding="utf-8")
+    assert "**Reasons:** tuning_adequacy_failed, personal_track_not_run" in report
+    assert "| skipped | tuning adequacy failed, so no four-arm budget was spent |" in report
+
+
+def test_failed_tuning_adequacy_preflight_exits_three(tmp_path, monkeypatch, capsys):
+    """Preflight with failed adequacy returns the payload and writes no artifact."""
+    failing = _copy_failing_adequacy()
+
+    def failing_adequacy(_conn: Any) -> dict[str, Any]:
+        return failing
+
+    monkeypatch.setattr(four_arm_eval, "tuning_adequacy", failing_adequacy)
+
+    code = four_arm_eval.main(
+        ["--track", "committed", "--preflight-only", "--out-dir", str(tmp_path / "out")]
+    )
+
+    assert code == 3
+    assert json.loads(capsys.readouterr().out) == failing
+    assert not (tmp_path / "out").exists()
+
+
+def test_default_arm_snapshot_mismatch_fails_the_run(tmp_path, monkeypatch, capsys):
+    """A default hybrid arm that misses the held-out snapshot refuses to write."""
+
+    def mismatch(_split_results: Any) -> dict[str, Any]:
+        return {"matches": False, "abs_diff": 1e-6}
+
+    monkeypatch.setattr(four_arm_eval, "default_proof", mismatch)
+    out = tmp_path / "out"
+
+    code = four_arm_eval.main(["--track", "committed", "--out-dir", str(out)])
+
+    assert code == 1
+    assert (
+        "default hybrid arm does not reproduce the held-out snapshot "
+        "(abs diff 0.000001000000); refusing to continue" in capsys.readouterr().err
+    )
+    assert not out.exists()
+    with pytest.raises(ValueError, match="does not reproduce the held-out snapshot"):
+        four_arm_eval.run_committed_track()
+
+
+def test_tampered_fixture_is_refused_before_any_write(tmp_path, monkeypatch, capsys):
+    """A changed fixture hash refuses the run before writing any artifact."""
+    original_path = four_arm_eval.FIXTURE_PATH
+    assert four_arm_eval.sha256_file(original_path) == four_arm_eval.FIXTURE_SHA256
+    tampered = tmp_path / "queries.json"
+    tampered.write_bytes(original_path.read_bytes() + b" ")
+    monkeypatch.setattr(four_arm_eval, "FIXTURE_PATH", tampered)
+
+    code = four_arm_eval.main(["--track", "committed", "--out-dir", str(tmp_path / "out")])
+
+    assert code == 2
+    assert "SHA-256 changed" in capsys.readouterr().err
+    assert not (tmp_path / "out").exists()
+    assert four_arm_eval.sha256_file(original_path) == four_arm_eval.FIXTURE_SHA256
+
+
+def test_non_finite_floats_are_refused_and_negative_zero_is_normalized():
+    """Non-finite floats are refused while negative zero serializes as positive zero."""
+    for value in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValueError, match="non-finite"):
+            four_arm_eval.round_floats({"a": value})
+
+    negative = four_arm_eval.round_floats(-1e-12)
+    assert negative == 0.0
+    assert math.copysign(1.0, negative) == 1.0
+    negative_zero = four_arm_eval.round_floats(-0.0)
+    assert negative_zero == 0.0
+    assert math.copysign(1.0, negative_zero) == 1.0
+    # Tuples stay tuples: round_floats recurses without coercing container types.
+    assert four_arm_eval.round_floats(
+        {"a": [1.1234567890123, (2.50000000049, 3)], "b": True, "c": None, "d": "x"}
+    ) == {"a": [1.123456789, (2.5, 3)], "b": True, "c": None, "d": "x"}
+
+
+def test_missing_sqlite_vec_fails_clearly(monkeypatch, capsys):
+    """A missing sqlite-vec extension exits 1 with an install remedy."""
+
+    def no_spec(_name: str) -> None:
+        return None
+
+    monkeypatch.setattr(
+        four_arm_eval, "importlib", SimpleNamespace(util=SimpleNamespace(find_spec=no_spec))
+    )
+
+    with pytest.raises(SystemExit) as excinfo:
+        four_arm_eval.build_committed_db()
+
+    assert excinfo.value.code == 1
+    assert "sqlite-vec is required for the committed track" in capsys.readouterr().err
+
+
+def _seed_personal_corpus(tmp_path: Path) -> Path:
+    """Create a minimal approved corpus with one markdown note."""
+    root = tmp_path / "corpus"
+    (root / "notes").mkdir(parents=True)
+    (root / "notes" / "a.md").write_text("# note\n", encoding="utf-8")
+    return root
+
+
+def test_failed_personal_stage_is_recorded_as_insufficient(
+    tmp_path, monkeypatch, committed_artifact
+):
+    """A failing personal stage records stage_failed and never runs the eval stage."""
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    root = _seed_personal_corpus(tmp_path)
+    stages: list[str] = []
+
+    def failing_runner(command: Any, timeout: int) -> Any:
+        assert timeout > 0
+        stages.append(command.stage)
+        return SimpleNamespace(
+            returncode=1 if command.stage == "index_embed" else 0,
+            stderr="embedding exploded",
+            stdout="{}",
+        )
+
+    monkeypatch.setattr(harrier_eval, "run_command", failing_runner)
+
+    code, artifact = four_arm_eval.run_personal_track(
+        out_dir=tmp_path,
+        scratch_root=tmp_path / "scratch",
+        corpus=(root,),
+        run_stages=True,
+    )
+
+    assert code == 3
+    assert stages == ["collection_add_1", "index_update", "index_embed"]
+    personal = artifact["tracks"]["personal_corpus"]
+    assert personal["status"] == "insufficient"
+    assert personal["reason"] == "stage_failed"
+    # Details are redacted to text before serialization, including dicts.
+    assert personal["detail"] == (
+        "{'stage': 'index_embed', 'error': 'index_embed failed with exit 1: embedding exploded'}"
+    )
+    assert personal["corpus"] is None
+    assert personal["main_pair"] is None
+    assert personal["arms"] == {}
+    assert artifact["decision"] == "keep-default"
+    assert artifact["evidence_status"] == "insufficient"
+    assert artifact["defaults_changed"] is False
+    assert "personal_track_insufficient:stage_failed" in (tmp_path / "27-VERDICT.md").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_eval_stage_without_run_path_is_recorded_as_insufficient(
+    tmp_path, monkeypatch, committed_artifact
+):
+    """A successful eval stage without a saved run_path is recorded as stage_failed."""
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    root = _seed_personal_corpus(tmp_path)
+    stages: list[str] = []
+
+    def silent_runner(command: Any, timeout: int) -> Any:
+        assert timeout > 0
+        stages.append(command.stage)
+        return SimpleNamespace(returncode=0, stderr="", stdout=json.dumps({"ok": True}))
+
+    monkeypatch.setattr(harrier_eval, "run_command", silent_runner)
+
+    code, artifact = four_arm_eval.run_personal_track(
+        out_dir=tmp_path,
+        scratch_root=tmp_path / "scratch",
+        corpus=(root,),
+        run_stages=True,
+    )
+
+    assert code == 3
+    assert stages == ["collection_add_1", "index_update", "index_embed", "eval"]
+    personal = artifact["tracks"]["personal_corpus"]
+    assert personal["status"] == "insufficient"
+    assert personal["reason"] == "stage_failed"
+    assert "'stage': 'eval'" in personal["detail"]
+    assert "run_path" in personal["detail"]
+
+
+def test_llm_anchor_gguf_must_be_an_existing_absolute_path(tmp_path, monkeypatch, capsys):
+    """A relative or missing GGUF path is refused before any embedder loads."""
+
+    def fail(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("the GGUF refusal must not load an embedder")
+
+    monkeypatch.setattr(sif_eval, "_load_embedder", fail)
+
+    for bad in (Path("relative.gguf"), tmp_path / "missing.gguf"):
+        code, artifact = four_arm_eval.run_personal_track(
+            out_dir=tmp_path,
+            scratch_root=tmp_path / "scratch",
+            saved_run=tmp_path / "scratch" / "saved.json",
+            db=tmp_path / "scratch" / "personal.db",
+            llm_anchor_gguf=bad,
+        )
+        assert code == 2
+        assert artifact == {}
+        assert "--llm-anchor-gguf must be an existing absolute path" in capsys.readouterr().err
+        assert not (tmp_path / "anchor-verdict.json").exists()
+
+
+def test_unavailable_embedder_is_recorded_as_insufficient(
+    tmp_path, monkeypatch, committed_artifact
+):
+    """A missing embedder is recorded as no_embedder without a fabricated verdict."""
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    conn = four_arm_eval.build_committed_db()
+    saved = _bench_saved_run(conn)
+    saved_path = tmp_path / "saved.json"
+    write_saved_run(saved, saved_path)
+
+    @contextlib.contextmanager
+    def fake_open(_path: Any, _cls: Any) -> Any:
+        yield SimpleNamespace(connection=conn)
+
+    def no_embedder(*_args: Any, **_kwargs: Any) -> Any:
+        raise click.ClickException("no embedder: model cache is empty")
+
+    monkeypatch.setattr(error_handling, "open_initialized_database", fake_open)
+    monkeypatch.setattr(sif_eval, "_load_embedder", no_embedder)
+    try:
+        code, artifact = four_arm_eval.run_personal_track(
+            out_dir=tmp_path,
+            scratch_root=tmp_path / "scratch",
+            saved_run=saved_path,
+            db=tmp_path / "scratch" / "personal.db",
+        )
+        assert code == 3
+        personal = artifact["tracks"]["personal_corpus"]
+        assert personal["status"] == "insufficient"
+        assert personal["reason"] == "no_embedder"
+        assert personal["detail"] == "no embedder: model cache is empty"
+        assert artifact["decision"] == "keep-default"
+        assert artifact["defaults_changed"] is False
+    finally:
+        conn.close()
+
+
+def test_unresolved_saved_target_is_recorded_with_its_reason(
+    tmp_path, monkeypatch, committed_artifact
+):
+    """A saved query target missing from the index is recorded, not guessed."""
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    conn = four_arm_eval.build_committed_db()
+    saved = _bench_saved_run(conn)
+    missing = replace(
+        saved,
+        queries=[
+            replace(
+                saved.queries[0],
+                target_doc_id="__missing_target__",
+                target_path="/none/__missing__.md",
+            ),
+            *saved.queries[1:],
+        ],
+    )
+    missing_path = tmp_path / "missing.json"
+    write_saved_run(missing, missing_path)
+
+    @contextlib.contextmanager
+    def fake_open(_path: Any, _cls: Any) -> Any:
+        yield SimpleNamespace(connection=conn)
+
+    def fail(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("an unresolved target must not load an embedder")
+
+    monkeypatch.setattr(error_handling, "open_initialized_database", fake_open)
+    monkeypatch.setattr(sif_eval, "_load_embedder", fail)
+    try:
+        code, artifact = four_arm_eval.run_personal_track(
+            out_dir=tmp_path,
+            scratch_root=tmp_path / "scratch",
+            saved_run=missing_path,
+            db=tmp_path / "scratch" / "personal.db",
+        )
+        assert code == 3
+        personal = artifact["tracks"]["personal_corpus"]
+        assert personal["status"] == "insufficient"
+        assert personal["reason"] == "saved_target_unresolved"
+        assert personal["detail"] == (
+            "Saved query 0 target is missing from the current index: document id "
+            "'__missing_target__' was not found and path '[abs-path]' matches no current "
+            "document; refusing to guess."
+        )
+        assert artifact["decision"] == "keep-default"
+    finally:
+        conn.close()
+
+
+def test_invalid_saved_run_is_recorded_with_its_reason(tmp_path, monkeypatch, committed_artifact):
+    """A structurally invalid saved run is recorded as saved_run_invalid."""
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+
+    def invalid(*_args: Any, **_kwargs: Any) -> Any:
+        raise ValueError("Invalid saved run field 'top_k': not an integer")
+
+    monkeypatch.setattr(personal_bench, "load_saved_run", invalid)
+
+    code, artifact = four_arm_eval.run_personal_track(
+        out_dir=tmp_path,
+        scratch_root=tmp_path / "scratch",
+        saved_run=tmp_path / "scratch" / "saved.json",
+        db=tmp_path / "scratch" / "personal.db",
+    )
+
+    assert code == 3
+    personal = artifact["tracks"]["personal_corpus"]
+    assert personal["status"] == "insufficient"
+    assert personal["reason"] == "saved_run_invalid"
+    assert "Invalid saved run field 'top_k'" in personal["detail"]
+    assert artifact["decision"] == "keep-default"
+
+
+def test_insufficient_detail_redacts_home_roots_and_absolute_paths():
+    """Insufficient details redact home, corpus roots and absolute paths."""
+    fake_root = Path("/opt/nonexistent-corpus")
+    detail = f"failed under {fake_root} and {Path.home()}/x plus /private/tmp/y; relative ok"
+    expected = "failed under nonexistent-corpus and [home][abs-path] plus [abs-path] relative ok"
+
+    assert four_arm_eval.redact_paths(detail, roots=(fake_root,)) == expected
+    assert four_arm_eval.redact_paths(None) == ""
+    assert four_arm_eval.redact_paths(12) == "12"
+    block = four_arm_eval.insufficient_personal_block(
+        "no_approved_corpus", detail, roots=(fake_root,)
+    )
+    assert block["detail"] == expected
+    assert str(Path.home()) not in block["detail"]
+    assert "/private" not in block["detail"]
+    assert str(fake_root) not in block["detail"]
+    assert four_arm_eval.insufficient_personal_block("no_approved_corpus")["detail"] is None
+    with pytest.raises(ValueError, match="unknown insufficient reason"):
+        four_arm_eval.insufficient_personal_block("bogus")
+
+
+def test_personal_track_refusals_exit_two(tmp_path, capsys):
+    """Unknown reason, outside-scratch paths and missing modes are refused with exit 2."""
+    code, artifact = four_arm_eval.run_personal_track(
+        scratch_root=tmp_path / "a", insufficient_reason="bogus"
+    )
+    assert (code, artifact) == (2, {})
+    assert "REFUSED: unknown insufficient reason" in capsys.readouterr().err
+
+    outside = tmp_path / "outside.db"
+    scratch = tmp_path / "b"
+    code, artifact = four_arm_eval.run_personal_track(
+        scratch_root=scratch, db=outside, saved_run=scratch / "x.json"
+    )
+    assert (code, artifact) == (2, {})
+    assert "refusing path outside the scratch root" in capsys.readouterr().err
+    assert not outside.exists()
+    assert not scratch.exists()
+
+    code, artifact = four_arm_eval.run_personal_track(scratch_root=tmp_path / "c")
+    assert (code, artifact) == (2, {})
+    assert "needs --insufficient-reason" in capsys.readouterr().err
+
+    code = four_arm_eval.main(
+        [
+            "--track",
+            "personal",
+            "--scratch-root",
+            str(tmp_path / "d"),
+            "--out-dir",
+            str(tmp_path / "out"),
+        ]
+    )
+    assert code == 2
+    assert "REFUSED: --track personal needs" in capsys.readouterr().err
+    assert not (tmp_path / "out").exists()
+
+
+def test_personal_merge_without_a_committed_artifact_is_refused(tmp_path, capsys):
+    """Merging a personal block refuses when no committed artifact exists."""
+    with pytest.raises(RuntimeError, match="no committed artifact"):
+        four_arm_eval.merge_personal(
+            out_dir=tmp_path,
+            personal=four_arm_eval.insufficient_personal_block("no_approved_corpus"),
+        )
+    assert list(tmp_path.iterdir()) == []
+
+    code = four_arm_eval.main(
+        [
+            "--track",
+            "personal",
+            "--scratch-root",
+            str(tmp_path / "scratch"),
+            "--out-dir",
+            str(tmp_path),
+            "--insufficient-reason",
+            "no_approved_corpus",
+        ]
+    )
+    assert code == 2
+    assert "REFUSED: no committed artifact" in capsys.readouterr().err
+    assert [p.name for p in tmp_path.iterdir()] == ["scratch"]
+
+
+def test_personal_stage_oserror_exits_one(tmp_path, monkeypatch, capsys, committed_artifact):
+    """An OSError from a stage runner maps to exit 1 through main without writing evidence."""
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    root = _seed_personal_corpus(tmp_path)
+
+    def boom(_command: Any, timeout: int) -> Any:
+        assert timeout > 0
+        raise OSError("spawn failed")
+
+    monkeypatch.setattr(harrier_eval, "run_command", boom)
+
+    code = four_arm_eval.main(
+        [
+            "--track",
+            "personal",
+            "--scratch-root",
+            str(tmp_path / "scratch"),
+            "--corpus",
+            str(root),
+            "--run-stages",
+            "--out-dir",
+            str(tmp_path),
+        ]
+    )
+
+    assert code == 1
+    assert "FAIL: spawn failed" in capsys.readouterr().err
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir() if p.is_file()} == before
+
+
+def test_report_renders_the_personal_block_gate_rows(tmp_path, committed_artifact):
+    """The report renders the personal track's gate, cost and diagnostic rows."""
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    conn = four_arm_eval.build_committed_db()
+    try:
+        saved = _bench_saved_run(conn)
+        arms = _literal_arms(conn)
+        block = four_arm_eval.replay_personal_track(
+            conn=conn, saved=saved, search_fns=arms, corpus_label="bench"
+        )
+    finally:
+        conn.close()
+    code, artifact = four_arm_eval.merge_personal(out_dir=tmp_path, personal=block)
+    report = (tmp_path / "27-VERDICT.md").read_text(encoding="utf-8")
+
+    assert code == 3
+    assert artifact["decision"] == "keep-default"
+    lines = report.splitlines()
+    for expected in (
+        "| title | 10 | 0.063093 | 0.100000 | True | False |",
+        "| body | 10 | 0.000000 | 0.100000 | True | False |",
+        "| en | 15 | 0.042062 | 0.066667 | True | False |",
+        "| zh | 5 | 0.000000 | 0.200000 | False | False |",
+        "| title | en | 10 | 0.063093 | 0.100000 | True | False |",
+        "| body | en | 5 | 0.000000 | 0.200000 | False | False |",
+        "| body | zh | 5 | 0.000000 | 0.200000 | False | False |",
+        "| lex | None | 0 | 0 | None |",
+        "| anchor | rules | 0 | 0 | None |",
+        "Insufficient groups (N < 10): language=zh, leg=body/language=en, leg=body/language=zh",
+        "- status: not_run; enters decision: False",
+    ):
+        assert expected in lines
+
+
+def test_llm_diagnostic_arm_tallies_fallback_reasons():
+    """A failing LLM generator increments fallback_reasons without entering the decision."""
+    conn = four_arm_eval.build_committed_db()
+    try:
+        saved = _bench_saved_run(conn)
+        arms = _literal_arms(conn)
+
+        class _FlakyGenerator(_FakeGenerator):
+            """Scripted generator whose every third attempt fails."""
+
+            def __init__(self) -> None:
+                super().__init__()
+                self.attempts = 0
+
+            def generate(self, _prompt: str) -> str:
+                self.attempts += 1
+                if self.attempts % 3 == 1:
+                    raise ValueError("generator exploded")
+                return super().generate(_prompt)
+
+        flaky = _FlakyGenerator()
+        resolver = AnchorResolver(conn, SimpleNamespace(anchor_backend="gguf"), generator=flaky)
+        block = four_arm_eval.replay_personal_track(
+            conn=conn,
+            saved=saved,
+            search_fns=arms,
+            corpus_label="bench",
+            llm_resolver=resolver,
+        )
+    finally:
+        conn.close()
+
+    assert flaky.attempts == 56
+    assert flaky.calls == 37
+    assert len(saved.queries) == 56
+    diagnostic = block["llm_generator_arm"]
+    assert diagnostic["status"] == "ran"
+    assert diagnostic["backend"] == "gguf"
+    assert diagnostic["enters_decision"] is False
+    assert diagnostic["costs"]["fallback_reasons"] == {"generation_failed": 19}
+    assert diagnostic["costs"]["generator_calls"] == 56
+    assert diagnostic["costs"]["cache_hits"] == 0
+
+
+def test_required_languages_reach_the_eval_stage_command(tmp_path):
+    """--require-language reaches the eval stage argv without changing earlier stages."""
+    root = tmp_path / "corpus"
+    db = tmp_path / "scratch" / "personal.db"
+    plain = four_arm_eval.build_personal_commands(sys.executable, db, (root,))
+    wide = four_arm_eval.build_personal_commands(
+        sys.executable, db, (root,), require_languages=("en", "zh")
+    )
+
+    assert [c.stage for c in wide] == ["collection_add_1", "index_update", "index_embed", "eval"]
+    assert [c.argv for c in plain[:3]] == [c.argv for c in wide[:3]]
+    assert plain[-1].argv[6:] == ["eval", "--personal", "--all", "--min-heldout", "101", "--json"]
+    assert wide[-1].argv[6:] == [
+        "eval",
+        "--personal",
+        "--all",
+        "--min-heldout",
+        "101",
+        "--require-language",
+        "en",
+        "--require-language",
+        "zh",
+        "--json",
+    ]
+
+
+def test_committed_json_prints_one_machine_summary(tmp_path, capsys):
+    """--json emits a single machine summary with repository-relative output paths."""
+    code = four_arm_eval.main(["--track", "committed", "--out-dir", str(tmp_path), "--json"])
+
+    assert code == 3
+    out = capsys.readouterr().out
+    assert json.loads(out) == {
+        "decision": "keep-default",
+        "evidence_status": "insufficient",
+        "artifact": "<out-dir>/anchor-verdict.json",
+        "csv": "<out-dir>/four-arm-delta.csv",
+        "report": "<out-dir>/27-VERDICT.md",
+    }
+    assert len(out.strip().splitlines()) == 7
+    assert str(tmp_path) not in out
+
+
+# --- Nyquist validation gaps, second pass (Phase 27) ---
+
+
+def test_personal_merge_refuses_an_artifact_without_a_committed_track(tmp_path, capsys):
+    """A hand-written artifact with no committed track is refused without being replaced."""
+    instrument_sha = four_arm_eval.sha256_file(SCRIPTS_DIR / "four_arm_eval.py")
+    hand_written = {
+        "decision": "keep-default",
+        "reproducibility": {"instrument_sha256": instrument_sha},
+    }
+    (tmp_path / "anchor-verdict.json").write_text(json.dumps(hand_written), encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="has no committed track"):
+        four_arm_eval.merge_personal(
+            out_dir=tmp_path,
+            personal=four_arm_eval.insufficient_personal_block("no_approved_corpus"),
+        )
+
+    code = four_arm_eval.main(
+        [
+            "--track",
+            "personal",
+            "--scratch-root",
+            str(tmp_path / "scratch"),
+            "--out-dir",
+            str(tmp_path),
+            "--insufficient-reason",
+            "no_approved_corpus",
+        ]
+    )
+    assert code == 2
+    err = capsys.readouterr().err
+    assert "REFUSED: committed artifact at" in err
+    assert "has no committed track; run --track committed first" in err
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["anchor-verdict.json", "scratch"]
+    assert (
+        json.loads((tmp_path / "anchor-verdict.json").read_text(encoding="utf-8")) == hand_written
+    )
+
+
+def test_personal_json_prints_one_machine_summary_after_a_failed_stage(
+    tmp_path, monkeypatch, capsys, committed_artifact
+):
+    """A failed personal stage still emits one machine summary with <out-dir> paths."""
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    root = _seed_personal_corpus(tmp_path)
+
+    def failing_runner(_command: Any, timeout: int) -> Any:
+        assert timeout > 0
+        return SimpleNamespace(returncode=1, stderr="embedding exploded", stdout="{}")
+
+    monkeypatch.setattr(harrier_eval, "run_command", failing_runner)
+
+    code, _artifact = four_arm_eval.run_personal_track(
+        out_dir=tmp_path,
+        scratch_root=tmp_path / "scratch",
+        corpus=(root,),
+        run_stages=True,
+        output_json=True,
+    )
+
+    assert code == 3
+    out = capsys.readouterr().out
+    assert json.loads(out) == {
+        "artifact": "<out-dir>/anchor-verdict.json",
+        "csv": "<out-dir>/four-arm-delta.csv",
+        "decision": "keep-default",
+        "evidence_status": "insufficient",
+        "report": "<out-dir>/27-VERDICT.md",
+    }
+    assert len(out.strip().splitlines()) == 7
+    assert str(tmp_path) not in out
+
+
+def test_small_per_leg_group_is_named_in_insufficient_groups():
+    """A per-leg group below the suppression floor is named as insufficient."""
+    conn = four_arm_eval.build_committed_db()
+    try:
+        saved = _bench_saved_run(conn)
+        arms = _literal_arms(conn)
+        body = [record for record in saved.queries if record.leg == "body"]
+        title = [record for record in saved.queries if record.leg == "title"]
+        block = four_arm_eval.replay_personal_track(
+            conn=conn,
+            saved=replace(saved, queries=[*title, *body[:12]]),
+            search_fns=arms,
+            corpus_label="bench",
+        )
+    finally:
+        conn.close()
+
+    assert {leg: gate["n"] for leg, gate in block["per_leg"].items()} == {"title": 10, "body": 3}
+    assert "leg=body" in block["insufficient_groups"]
+    assert "leg=title" not in block["insufficient_groups"]
+    assert block["per_leg"]["body"]["sufficient"] is False
+
+
+def test_report_renders_a_ran_llm_diagnostic_arm(tmp_path, committed_artifact):
+    """The report renders the LLM diagnostic arm's status and cost rows when it ran."""
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    conn = four_arm_eval.build_committed_db()
+    try:
+        saved = _bench_saved_run(conn)
+        arms = _literal_arms(conn)
+        resolver = AnchorResolver(
+            conn, SimpleNamespace(anchor_backend="gguf"), generator=_FakeGenerator()
+        )
+        block = four_arm_eval.replay_personal_track(
+            conn=conn, saved=saved, search_fns=arms, corpus_label="bench", llm_resolver=resolver
+        )
+    finally:
+        conn.close()
+    code, _artifact = four_arm_eval.merge_personal(out_dir=tmp_path, personal=block)
+    lines = (tmp_path / "27-VERDICT.md").read_text(encoding="utf-8").splitlines()
+
+    assert code == 3
+    assert block["llm_generator_arm"]["costs"] == {
+        "backend": "gguf",
+        "cache_hit_rate": 0.0,
+        "cache_hits": 0,
+        "fallback_reasons": {},
+        "generator_calls": 56,
+    }
+    assert "- status: ran; enters decision: False" in lines
+    assert (
+        "- backend: gguf; generator_calls: 56; cache_hits: 0; cache_hit_rate: 0.0; "
+        "fallback_reasons: {}" in lines
+    )
+
+
+def test_limitation_text_names_both_sides_of_the_heldout_floor():
+    """The limitation text distinguishes held-out N at or above versus below 101."""
+    at_or_above = (
+        "The committed bench fixture has {} held-out queries, at or above "
+        "the 101 needed for a 0.01 mean-delta win."
+    )
+    below = (
+        "The committed bench fixture has 20 held-out queries, below the "
+        "101 needed for a 0.01 mean-delta win, so only "
+        "keep-default or insufficient-evidence is reachable from this track until the "
+        "personal corpus track supplies held-out N >= 101."
+    )
+
+    assert four_arm_eval.build_limitation(101) == at_or_above.format(101)
+    assert four_arm_eval.build_limitation(114) == at_or_above.format(114)
+    assert four_arm_eval.build_limitation(20) == below
