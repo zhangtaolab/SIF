@@ -29,6 +29,7 @@ import importlib.util
 import io
 import json
 import math
+import os
 import sqlite3
 import sys
 import time
@@ -95,6 +96,33 @@ REASON_BELOW_EPSILON = "heldout_mean_delta_below_epsilon"
 REASON_NOT_ABOVE_FLOOR = "heldout_not_strictly_above_noise_floor"
 REASON_BELOW_SUPPRESS = "heldout_below_suppress_floor"
 REASON_DIRECTION_DISAGREEMENT = "two_track_direction_disagreement"
+REASON_HELDOUT_BELOW_101 = "personal_heldout_below_101"
+
+COLLECTION_PREFIX = "phase27"
+INSUFFICIENT_NO_CORPUS = "no_approved_corpus"
+INSUFFICIENT_NO_EMBEDDER = "no_embedder"
+INSUFFICIENT_STAGE_FAILED = "stage_failed"
+INSUFFICIENT_FINGERPRINT_MISMATCH = "corpus_fingerprint_mismatch"
+INSUFFICIENT_SAVED_RUN_INVALID = "saved_run_invalid"
+INSUFFICIENT_TARGET_UNRESOLVED = "saved_target_unresolved"
+INSUFFICIENT_REASONS: tuple[str, ...] = (
+    INSUFFICIENT_NO_CORPUS,
+    INSUFFICIENT_NO_EMBEDDER,
+    INSUFFICIENT_STAGE_FAILED,
+    INSUFFICIENT_FINGERPRINT_MISMATCH,
+    INSUFFICIENT_SAVED_RUN_INVALID,
+    INSUFFICIENT_TARGET_UNRESOLVED,
+)
+# The personal stage runs the shipped default embedder and factory ranking: the
+# API key, index path, prompt overrides and model-type/name pins are removed.
+# SIF_CACHE_DIR is never set or overridden (it locates models and saved runs).
+PERSONAL_REMOVED_ENV: tuple[str, ...] = (
+    *harrier_eval.REMOVED_ENV,
+    "SIF_MODEL_TYPE",
+    "SIF_MODEL_NAME",
+    "SIF_EMBEDDING_DIM",
+)
+STAGE_TIMEOUT_SECONDS = harrier_eval.STAGE_TIMEOUT_SECONDS
 
 CONDITION_COMMITTED_TUNING_ADEQUACY_PASSED = "committed_tuning_adequacy_passed"
 CONDITION_PERSONAL_TRACK_RAN = "personal_track_ran"
@@ -900,6 +928,439 @@ def build_literal_arms(
         "hybrid": lambda query: pipelines["hybrid"].search(query, base),
         "hybrid+anchor": lambda query: anchored(pipelines["hybrid"], query),
         "vec+anchor": lambda query: anchored(pipelines["vector"], query),
+    }
+
+
+def personal_env(base_env: Mapping[str, str]) -> dict[str, str]:
+    """Return the personal-track stage environment (D-01).
+
+    The API key, index path, prompt overrides and model-type/name pins are
+    removed so the shipped default embedder and factory ranking apply. The
+    cache directory is never overridden: it locates both the model cache and
+    saved runs, and pointing it at an empty directory triggers a download.
+    """
+    env = dict(base_env)
+    for key in PERSONAL_REMOVED_ENV:
+        env.pop(key, None)
+    env.update(harrier_eval.PINNED_RANKING_ENV)
+    return env
+
+
+def build_personal_commands(
+    python: str,
+    db_path: Path,
+    corpus_roots: Sequence[Path],
+    *,
+    require_languages: Sequence[str] = (),
+) -> list[harrier_eval.ArmCommand]:
+    """Build the ordered argv-only stage table for the personal track (D-01).
+
+    The final eval saves its run (no ``--no-save``) so the replay has a saved
+    run to grade; ``--min-heldout 101`` makes the 0.01 gate admissible. The
+    embed stage omits ``--force`` so a resumed run continues incrementally.
+    """
+    base = [python, "-m", "sif.cli.main", "-q", "--index", str(db_path)]
+    env = personal_env(os.environ)
+    commands: list[harrier_eval.ArmCommand] = []
+    for index, root in enumerate(corpus_roots, start=1):
+        commands.append(
+            harrier_eval.ArmCommand(
+                stage=f"collection_add_{index}",
+                argv=[
+                    *base,
+                    "collection",
+                    "add",
+                    str(root),
+                    "--name",
+                    f"{COLLECTION_PREFIX}-{index}",
+                ],
+                env=env,
+            )
+        )
+    commands.append(
+        harrier_eval.ArmCommand(stage="index_update", argv=[*base, "index", "update"], env=env)
+    )
+    commands.append(
+        harrier_eval.ArmCommand(
+            stage="index_embed",
+            argv=[*base, "index", "embed", "--chunk-strategy", "auto"],
+            env=env,
+        )
+    )
+    eval_argv = [*base, "eval", "--personal", "--all", "--min-heldout", "101"]
+    for language in require_languages:
+        eval_argv.extend(["--require-language", language])
+    eval_argv.append("--json")
+    commands.append(harrier_eval.ArmCommand(stage="eval", argv=eval_argv, env=env))
+    return commands
+
+
+def latency_from(samples: Sequence[float], cold_start_ms: float | None) -> dict[str, Any]:
+    """Return one personal arm's latency observation in the 27-01 key shape."""
+    from sif.search.benchmark import percentile  # noqa: PLC0415 - deferred sif import
+
+    return {
+        "cold_start_ms": cold_start_ms,
+        "p50_ms": percentile(samples, 50),
+        "p95_ms": percentile(samples, 95),
+        "samples": len(samples),
+    }
+
+
+def personal_series(
+    queries: Sequence[Any],
+    search_fn: Callable[[str], list[Any]],
+) -> tuple[list[float], list[float]]:
+    """Evaluate known-item queries and return nDCG@10 / Hit@10 in saved order.
+
+    Grading is the product path (``evaluate_known_items`` by document id); the
+    runbook never reimplements metric arithmetic.
+    """
+    from sif.search.personal_bench import evaluate_known_items  # noqa: PLC0415
+
+    evaluations = evaluate_known_items(queries, search_fn)
+    return (
+        [evaluation.ndcg_at_10 for evaluation in evaluations],
+        [evaluation.hit_at_10 for evaluation in evaluations],
+    )
+
+
+def _timed_series(
+    queries: Sequence[Any],
+    search_fn: Callable[[str], list[Any]],
+) -> tuple[list[Any], dict[str, Any]]:
+    """Evaluate one arm while recording per-call latency (first call cold)."""
+    from sif.search.personal_bench import evaluate_known_items  # noqa: PLC0415
+
+    samples: list[float] = []
+    cold: list[float] = []
+    counter = {"call": 0}
+
+    def timed(query: str) -> list[Any]:
+        start = time.perf_counter()
+        results = search_fn(query)
+        elapsed = (time.perf_counter() - start) * 1000.0
+        if counter["call"] == 0:
+            cold.append(elapsed)
+        else:
+            samples.append(elapsed)
+        counter["call"] += 1
+        return results
+
+    evaluations = evaluate_known_items(queries, timed)
+    return evaluations, latency_from(samples, cold[0] if cold else None)
+
+
+def _personal_queries(saved: Any, resolved: Sequence[str]) -> list[Any]:
+    """Build the evaluator's known-item queries from saved records (D-01)."""
+    from sif.search.personal_bench import SynthesizedQuery  # noqa: PLC0415
+
+    return [
+        SynthesizedQuery(
+            query=record.query,
+            target_doc_id=resolved_id,
+            target_path=record.target_path,
+            leg=record.leg,
+            language=record.language,
+            length_bucket=record.length_bucket,
+            split=record.split,
+        )
+        for record, resolved_id in zip(saved.queries, resolved, strict=True)
+    ]
+
+
+def _insufficient_group_names(
+    per_leg: Mapping[str, Mapping[str, Any]],
+    per_language: Mapping[str, Mapping[str, Any]],
+    per_leg_language: Mapping[str, Mapping[str, Mapping[str, Any]]],
+    suppressed: Sequence[str],
+) -> list[str]:
+    """Name every gate with fewer than ``SUPPRESS_BELOW`` queries (D-09)."""
+    names = set(suppressed)
+    for leg, gate in per_leg.items():
+        if gate["n"] < SUPPRESS_BELOW:
+            names.add(f"leg={leg}")
+    for language, gate in per_language.items():
+        if gate["n"] < SUPPRESS_BELOW:
+            names.add(f"language={language}")
+    for leg, languages in per_leg_language.items():
+        for language, gate in languages.items():
+            if gate["n"] < SUPPRESS_BELOW:
+                names.add(f"leg={leg}/language={language}")
+    return sorted(names)
+
+
+def _llm_diagnostic_arm(  # noqa: PLR0913 - the diagnostic arm's explicit inputs
+    conn: sqlite3.Connection,
+    saved: Any,
+    queries: Sequence[Any],
+    *,
+    baseline_all: Sequence[float],
+    split_indices: Mapping[str, Sequence[int]],
+    llm_resolver: Any,
+) -> dict[str, Any]:
+    """Replay the optional LLM generator arm as an isolated diagnostic (D-04/D-05).
+
+    Anchors come from ``AnchorResolver.resolve`` and enter only through
+    ``SearchOptions.anchor_terms`` on the literal BM25 pipeline. The block is
+    labelled ``enters_decision: false`` and reports its own calls, hits and
+    fallback reasons; it never enters ``decide_anchor_default``.
+    """
+    from sif.core.models import SearchOptions  # noqa: PLC0415 - deferred sif import
+    from sif.search.benchmark import ndcg_at_k  # noqa: PLC0415
+    from sif.search.hybrid import SearchPipeline  # noqa: PLC0415
+    from sif.search.personal_bench import noise_gate  # noqa: PLC0415
+
+    pipeline = SearchPipeline(
+        conn,
+        embedder=None,
+        embedding_dim=1,
+        default_search_type="bm25",
+        parse_prefix=False,
+    )
+    base = SearchOptions(limit=EVAL_K, include_content=False, include_highlights=False)
+    ndcg = {"tuning": [], "heldout": []}
+    hit = {"tuning": [], "heldout": []}
+    backend: str | None = None
+    generator_calls = 0
+    cache_hits = 0
+    fallback_reasons: dict[str, int] = {}
+    for record, query in zip(saved.queries, queries, strict=True):
+        resolution = llm_resolver.resolve(record.query)
+        backend = resolution.backend
+        generator_calls += resolution.generator_calls
+        cache_hits += resolution.cache_hits
+        if resolution.fallback_reason:
+            fallback_reasons[resolution.fallback_reason] = (
+                fallback_reasons.get(resolution.fallback_reason, 0) + 1
+            )
+        results = pipeline.search(record.query, replace(base, anchor_terms=resolution.terms))
+        grades = [1 if result.document_id == query.target_doc_id else 0 for result in results]
+        ndcg[record.split].append(ndcg_at_k(grades, [1], EVAL_K))
+        hit[record.split].append(1.0 if any(grades) else 0.0)
+    all_ndcg = [*ndcg["tuning"], *ndcg["heldout"]]
+    all_hit = [*hit["tuning"], *hit["heldout"]]
+    denominator = cache_hits + generator_calls
+    main_pair: dict[str, Any] = {
+        "baseline": MAIN_PAIR[0],
+        "candidate": "llm_anchor",
+        "role": "diagnostic",
+    }
+    for split in SPLITS:
+        baseline = [baseline_all[index] for index in split_indices[split]]
+        main_pair[split] = noise_gate(baseline, ndcg[split]).to_dict()
+    return {
+        "status": "ran",
+        "role": "optional diagnostic",
+        "enters_decision": False,
+        "backend": backend,
+        "arms": {
+            "n": len(all_ndcg),
+            "mean_ndcg_at_10": math.fsum(all_ndcg) / len(all_ndcg) if all_ndcg else 0.0,
+            "mean_hit_at_10": math.fsum(all_hit) / len(all_hit) if all_hit else 0.0,
+        },
+        "main_pair": main_pair,
+        "costs": {
+            "backend": backend,
+            "generator_calls": generator_calls,
+            "cache_hits": cache_hits,
+            "cache_hit_rate": cache_hits / denominator if denominator else None,
+            "fallback_reasons": fallback_reasons,
+        },
+    }
+
+
+def replay_personal_track(  # noqa: PLR0913 - the runbook's explicit evidence inputs
+    *,
+    conn: sqlite3.Connection,
+    saved: Any,
+    search_fns: Mapping[str, Callable[[str], list[Any]]],
+    corpus_label: str,
+    scope_labels: Sequence[str] = (),
+    llm_resolver: Any = None,
+    required_languages: Sequence[str] = (),
+) -> dict[str, Any]:
+    """Replay a saved personal run through the literal-mode arms (D-01/D-02).
+
+    Fingerprints are recomputed from the current metadata, targets resolve by
+    document id, and every arm grades through ``evaluate_known_items``. The
+    returned block is aggregate-only: counts, fingerprints, basenames, means
+    and gates; it never contains query text, document ids or absolute paths.
+    """
+    from types import SimpleNamespace  # noqa: PLC0415
+
+    from sif.search.personal_bench import (  # noqa: PLC0415 - deferred sif import
+        group_noise_gates,
+        language_noise_gates,
+        leg_language_noise_gates,
+        leg_noise_gates,
+        load_document_metadata,
+        noise_gate,
+        require_matching_corpus,
+        resolve_saved_targets,
+        saved_run_to_dict,
+    )
+
+    metadata = load_document_metadata(conn, None)
+    fingerprint = require_matching_corpus(saved, metadata)
+    resolved = resolve_saved_targets(saved, conn)
+    queries = _personal_queries(saved, resolved)
+    items = [SimpleNamespace(grades={query.target_doc_id: 1}) for query in queries]
+    split_indices = {
+        split: [index for index, record in enumerate(saved.queries) if record.split == split]
+        for split in SPLITS
+    }
+    split_results: dict[str, dict[str, ArmResult]] = {split: {} for split in SPLITS}
+    all_evaluations: dict[str, list[Any]] = {}
+    latency: dict[str, dict[str, Any]] = {}
+    for arm in ARMS:
+        evaluations, arm_latency = _timed_series(queries, search_fns[arm])
+        all_evaluations[arm] = evaluations
+        latency[arm] = arm_latency
+        for split in SPLITS:
+            indices = split_indices[split]
+            split_results[split][arm] = ArmResult(
+                evaluations=[evaluations[index] for index in indices],
+                report=None,
+                items=[items[index] for index in indices],
+            )
+    arms = {
+        split: {
+            arm: {**arm_summary(result), "definition": ARM_DEFINITIONS[arm]}
+            for arm, result in split_results[split].items()
+        }
+        for split in SPLITS
+    }
+    main_pair = pair_block(
+        MAIN_PAIR[0], MAIN_PAIR[1], split_results=split_results, role="adjudicative"
+    )
+    secondary_pair = pair_block(
+        SECONDARY_PAIR[0], SECONDARY_PAIR[1], split_results=split_results, role="diagnostic"
+    )
+    baseline_all = [evaluation.ndcg_at_10 for evaluation in all_evaluations[MAIN_PAIR[0]]]
+    candidate_all = [evaluation.ndcg_at_10 for evaluation in all_evaluations[MAIN_PAIR[1]]]
+    main_pair["overall"] = noise_gate(baseline_all, candidate_all).to_dict()
+
+    tuning_gate = main_pair["tuning"]
+    adequacy = {
+        "passed": adequacy_passed(tuning_gate),
+        "n": tuning_gate["n"],
+        "mean_delta": tuning_gate["mean_delta"],
+        "ci_low": tuning_gate["ci_low"],
+        "ci_high": tuning_gate["ci_high"],
+        "helped": tuning_gate["helped"],
+        "hurt": tuning_gate["hurt"],
+        "unchanged": tuning_gate["unchanged"],
+        "noise_floor": tuning_gate["noise_floor"],
+        "rule": ADEQUACY_RULE,
+        "phase25_reference_delta": PHASE25_REFERENCE_DELTA,
+        "phase25_mechanism": PHASE25_MECHANISM,
+        "shipped_route_mechanism": SHIPPED_ROUTE_MECHANISM,
+        "note": ADEQUACY_NOTE,
+        "heldout_read": False,
+    }
+    tuning_ranking = tuning_ranking_block(split_results)
+
+    _legs, leg_splits = leg_noise_gates(saved.queries, baseline_all, candidate_all)
+    language_splits = language_noise_gates(saved.queries, baseline_all, candidate_all)
+    leg_language_splits = leg_language_noise_gates(saved.queries, baseline_all, candidate_all)
+    group_gates, suppressed = group_noise_gates(saved.queries, baseline_all, candidate_all)
+    per_leg = {leg: splits["heldout"].to_dict() for leg, splits in leg_splits.items()}
+    per_leg_tuning = {leg: splits["tuning"].to_dict() for leg, splits in leg_splits.items()}
+    per_language = {
+        language: splits["heldout"].to_dict() for language, splits in language_splits.items()
+    }
+    per_language_tuning = {
+        language: splits["tuning"].to_dict() for language, splits in language_splits.items()
+    }
+    per_leg_language = {
+        leg: {language: splits["heldout"].to_dict() for language, splits in languages.items()}
+        for leg, languages in leg_language_splits.items()
+    }
+    per_leg_language_tuning = {
+        leg: {language: splits["tuning"].to_dict() for language, splits in languages.items()}
+        for leg, languages in leg_language_splits.items()
+    }
+    insufficient_groups = _insufficient_group_names(
+        per_leg, per_language, per_leg_language, suppressed
+    )
+
+    rules_resolution = SimpleNamespace(
+        backend="rules", generator_calls=0, cache_hits=0, fallback_reason=None
+    )
+    costs = {arm: cost_summary(arm, rules_resolution if arm == "anchor" else None) for arm in ARMS}
+    if llm_resolver is None:
+        llm_generator_arm: dict[str, Any] = {
+            "status": "not_run",
+            "reason": "optional diagnostic arm; no local GGUF supplied",
+            "enters_decision": False,
+        }
+    else:
+        llm_generator_arm = _llm_diagnostic_arm(
+            conn,
+            saved,
+            queries,
+            baseline_all=baseline_all,
+            split_indices=split_indices,
+            llm_resolver=llm_resolver,
+        )
+
+    saved_payload = saved_run_to_dict(saved)
+    saved_run_sha256 = hashlib.sha256(
+        json.dumps(saved_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    heldout_n = main_pair["heldout"]["n"]
+    return {
+        "status": "ran",
+        "role": "verdict_track",
+        "admissible_for_adopt": heldout_n >= MIN_HELDOUT_FOR_EPSILON_WIN
+        and bool(main_pair["heldout"]["sufficient"]),
+        "reason": None,
+        "detail": None,
+        "corpus": {
+            "label": corpus_label,
+            "scope_labels": list(scope_labels),
+            "fingerprint": fingerprint,
+            "documents": len(metadata),
+        },
+        "model": saved.model,
+        "retrieval": saved.retrieval,
+        "top_k": saved.top_k,
+        "required_languages": list(required_languages),
+        "saved_run_sha256": saved_run_sha256,
+        "query_set_fingerprint": harrier_eval.query_set_fingerprint(saved_payload),
+        "queries": {
+            "tuning": len(split_indices["tuning"]),
+            "heldout": len(split_indices["heldout"]),
+        },
+        "adequacy": {
+            "heldout_floor": MIN_HELDOUT_FOR_EPSILON_WIN,
+            "heldout_n": heldout_n,
+            "adequate": heldout_n >= MIN_HELDOUT_FOR_EPSILON_WIN
+            and bool(main_pair["heldout"]["sufficient"]),
+        },
+        "tuning_adequacy": adequacy,
+        "tuning_ranking": tuning_ranking,
+        "arms": arms,
+        "main_pair": main_pair,
+        "secondary_pair": secondary_pair,
+        "per_leg": per_leg,
+        "per_leg_tuning": per_leg_tuning,
+        "per_language": per_language,
+        "per_language_tuning": per_language_tuning,
+        "per_leg_language": per_leg_language,
+        "per_leg_language_tuning": per_leg_language_tuning,
+        "groups": [group.to_dict() for group in group_gates],
+        "insufficient_groups": insufficient_groups,
+        "costs": costs,
+        "llm_generator_arm": llm_generator_arm,
+        "latency": latency,
+        "notes": [
+            "Known-item grading: one grade-1 target per query, graded through document "
+            "id; Recall@10 equals Hit@10 by definition (total_relevant = 1).",
+            "This block records aggregate means, gates, fingerprints and corpus "
+            "basenames only; it never records query text, document paths or ids.",
+        ],
     }
 
 
