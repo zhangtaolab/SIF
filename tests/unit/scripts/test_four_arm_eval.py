@@ -1201,6 +1201,54 @@ def test_personal_dry_run_never_echoes_credentials(tmp_path, monkeypatch, capsys
         assert "SIF_ANCHOR_API_BASE" not in command.env
 
 
+def test_personal_dry_run_prints_exactly_the_pinned_ranking_keys(tmp_path, monkeypatch, capsys):
+    """Each stage's printed env is the four pinned ranking keys and nothing else (CR-02).
+
+    The stage environment is the whole ``os.environ`` minus the removed keys, so an
+    unlisted ``SIF_*`` variable from the operator's shell does reach it. The dry run
+    must not echo it, and must still print the pinned keys with their pinned values.
+    """
+    marker = uuid.uuid4().hex
+    monkeypatch.setenv("SIF_UNLISTED_SETTING", f"unlisted-{marker}")
+
+    def boom(*_args, **_kwargs):
+        raise AssertionError("dry-run must not spawn a subprocess")
+
+    monkeypatch.setattr(harrier_eval.subprocess, "run", boom)
+    code = four_arm_eval.main(
+        [
+            "--track",
+            "personal",
+            "--dry-run",
+            "--run-stages",
+            "--corpus",
+            str(tmp_path / "corpus"),
+            "--scratch-root",
+            str(tmp_path / "scratch"),
+            "--json",
+        ]
+    )
+    assert code == 0
+    out = capsys.readouterr().out
+    assert f"unlisted-{marker}" not in out
+    commands = json.loads(out)["commands"]
+    assert [command["stage"] for command in commands] == [
+        "collection_add_1",
+        "index_update",
+        "index_embed",
+        "eval",
+    ]
+    expected = dict(harrier_eval.PINNED_RANKING_ENV)
+    assert expected == {
+        "SIF_BM25_WEIGHT": "1.0",
+        "SIF_RERANK_CANDIDATE_LIMIT": "20",
+        "SIF_RRF_K": "60",
+        "SIF_VECTOR_WEIGHT": "1.0",
+    }
+    for command in commands:
+        assert command["env"] == expected
+
+
 # --- Nyquist validation gaps (Phase 27) ---
 
 
