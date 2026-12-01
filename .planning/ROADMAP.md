@@ -136,7 +136,7 @@ Full detail: `.planning/REQUIREMENTS.md` (v1.3 Requirements + Traceability)
   3. 报告产出明确的 `adopt` 或 `keep-default` verdict；只有 tuning 排名 + held-out 胜出（0.01 tie rule 且 CI 排除 0）才讨论升默认，`keep-default` 时默认检索行为与 v1.2.5 完全一致、默认值不变仍被接受为交付。
   4. 文档明确论文数值（+0.11–0.19 nDCG 等）不可迁移到个人 Markdown 笔记、必须本机实测，并记录 `LFM Open License v1.0` 约束。
 
-**Plans:** 5/6 plans executed
+**Plans:** 6/6 plans executed
 **Wave 1**
 - [x] 27-01-PLAN.md — 证据仪器 tracer：committed 轨 `lex` vs `anchor` 端到端到三份同源 artifact，再展开四臂、Recall@10、gain gap、per-leg、延迟与成本（EVL-01..05）
 
@@ -153,7 +153,7 @@ Full detail: `.planning/REQUIREMENTS.md` (v1.3 Requirements + Traceability)
 - [x] 27-04-PLAN.md — personal 轨实跑：`gate=blocking-human` 硬人工检查点，操作员提供批准语料与 embedder，或如实记录 insufficient（EVL-01/03/04/05）
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 27-05-PLAN.md — verdict 定稿文档（benchmarking、search-algorithms、changelog、Key Decisions）与本地全量门禁（EVL-01..05，ROADMAP SC4）
+- [x] 27-05-PLAN.md — verdict 定稿文档（benchmarking、search-algorithms、changelog、Key Decisions）与本地全量门禁（EVL-01..05，ROADMAP SC4）
 
 
 ---

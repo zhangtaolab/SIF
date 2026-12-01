@@ -33,11 +33,11 @@
 
 ### Evidence & Gates
 
-- [ ] **EVL-01**: `lex` / `anchor` / `hybrid` / `hybrid+anchor` 四臂可在同一 fixture 上通过 `search_fn` 注入评测
-- [ ] **EVL-02**: 新增 `Recall@10`，并报告 `vec:` + anchor 诊断臂的 gain gap
-- [ ] **EVL-03**: 报告 paired delta、10,000 次 bootstrap 95% CI、N / `1/N` noise floor 与 helped-hurt-unchanged 计数
-- [ ] **EVL-04**: 报告 per-leg × per-language、p50/p95 延迟、生成调用数与缓存命中率
-- [ ] **EVL-05**: 只有 tuning 排名 + held-out 胜出（0.01 tie rule 且 CI 排除 0）才讨论升默认；否则记录 `keep-default` 且默认值不变
+- [x] **EVL-01**: `lex` / `anchor` / `hybrid` / `hybrid+anchor` 四臂可在同一 fixture 上通过 `search_fn` 注入评测
+- [x] **EVL-02**: 新增 `Recall@10`，并报告 `vec:` + anchor 诊断臂的 gain gap
+- [x] **EVL-03**: 报告 paired delta、10,000 次 bootstrap 95% CI、N / `1/N` noise floor 与 helped-hurt-unchanged 计数
+- [x] **EVL-04**: 报告 per-leg × per-language、p50/p95 延迟、生成调用数与缓存命中率
+- [x] **EVL-05**: 只有 tuning 排名 + held-out 胜出（0.01 tie rule 且 CI 排除 0）才讨论升默认；否则记录 `keep-default` 且默认值不变
 
 ### Contract & Safety
 
@@ -103,11 +103,11 @@ Which phases cover which requirements. Populated during roadmap creation.
 | GEN-04 | Phase 26 | Complete |
 | CTR-03 | Phase 26 | Complete |
 | CTR-04 | Phase 26 | Complete |
-| EVL-01 | Phase 27 | Pending |
-| EVL-02 | Phase 27 | Pending |
-| EVL-03 | Phase 27 | Pending |
-| EVL-04 | Phase 27 | Pending |
-| EVL-05 | Phase 27 | Pending |
+| EVL-01 | Phase 27 | Complete |
+| EVL-02 | Phase 27 | Complete |
+| EVL-03 | Phase 27 | Complete |
+| EVL-04 | Phase 27 | Complete |
+| EVL-05 | Phase 27 | Complete |
 
 **Coverage:**
 - v1.3 requirements: 21 total

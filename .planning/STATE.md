@@ -4,17 +4,17 @@ milestone: v1.3
 milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRESS (started 2026-11-27)</summary>
 current_phase: 27
 current_phase_name: Evidence Gate & Verdict
-status: executing
-stopped_at: "Quick task 261201-gag is complete (fix 1c2e2208, docs 212ab676): merge_personal carries the committed diagnostics and the evidence is regenerated, so nothing blocks wave 6. Phase 27 is at 5/6 plans (9/11 tasks). Next: settle the ty gate, then /gsd-execute-phase 27 for 27-05 and verification. 27-05 Task 2 requires .venv/bin/ty check src/sif to exit 0; it exits 1 with 14 diagnostics on this machine (src has zero diff against 8babd7a1). Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work."
-last_updated: "2026-12-01T09:35:01.164Z"
+status: verifying
+stopped_at: Completed 27-05-PLAN.md
+last_updated: "2026-12-01T10:51:13.066Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 27 execution started
-state_head: 212ab676d40d0440d248877506fa9ef455453773
+state_head: 57886fbb9650f2707196f50ccf717b587071530c
 progress:
   total_phases: 3
   completed_phases: 2
   total_plans: 12
-  completed_plans: 11
+  completed_plans: 12
 ---
 
 # DocSift — Project State
@@ -31,9 +31,9 @@ progress:
 ## Current Position
 
 Phase: 27 (Evidence Gate & Verdict) — EXECUTING
-Plan: 5 of 6 (27-01, 27-02, 27-03, 27-06 and 27-04 complete; 27-05 outstanding, next runnable in wave 6)
-Status: Ready to execute
-Last activity: 2026-12-01 - Completed quick task 261201-gag: Fix the Phase 27 personal merge so it carries the committed diagnostics block, regenerate the evidence with it, and close WINDOWS entry 16
+Plan: 6 of 6
+Status: Phase complete — ready for verification
+Last activity: 2026-12-01 — Phase 27 execution started
 
 
 ## Performance Metrics
@@ -112,6 +112,7 @@ Last activity: 2026-12-01 - Completed quick task 261201-gag: Fix the Phase 27 pe
 | Phase 27 P03 | 10 min | 2 tasks | 2 files |
 | Phase 27 P06 | 5 min | 1 tasks | 3 files |
 | Phase 27 P04 | 43min | 2 tasks | 2 files |
+| Phase 27 P05 | 7min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -397,6 +398,9 @@ Recent (v1.2 scoping, locked 2026-11-13):
 - [Phase 27]: 27-04 open gap: the merge path drops the committed diagnostics.vec_anchor_gain_gap (build_artifact reads diagnostics from tracks.committed_fixture, which does not store it). Not fixed here because the instrument is final; a follow-up code plan must fix the merge and re-run committed plus re-merge the saved run.
 - [Phase 27]: 2026-12-01 quick task `261201-gag` (`1c2e2208`) closed that gap. `merge_personal` now hands the existing artifact's top-level `diagnostics` to `build_artifact` (one hunk; regression test `test_personal_merge_carries_the_committed_diagnostics_unchanged`, RED before the fix and GREEN after). The committed track was re-run with the repaired instrument and the saved personal run was re-merged by replay: committed block and CSV byte-identical, `diagnostics.vec_anchor_gain_gap` equal to the 27-06 block, personal block equal to the 27-04 record outside its own `latency`; the verdict is still `keep-default` / `sufficient` / `defaults_changed false`. New `instrument_sha256` `588d73cf2979…`, merged `content_sha256` `a672bc864453…`; the orchestrator re-ran the plan's evidence gates on the committed result and they pass. WINDOWS #16 is fixed (open 0 / fixed 13 / total 16). Gate before the commit: ruff clean, 3411 passed / 1 skipped @ 94.16% (run by the executor, not re-run by the orchestrator). The plan's Task 1 asked for a docstring sentence and for a one-hunk script diff 27 lines apart; the sentence became a comment line above the changed argument (orchestrator decision before dispatch, recorded as a deviation in the quick SUMMARY).
 - [Phase 27]: 2026-12-01, before 27-05 was dispatched: the operator chose a baseline ty gate. On the rebuilt `.venv`, `.venv/bin/ty check src/sif` exits 1 with 14 diagnostics (2 `invalid-assignment` and 2 `deprecated` warnings in `src/sif/embedding/embedder.py`; 10 in `src/sif/search/rerank.py`: `call-non-callable`, `invalid-assignment`, `no-matching-overload`, `unresolved-attribute`). `src/`, `pyproject.toml` and `uv.lock` have zero diff against `8babd7a1`, so they predate Phase 27, and 27-05 forbids editing `src/sif` to pass a gate. `27-05-PLAN.md` was amended in place before dispatch: the ty gate now requires the reported code-and-location set to equal the 14-entry baseline (a new diagnostic fails it, and so does a missing baseline entry); every other gate is unchanged. The 14 stay on record as debt for a task after Phase 27.
+- [Phase 27]: Phase 27 verdict recorded as keep-default / sufficient; adopt is only a recommendation and v1.3 changes no default
+- [Phase 27]: Committed fixture track documented as a reproducible comparison only; the personal track at held-out N=114 is the verdict track
+- [Phase 27]: ty gate compares against the 14-diagnostic baseline; all 14 predate the phase and no src/ change was made for them
 
 ### Pending Todos
 
@@ -475,8 +479,8 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ## Session Continuity
 
-Last session: 2026-12-01T09:35:01.124Z
-Stopped at: Quick task 261201-gag is complete (fix 1c2e2208, docs 212ab676): merge_personal carries the committed diagnostics and the evidence is regenerated, so nothing blocks wave 6. Phase 27 is at 5/6 plans (9/11 tasks). Next: settle the ty gate, then /gsd-execute-phase 27 for 27-05 and verification. 27-05 Task 2 requires .venv/bin/ty check src/sif to exit 0; it exits 1 with 14 diagnostics on this machine (src has zero diff against 8babd7a1). Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work.
+Last session: 2026-12-01T10:51:12.998Z
+Stopped at: Completed 27-05-PLAN.md
 Resume file: None
 
 - **Nyquist validation of Phases 25 and 26 (2026-11-30):** `/gsd-validate-phase 25` and `26` audited both validation strategies. Phase 26: 7 behaviors had no test that could fail; `c1bfdba2` added 13 test functions (14 tests in 7 files; no implementation change), and each was shown to fail under an in-process mutation of the behavior it guards. `26-VALIDATION.md` is `validated` / `nyquist_compliant: true`; `26-VERIFICATION.md` was regenerated `passed` 6/6 with the owner's 2026-11-28 override unchanged (`b91aad09`). Phase 25: recorded as PARTIAL (`nyquist_compliant: false`) by the owner's choice; the day's re-run reproduced the committed delta evidence row for row and confirmed the recorded MCP contract facts against the live source. `26-REVIEW.md` INFO-1 is corrected in `26-REVIEW-DISPOSITION.md`: the vocabulary guard keeps a multi-word anchor when the phrase occurs in the index. Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-secure-phase 25`. Nothing from 2026-11-30 is pushed, so the new tests have not run in CI.
