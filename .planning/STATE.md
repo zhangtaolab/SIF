@@ -5,16 +5,16 @@ milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRE
 current_phase: 27
 current_phase_name: Evidence Gate & Verdict
 status: executing
-stopped_at: Completed 27-01-PLAN.md
-last_updated: "2026-12-01T01:16:00.920Z"
+stopped_at: Completed 27-02-PLAN.md
+last_updated: "2026-12-01T01:33:16.844Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 27 execution started
-state_head: 0d42fb4744b4e6a7a2f27c23bcff39ace748300a
+state_head: 2e003616158749397da98657634436cb5820c27b
 progress:
   total_phases: 3
   completed_phases: 2
   total_plans: 12
-  completed_plans: 7
+  completed_plans: 8
 ---
 
 # DocSift — Project State
@@ -31,7 +31,7 @@ progress:
 ## Current Position
 
 Phase: 27 (Evidence Gate & Verdict) — EXECUTING
-Plan: 2 of 6
+Plan: 3 of 6
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 27 execution started
 
@@ -108,6 +108,7 @@ Last activity: 2026-12-01 — Phase 27 execution started
 | Phase 26 P02 | 11min | 3 tasks | 7 files |
 | Phase 26 P03 | 6min | 2 tasks | 4 files |
 | Phase 27 P01 | 13min | 2 tasks | 2 files |
+| Phase 27 P02 | 9min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -381,6 +382,9 @@ Recent (v1.2 scoping, locked 2026-11-13):
 - [Phase 26]: 26-03：ANCHOR 无 rerank 时 route-first 跳过 EmbeddingManager/load_model/identity/reranker，仅构造并注入 AnchorResolver；--anchor + rerank 在构造前以 click.UsageError 拒绝
 - [Phase 26]: 26-03：--explain 的 anchor backend/calls/hits/fallback 只走 stderr，stdout 与 SearchResult.to_dict 不变；docs/cli-reference.md 由 make docs-generate 维护并零 diff
 - [Phase 27]: 27-01 artifact contract: default run writes anchor-verdict.json + four-arm-delta.csv under <phase dir>/bench/ and 27-VERDICT.md under <phase dir>/, all via artifact_paths(); exit codes map by exception type (0/3/2/1); latency excluded from content_digest.
+- [Phase 27]: Tuning adequacy is directional only: mean delta > 0 and helped > hurt on the tuning split; the shipped OR-MATCH +0.127246 and Phase 25 probe/RRF +0.130203 are recorded as different mechanisms, never asserted equal
+- [Phase 27]: Stage order is enforced in code: fixture hash, database build and tuning adequacy precede the four-arm budget; a failed adequacy returns an empty four-arm block and exit code 3
+- [Phase 27]: Default proof compares the hybrid arm with tests/fixtures/bench/heldout_defaults.json (abs 1e-9), never with the BM25-only bench/b0.json; a mismatch fails the run
 
 ### Pending Todos
 
@@ -457,8 +461,8 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ## Session Continuity
 
-Last session: 2026-12-01T01:16:00.886Z
-Stopped at: Completed 27-01-PLAN.md
+Last session: 2026-12-01T01:33:16.810Z
+Stopped at: Completed 27-02-PLAN.md
 Resume file: None
 
 - **Nyquist validation of Phases 25 and 26 (2026-11-30):** `/gsd-validate-phase 25` and `26` audited both validation strategies. Phase 26: 7 behaviors had no test that could fail; `c1bfdba2` added 13 test functions (14 tests in 7 files; no implementation change), and each was shown to fail under an in-process mutation of the behavior it guards. `26-VALIDATION.md` is `validated` / `nyquist_compliant: true`; `26-VERIFICATION.md` was regenerated `passed` 6/6 with the owner's 2026-11-28 override unchanged (`b91aad09`). Phase 25: recorded as PARTIAL (`nyquist_compliant: false`) by the owner's choice; the day's re-run reproduced the committed delta evidence row for row and confirmed the recorded MCP contract facts against the live source. `26-REVIEW.md` INFO-1 is corrected in `26-REVIEW-DISPOSITION.md`: the vocabulary guard keeps a multi-word anchor when the phrase occurs in the index. Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-secure-phase 25`. Nothing from 2026-11-30 is pushed, so the new tests have not run in CI.
