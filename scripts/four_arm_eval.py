@@ -86,6 +86,45 @@ MAIN_PAIR: tuple[str, str] = ("lex", "anchor")
 SECONDARY_PAIR: tuple[str, str] = ("hybrid", "hybrid+anchor")
 PROMOTABLE_ARMS: tuple[str, ...] = ("anchor",)
 
+REASON_PERSONAL_NOT_RUN = "personal_track_not_run"
+REASON_PERSONAL_INSUFFICIENT = "personal_track_insufficient"
+REASON_ADEQUACY_FAILED = "tuning_adequacy_failed"
+REASON_TUNING_SCREEN_FAILED = "personal_tuning_screen_failed"
+REASON_CI_INCLUDES_ZERO = "heldout_ci_includes_zero"
+REASON_BELOW_EPSILON = "heldout_mean_delta_below_epsilon"
+REASON_NOT_ABOVE_FLOOR = "heldout_not_strictly_above_noise_floor"
+REASON_BELOW_SUPPRESS = "heldout_below_suppress_floor"
+REASON_DIRECTION_DISAGREEMENT = "two_track_direction_disagreement"
+
+CONDITION_COMMITTED_TUNING_ADEQUACY_PASSED = "committed_tuning_adequacy_passed"
+CONDITION_PERSONAL_TRACK_RAN = "personal_track_ran"
+CONDITION_PERSONAL_HELDOUT_N_AT_LEAST_101 = "personal_heldout_n_at_least_101"
+CONDITION_PERSONAL_TUNING_SCREEN_PASSED = "personal_tuning_screen_passed"
+CONDITION_HELDOUT_GATE_SUFFICIENT = "heldout_gate_sufficient"
+CONDITION_HELDOUT_CI_EXCLUDES_ZERO = "heldout_ci_excludes_zero"
+CONDITION_HELDOUT_MEAN_DELTA_AT_LEAST_EPSILON = "heldout_mean_delta_at_least_epsilon"
+CONDITION_HELDOUT_STRICTLY_ABOVE_NOISE_FLOOR = "heldout_strictly_above_noise_floor"
+CONDITION_TRACKS_AGREE_IN_DIRECTION = "tracks_agree_in_direction"
+
+PHASE25_MECHANISM = "RRF fusion of one BM25 probe per derived anchor (Phase 25 spike)"
+SHIPPED_ROUTE_MECHANISM = "single-leg OR-alternative FTS MATCH (Phase 26)"
+ADEQUACY_RULE = (
+    "passed when mean delta > 0 and helped > hurt; this confirms the injection "
+    "direction on the tuning split only and never reads held-out or decides the verdict"
+)
+ADEQUACY_NOTE = (
+    "The two deltas come from different mechanisms; their difference is not a regression, "
+    "and the check never asserts equality to the Phase 25 value."
+)
+TUNING_RANKING_RULE = (
+    "The candidate must rank first among promotable arms and lead the baseline by at least "
+    "epsilon on tuning; tuning screens only and never decides the held-out verdict."
+)
+THRESHOLD_BOUNDARY_NOTE = (
+    "Threshold boundary: N=20 at mean delta 0.02, N=100 at 0.01 and N=9 at 0.1 do not win; "
+    "N=101 at 0.01 does. min_heldout_for_epsilon_win = 101."
+)
+
 DECISION_ADOPT = "adopt"
 DECISION_KEEP = "keep-default"
 EVIDENCE_SUFFICIENT = "sufficient"
@@ -330,6 +369,137 @@ def pair_block(
     return block
 
 
+def _assert_fixture_unchanged() -> None:
+    """Refuse to run when the frozen fixture bytes changed."""
+    if sha256_file(FIXTURE_PATH) != FIXTURE_SHA256:
+        raise RuntimeError(
+            "refusing to run: tests/fixtures/bench/queries.json SHA-256 changed; "
+            "the frozen fixture must never be modified"
+        )
+
+
+def adequacy_passed(gate_dict: Mapping[str, Any]) -> bool:
+    """Tuning adequacy rule: positive mean delta with more helped than hurt."""
+    return gate_dict["mean_delta"] > 0 and gate_dict["helped"] > gate_dict["hurt"]
+
+
+def tuning_adequacy(conn: sqlite3.Connection) -> dict[str, Any]:
+    """Pre-flight check on the tuning split only (D-03).
+
+    Builds the evaluator once from ``split_fixture(..., "tuning")`` and never
+    touches the held-out split. The shipped ``anchor:`` route measures a
+    different mechanism than Phase 25's probe-plus-RRF spike, so the rule is
+    directional (positive and helped > hurt) and both numbers are recorded
+    without asserting equality.
+    """
+    from sif.search.benchmark import SearchEvaluator  # noqa: PLC0415 - deferred sif import
+    from sif.search.personal_bench import noise_gate  # noqa: PLC0415
+
+    evaluator = SearchEvaluator(
+        split_fixture(load_fixture(), "tuning"),
+        fixture_path=FIXTURE_PATH,
+    )
+    functions, _pipelines = build_committed_arms(conn)
+    baseline = evaluator.evaluate_per_query(functions[MAIN_PAIR[0]], k=EVAL_K)
+    candidate = evaluator.evaluate_per_query(functions[MAIN_PAIR[1]], k=EVAL_K)
+    result = noise_gate(
+        [evaluation.ndcg_at_10 for evaluation in baseline],
+        [evaluation.ndcg_at_10 for evaluation in candidate],
+    ).to_dict()
+    return {
+        "passed": adequacy_passed(result),
+        "n": result["n"],
+        "mean_delta": result["mean_delta"],
+        "ci_low": result["ci_low"],
+        "ci_high": result["ci_high"],
+        "helped": result["helped"],
+        "hurt": result["hurt"],
+        "unchanged": result["unchanged"],
+        "noise_floor": result["noise_floor"],
+        "rule": ADEQUACY_RULE,
+        "phase25_reference_delta": PHASE25_REFERENCE_DELTA,
+        "phase25_mechanism": PHASE25_MECHANISM,
+        "shipped_route_mechanism": SHIPPED_ROUTE_MECHANISM,
+        "note": ADEQUACY_NOTE,
+        "heldout_read": False,
+    }
+
+
+def tuning_screen(
+    baseline_values: Sequence[float],
+    candidate_values: Sequence[float],
+) -> dict[str, Any]:
+    """Screen a candidate on tuning with the shipped rounded epsilon rule."""
+    from sif.search.personal_bench import noise_gate  # noqa: PLC0415 - deferred sif import
+
+    result = noise_gate(baseline_values, candidate_values)
+    return {
+        "n": result.n,
+        "mean_delta": result.mean_delta,
+        "epsilon": EPSILON,
+        "passed": round(result.mean_delta, 6) >= EPSILON,
+    }
+
+
+def rank_arms(means: Mapping[str, float], arms: Sequence[str]) -> dict[str, Any]:
+    """Rank arms by mean nDCG@10 with the strict 6-place epsilon tie boundary.
+
+    Ordering is mean descending, then declared order. An arm is in the tie
+    group when ``round(best - mean, 6) < EPSILON``: 0.009999 is a tie and
+    0.01 is not.
+    """
+    order = list(arms)
+    ordered = sorted(order, key=lambda arm: (-means[arm], order.index(arm)))
+    best = means[ordered[0]]
+    tie_group = [arm for arm in ordered if round(best - means[arm], 6) < EPSILON]
+    return {
+        "arms": [
+            {
+                "arm": arm,
+                "mean_ndcg_at_10": means[arm],
+                "rank": position,
+                "gap_to_best": best - means[arm],
+                "in_tie_group": arm in tie_group,
+            }
+            for position, arm in enumerate(ordered, 1)
+        ],
+        "tie_group": tie_group,
+        "winner_declared": len(tie_group) == 1,
+    }
+
+
+def tuning_ranking_block(split_results: Mapping[str, Mapping[str, ArmResult]]) -> dict[str, Any]:
+    """Rank the four arms on tuning and record both candidate rank views (D-10)."""
+    tuning = split_results["tuning"]
+    means = {arm: arm_summary(tuning[arm])["mean_ndcg_at_10"] for arm in FOUR_ARMS}
+    ranked = rank_arms(means, FOUR_ARMS)
+    candidate = MAIN_PAIR[1]
+    candidate_rank_all = next(row["rank"] for row in ranked["arms"] if row["arm"] == candidate)
+    promotable_order = [arm for arm in FOUR_ARMS if arm in PROMOTABLE_ARMS]
+    promote_ranking = rank_arms(
+        {arm: means[arm] for arm in promotable_order},
+        promotable_order,
+    )
+    candidate_rank_promotable = next(
+        row["rank"] for row in promote_ranking["arms"] if row["arm"] == candidate
+    )
+    screen = tuning_screen(
+        [evaluation.ndcg_at_10 for evaluation in tuning[MAIN_PAIR[0]].evaluations],
+        [evaluation.ndcg_at_10 for evaluation in tuning[MAIN_PAIR[1]].evaluations],
+    )
+    return {
+        "arms": ranked["arms"],
+        "tie_group": ranked["tie_group"],
+        "winner_declared": ranked["winner_declared"],
+        "promotable_arms": list(PROMOTABLE_ARMS),
+        "candidate": candidate,
+        "candidate_rank_among_all_arms": candidate_rank_all,
+        "candidate_rank_among_promotable": candidate_rank_promotable,
+        "screen": screen,
+        "rule": TUNING_RANKING_RULE,
+    }
+
+
 def _arm_resolution(pipelines: Mapping[str, Any], arm: str) -> Any:
     """Return the pipeline's last anchor resolution for the anchor arm only."""
     pipeline = pipelines.get(arm)
@@ -407,6 +577,15 @@ def not_run_personal_block() -> dict[str, Any]:
     }
 
 
+def _heldout_gate_block(committed: Mapping[str, Any]) -> Mapping[str, Any] | None:
+    """Return the main-pair held-out gate, or ``None`` when the track was skipped."""
+    pair = committed.get("main_pair")
+    if not isinstance(pair, Mapping):
+        return None
+    gate = pair.get("heldout")
+    return gate if isinstance(gate, Mapping) else None
+
+
 def decide_anchor_default(
     *,
     committed: Mapping[str, Any],
@@ -414,25 +593,59 @@ def decide_anchor_default(
 ) -> AnchorVerdict:
     """Decide the anchor default from the committed and personal tracks.
 
-    Only the 'personal track not run' branch is implemented in this plan; the
-    adequacy/tuning and personal-sufficiency branches arrive in later plans and
-    will reuse this signature unchanged.
+    The decision never reads a committed held-out winner: the committed track
+    is a reproducible comparison only. This plan implements the failed-adequacy
+    and personal-track-not-run branches; the personal sufficiency branch lands
+    in a later Phase 27 plan and reuses this signature unchanged.
     """
+    from sif.search.personal_bench import strictly_above_noise_floor  # noqa: PLC0415
+
+    adequacy = committed.get("tuning_adequacy")
+    adequacy_ok = adequacy.get("passed") if isinstance(adequacy, Mapping) else None
+    gate = _heldout_gate_block(committed)
+    if gate is not None:
+        mean_delta = gate.get("mean_delta", 0.0)
+        ci_low = gate.get("ci_low", 0.0)
+        ci_high = gate.get("ci_high", 0.0)
+        gate_sufficient: bool | None = gate.get("sufficient")
+        ci_excludes_zero: bool | None = ci_low > 0 or ci_high < 0
+        above_epsilon: bool | None = round(mean_delta, 6) >= EPSILON
+        above_floor: bool | None = strictly_above_noise_floor(
+            mean_delta, gate.get("noise_floor", 0.0)
+        )
+    else:
+        gate_sufficient = ci_excludes_zero = above_epsilon = above_floor = None
+    personal_ran = personal is not None and personal.get("status") != "not_run"
+    conditions: dict[str, Any] = {
+        CONDITION_COMMITTED_TUNING_ADEQUACY_PASSED: adequacy_ok,
+        CONDITION_PERSONAL_TRACK_RAN: personal_ran,
+        CONDITION_PERSONAL_HELDOUT_N_AT_LEAST_101: None,
+        CONDITION_PERSONAL_TUNING_SCREEN_PASSED: None,
+        CONDITION_HELDOUT_GATE_SUFFICIENT: gate_sufficient,
+        CONDITION_HELDOUT_CI_EXCLUDES_ZERO: ci_excludes_zero,
+        CONDITION_HELDOUT_MEAN_DELTA_AT_LEAST_EPSILON: above_epsilon,
+        CONDITION_HELDOUT_STRICTLY_ABOVE_NOISE_FLOOR: above_floor,
+        CONDITION_TRACKS_AGREE_IN_DIRECTION: None,
+    }
+    if adequacy_ok is False:
+        return AnchorVerdict(
+            decision=DECISION_KEEP,
+            evidence_status=EVIDENCE_INSUFFICIENT,
+            reasons=(REASON_ADEQUACY_FAILED,),
+            conditions=conditions,
+        )
     if personal is None or personal.get("status") == "not_run":
         return AnchorVerdict(
             decision=DECISION_KEEP,
             evidence_status=EVIDENCE_INSUFFICIENT,
-            reasons=("personal_track_not_run",),
-            conditions={
-                "personal_track_run": False,
-                "committed_track_admissible_for_adopt": bool(committed.get("admissible_for_adopt")),
-            },
+            reasons=(REASON_PERSONAL_NOT_RUN,),
+            conditions=conditions,
         )
     return AnchorVerdict(
         decision=DECISION_KEEP,
         evidence_status=EVIDENCE_INSUFFICIENT,
-        reasons=("personal_track_incomplete",),
-        conditions={"personal_track_run": True},
+        reasons=(REASON_PERSONAL_INSUFFICIENT,),
+        conditions=conditions,
     )
 
 
@@ -595,15 +808,53 @@ def _fixture_declaration() -> dict[str, Any]:
     }
 
 
+def _skipped_committed_block(adequacy: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the committed block when tuning adequacy fails (D-03 stage order).
+
+    Every key is retained with an empty value so consumers see the same shape;
+    no four-arm budget is spent and the run ends insufficient.
+    """
+    fixture = load_fixture()
+    queries = {
+        "tuning": sum(1 for query in fixture.get("queries", []) if query.get("split") == "tuning"),
+        "heldout": sum(
+            1 for query in fixture.get("queries", []) if query.get("split") == "heldout"
+        ),
+    }
+    return {
+        "role": "reproducible_comparison",
+        "admissible_for_adopt": False,
+        "diagnostic_only": True,
+        "four_arm_run": "skipped_tuning_adequacy_failed",
+        "fixture": _fixture_declaration(),
+        "queries": queries,
+        "tuning_adequacy": dict(adequacy),
+        "tuning_ranking": None,
+        "arms": {},
+        "main_pair": None,
+        "secondary_pair": None,
+        "per_leg": None,
+        "per_language": {"status": "insufficient", "reason": "fixture has no language field"},
+        "costs": {},
+        "rows": [],
+        "diagnostics": {},
+        "latency": {},
+    }
+
+
 def run_committed_track() -> tuple[int, dict[str, Any]]:
-    """Run the committed fixture track end to end and return its artifact block."""
-    if sha256_file(FIXTURE_PATH) != FIXTURE_SHA256:
-        raise RuntimeError(
-            "refusing to run: tests/fixtures/bench/queries.json SHA-256 changed; "
-            "the frozen fixture must never be modified"
-        )
+    """Run the committed fixture track end to end and return its artifact block.
+
+    Stage order is enforced here (D-03): fixture hash, database build and
+    tuning adequacy all precede any four-arm budget. A failed adequacy spends
+    no four-arm evaluation and returns the insufficient exit code.
+    """
+    _assert_fixture_unchanged()
     conn = build_committed_db()
     try:
+        adequacy = tuning_adequacy(conn)
+        if not adequacy["passed"]:
+            return EXIT_INSUFFICIENT, _skipped_committed_block(adequacy)
         functions, pipelines = build_committed_arms(conn)
         split_results: dict[str, dict[str, ArmResult]] = {}
         split_items: dict[str, list[Any]] = {}
@@ -649,11 +900,14 @@ def run_committed_track() -> tuple[int, dict[str, Any]]:
         "role": "reproducible_comparison",
         "admissible_for_adopt": False,
         "diagnostic_only": True,
+        "four_arm_run": "ran",
         "fixture": _fixture_declaration(),
         "queries": {
             "tuning": len(split_items["tuning"]),
             "heldout": len(split_items["heldout"]),
         },
+        "tuning_adequacy": adequacy,
+        "tuning_ranking": tuning_ranking_block(split_results),
         "arms": arms,
         "main_pair": main_pair,
         "secondary_pair": secondary_pair,
@@ -835,7 +1089,7 @@ def _fmt(value: Any) -> str:
     return str(value)
 
 
-def render_report(  # noqa: C901 - one straight-line renderer per report section
+def render_report(  # noqa: C901, PLR0912 - one straight-line renderer per report section
     artifact: Mapping[str, Any],
     *,
     paths: tuple[Path, Path, Path] | None = None,
@@ -844,11 +1098,13 @@ def render_report(  # noqa: C901 - one straight-line renderer per report section
     if paths is None:
         paths = artifact_paths()
     committed = artifact["tracks"]["committed_fixture"]
-    main_pair = committed["main_pair"]
-    secondary = committed.get("secondary_pair", {})
-    arms = committed.get("arms", {})
-    per_leg = committed.get("per_leg", {})
-    costs = committed.get("costs", {})
+    main_pair = committed.get("main_pair") or {}
+    secondary = committed.get("secondary_pair") or {}
+    arms = committed.get("arms") or {}
+    per_leg = committed.get("per_leg") or {}
+    costs = committed.get("costs") or {}
+    adequacy = committed.get("tuning_adequacy") or {}
+    ranking = committed.get("tuning_ranking") or {}
     diagnostics = artifact.get("diagnostics", {}).get("vec_anchor_gain_gap", {})
     latency = artifact.get("latency", {}).get("committed_fixture", {})
     reasons = ", ".join(artifact["rule"].get("reasons", [])) or "none"
@@ -869,19 +1125,62 @@ def render_report(  # noqa: C901 - one straight-line renderer per report section
         "1/N noise floor is 0.05, so a 0.01 mean-delta win is structurally unreachable; "
         "this track is diagnostic-only and never admissible for adopt.",
         "",
-        f"### Main pair: {main_pair['candidate']} vs {main_pair['baseline']}",
+        f"### Main pair: {main_pair.get('candidate', MAIN_PAIR[1])} vs "
+        f"{main_pair.get('baseline', MAIN_PAIR[0])}",
         "",
         "| Split | N | baseline mean | candidate mean | mean delta | 95% CI | 1/N floor "
         "| helped/hurt/unchanged | winner |",
         "|---|---|---|---|---|---|---|---|---|",
-        _gate_line("tuning", main_pair["tuning"]),
-        _gate_line("held-out", main_pair["heldout"]),
-        "",
-        "### Four arms",
-        "",
-        "| Split | arm | mean nDCG@10 | mean Recall@10 | mean Hit@10 |",
-        "|---|---|---|---|---|",
     ]
+    if main_pair:
+        lines.append(_gate_line("tuning", main_pair["tuning"]))
+        lines.append(_gate_line("held-out", main_pair["heldout"]))
+    else:
+        lines.append(
+            "| skipped | tuning adequacy failed, so no four-arm budget was spent | | | | | | | |"
+        )
+    lines.extend(
+        [
+            "",
+            "### Tuning adequacy",
+            "",
+            f"- Rule: {adequacy.get('rule', 'not recorded')}",
+            f"- N: {adequacy.get('n')} | mean delta: {_fmt(adequacy.get('mean_delta'))} | "
+            f"95% CI: [{_fmt(adequacy.get('ci_low'))}, {_fmt(adequacy.get('ci_high'))}] | "
+            f"helped/hurt/unchanged: {adequacy.get('helped')}/{adequacy.get('hurt')}/"
+            f"{adequacy.get('unchanged')} | passed: {adequacy.get('passed')}",
+            f"- Phase 25 reference delta: {_fmt(adequacy.get('phase25_reference_delta'))} "
+            f"({adequacy.get('phase25_mechanism', 'n/a')})",
+            f"- Shipped route mechanism: {adequacy.get('shipped_route_mechanism', 'n/a')}",
+            f"- Note: {adequacy.get('note', 'n/a')}",
+            "",
+            "### Tuning ranking",
+            "",
+            "| rank | arm | mean nDCG@10 | gap to best | tie group |",
+            "|---|---|---|---|---|",
+        ]
+    )
+    if ranking:
+        lines.extend(
+            f"| {row.get('rank')} | {row.get('arm')} | {_fmt(row.get('mean_ndcg_at_10'))} | "
+            f"{_fmt(row.get('gap_to_best'))} | {row.get('in_tie_group')} |"
+            for row in ranking.get("arms", [])
+        )
+    lines.extend(
+        [
+            "",
+            f"Tie group: {ranking.get('tie_group')}. Candidate: {ranking.get('candidate')} "
+            f"(rank {ranking.get('candidate_rank_among_all_arms')} of all arms, "
+            f"{ranking.get('candidate_rank_among_promotable')} among promotable). "
+            f"Screen passed: {(ranking.get('screen') or {}).get('passed')}. "
+            f"{ranking.get('rule', '')}",
+            "",
+            "### Four arms",
+            "",
+            "| Split | arm | mean nDCG@10 | mean Recall@10 | mean Hit@10 |",
+            "|---|---|---|---|---|",
+        ]
+    )
     for split, label in (("tuning", "tuning"), ("heldout", "held-out")):
         for arm, summary in arms.get(split, {}).items():
             lines.append(
@@ -982,6 +1281,8 @@ def render_report(  # noqa: C901 - one straight-line renderer per report section
             "## Limitation",
             "",
             str(artifact.get("limitation", "")),
+            "",
+            THRESHOLD_BOUNDARY_NOTE,
             "",
             "## Declarations",
             "",
@@ -1088,8 +1389,30 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Overwrite a committed artifact whose evidence identity differs",
     )
+    parser.add_argument(
+        "--preflight-only",
+        action="store_true",
+        help="Evaluate tuning adequacy only, print it as JSON, and write no artifact",
+    )
     parser.add_argument("--json", action="store_true", help="Emit a machine-readable summary")
     return parser
+
+
+def _run_preflight() -> int:
+    """Run the tuning-only adequacy gate; stdout JSON, no artifact writes."""
+    _assert_fixture_unchanged()
+    conn = build_committed_db()
+    try:
+        adequacy = tuning_adequacy(conn)
+    finally:
+        conn.close()
+    sys.stdout.write(json.dumps(adequacy, sort_keys=True) + "\n")
+    _emit_err(
+        f"tuning adequacy: passed={adequacy['passed']} n={adequacy['n']} "
+        f"mean_delta={adequacy['mean_delta']:.9f} helped={adequacy['helped']} "
+        f"hurt={adequacy['hurt']} unchanged={adequacy['unchanged']}"
+    )
+    return EXIT_OK if adequacy["passed"] else EXIT_INSUFFICIENT
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1099,6 +1422,8 @@ def main(argv: list[str] | None = None) -> int:
         _emit_err("REFUSED: the personal track is implemented by a later Phase 27 plan")
         return EXIT_REFUSED
     try:
+        if args.preflight_only:
+            return _run_preflight()
         _, artifact = committed_artifact()
         paths = write_committed_artifact(artifact, out_dir=args.out_dir, force=args.force)
         if args.json:
