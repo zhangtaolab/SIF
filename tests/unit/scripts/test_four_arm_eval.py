@@ -15,13 +15,22 @@ import inspect
 import json
 import math
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
-from sif.search.personal_bench import GateResult
+from sif.search.anchor import AnchorResolver
+from sif.search.benchmark import ndcg_at_k
+from sif.search.personal_bench import (
+    GateResult,
+    SavedQueryRecord,
+    SavedRun,
+    corpus_fingerprint,
+    load_document_metadata,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -621,3 +630,261 @@ def test_committed_rerun_has_identical_content_digest(committed_artifact):
         first["tracks"]["committed_fixture"]["rows"]
         == second["tracks"]["committed_fixture"]["rows"]
     )
+
+
+def _bench_saved_run(conn) -> SavedRun:
+    """Build a bench-corpus SavedRun whose targets are the highest-grade path.
+
+    ``build_bench_db`` assigns ids ``doc-NNN`` in sorted relative-path order,
+    so the fixture's corpus-relative path maps straight onto the document id
+    the same way ``resolve_saved_targets`` will find it.
+    """
+    root = four_arm_eval.CORPUS_ROOT.resolve()
+    metadata = load_document_metadata(conn, None)
+    path_to_id = {Path(doc.path).resolve().relative_to(root).as_posix(): doc.id for doc in metadata}
+    records: list[SavedQueryRecord] = []
+    for item in four_arm_eval.load_fixture()["queries"]:
+        target_rel = max(item["relevance"].items(), key=lambda pair: (pair[1], pair[0]))[0]
+        target_id = path_to_id[target_rel]
+        category = item["category"]
+        records.append(
+            SavedQueryRecord(
+                query=item["query"],
+                target_path=target_rel,
+                target_doc_id=target_id,
+                leg="title" if category in ("keyword", "synonym") else "body",
+                language="zh" if category == "multilingual" else "en",
+                length_bucket="short",
+                split=item["split"],
+                retrieved=[target_rel],
+                retrieved_doc_ids=[target_id],
+            )
+        )
+    return SavedRun(
+        version=1,
+        created_at="2026-12-01T00:00:00+00:00",
+        top_k=10,
+        corpus={
+            "fingerprint": corpus_fingerprint(metadata),
+            "documents": len(metadata),
+            "sampled": len(metadata),
+        },
+        retrieval="bm25",
+        model={"model_name": "ConceptEmbedder", "model_type": "local", "dimension": 32},
+        queries=records,
+        replay={"available": False, "queries": []},
+    )
+
+
+def _literal_arms(conn) -> dict[str, Any]:
+    from tests.support.bench import EMBEDDING_DIM, ConceptEmbedder
+
+    return four_arm_eval.build_literal_arms(
+        conn, embedder=ConceptEmbedder(), embedding_dim=EMBEDDING_DIM
+    )
+
+
+def _synthesized(saved: SavedRun) -> list[Any]:
+    from sif.search.personal_bench import SynthesizedQuery
+
+    return [
+        SynthesizedQuery(
+            query=record.query,
+            target_doc_id=record.target_doc_id,
+            target_path=record.target_path,
+            leg=record.leg,
+            language=record.language,
+            length_bucket=record.length_bucket,
+            split=record.split,
+        )
+        for record in saved.queries
+    ]
+
+
+class _FakeGenerator:
+    """Scripted anchor generator: one generation per unique query."""
+
+    model_id = "fake-1"
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def generate(self, _prompt: str) -> str:
+        self.calls += 1
+        return "alpha\nbeta\n"
+
+
+def test_personal_stage_commands_save_the_run_with_min_heldout_101(tmp_path, monkeypatch):
+    monkeypatch.delenv("SIF_CACHE_DIR", raising=False)
+    db_path = tmp_path / "personal.db"
+    commands = four_arm_eval.build_personal_commands(
+        sys.executable, db_path, (tmp_path / "one", tmp_path / "two")
+    )
+
+    base = [sys.executable, "-m", "sif.cli.main", "-q", "--index", str(db_path)]
+    assert [command.stage for command in commands[:2]] == ["collection_add_1", "collection_add_2"]
+    assert commands[0].argv == [
+        *base,
+        "collection",
+        "add",
+        str(tmp_path / "one"),
+        "--name",
+        "phase27-1",
+    ]
+    assert commands[1].argv == [
+        *base,
+        "collection",
+        "add",
+        str(tmp_path / "two"),
+        "--name",
+        "phase27-2",
+    ]
+    index_update = next(command for command in commands if command.stage == "index_update")
+    assert index_update.argv == [*base, "index", "update"]
+    embed = next(command for command in commands if command.stage == "index_embed")
+    assert embed.argv == [*base, "index", "embed", "--chunk-strategy", "auto"]
+    assert "--force" not in embed.argv
+
+    final = commands[-1]
+    assert final.stage == "eval"
+    for token in ("eval", "--personal", "--all", "--min-heldout", "101", "--json"):
+        assert token in final.argv
+    assert "--no-save" not in final.argv
+    for command in commands:
+        for key in (
+            "SIF_API_KEY",
+            "SIF_API_BASE",
+            "SIF_DB_PATH",
+            "SIF_MODEL_TYPE",
+            "SIF_MODEL_NAME",
+        ):
+            assert key not in command.env
+        assert command.env["SIF_RRF_K"] == "60"
+        assert "SIF_CACHE_DIR" not in command.env
+
+
+def test_personal_replay_grades_by_document_id():
+    conn = four_arm_eval.build_committed_db()
+    try:
+        saved = _bench_saved_run(conn)
+        arms = _literal_arms(conn)
+        block = four_arm_eval.replay_personal_track(
+            conn=conn, saved=saved, search_fns=arms, corpus_label="bench"
+        )
+        metadata = load_document_metadata(conn, None)
+
+        assert block["status"] == "ran"
+        assert block["corpus"]["fingerprint"] == corpus_fingerprint(metadata)
+        assert block["queries"] == {"tuning": 36, "heldout": 20}
+        assert block["admissible_for_adopt"] is False
+        assert block["adequacy"]["heldout_n"] == 20
+
+        first = saved.queries[0]
+        results = arms["anchor"](first.query)
+        grades = [1 if result.document_id == first.target_doc_id else 0 for result in results]
+        expected = ndcg_at_k(grades, [1], 10)
+        series_ndcg, _series_hit = four_arm_eval.personal_series(
+            _synthesized(saved), arms["anchor"]
+        )
+        assert series_ndcg[0] == pytest.approx(expected, abs=1e-12)
+
+        heldout = block["main_pair"]["heldout"]
+        assert heldout["helped"] + heldout["hurt"] + heldout["unchanged"] == 20
+        heldout_indices = [
+            index for index, record in enumerate(saved.queries) if record.split == "heldout"
+        ]
+        expected_mean = math.fsum(series_ndcg[index] for index in heldout_indices) / len(
+            heldout_indices
+        )
+        assert block["arms"]["heldout"]["anchor"]["mean_ndcg_at_10"] == pytest.approx(
+            expected_mean, abs=1e-9
+        )
+
+        assert set(block["per_leg"]) == {"title", "body"}
+        assert set(block["per_language"]) == {"en", "zh"}
+        names = set(block["insufficient_groups"])
+        for mapping, prefix in ((block["per_leg"], "leg"), (block["per_language"], "language")):
+            for key, gate in mapping.items():
+                if gate["n"] < 10:
+                    assert gate["sufficient"] is False
+                    assert f"{prefix}={key}" in names
+        for leg, languages in block["per_leg_language"].items():
+            for language, gate in languages.items():
+                if gate["n"] < 10:
+                    assert gate["sufficient"] is False
+                    assert f"leg={leg}/language={language}" in names
+    finally:
+        conn.close()
+
+
+def test_personal_replay_refuses_a_corpus_fingerprint_mismatch():
+    conn = four_arm_eval.build_committed_db()
+    try:
+        saved = _bench_saved_run(conn)
+        arms = _literal_arms(conn)
+        mismatched = replace(saved, corpus={**saved.corpus, "fingerprint": "deadbeefdeadbeef"})
+        with pytest.raises(ValueError, match="Corpus fingerprint mismatch") as excinfo:
+            four_arm_eval.replay_personal_track(
+                conn=conn, saved=mismatched, search_fns=arms, corpus_label="bench"
+            )
+        message = str(excinfo.value)
+        assert "deadbeefdeadbeef" in message
+        assert corpus_fingerprint(load_document_metadata(conn, None)) in message
+    finally:
+        conn.close()
+
+
+def test_personal_replay_is_aggregate_only():
+    conn = four_arm_eval.build_committed_db()
+    try:
+        saved = _bench_saved_run(conn)
+        arms = _literal_arms(conn)
+        block = four_arm_eval.replay_personal_track(
+            conn=conn, saved=saved, search_fns=arms, corpus_label="bench", scope_labels=("bench",)
+        )
+    finally:
+        conn.close()
+
+    text = json.dumps(block)
+    for record in saved.queries:
+        assert record.query not in text
+        assert record.target_path not in text
+        assert record.target_doc_id not in text
+    assert "/Users/" not in text
+    assert "/home/" not in text
+
+
+def test_personal_llm_diagnostic_arm_is_labelled_and_isolated(committed_artifact):
+    conn = four_arm_eval.build_committed_db()
+    try:
+        saved = _bench_saved_run(conn)
+        arms = _literal_arms(conn)
+        resolver = AnchorResolver(
+            conn,
+            SimpleNamespace(anchor_backend="gguf"),
+            generator=(fake := _FakeGenerator()),
+        )
+        block = four_arm_eval.replay_personal_track(
+            conn=conn,
+            saved=saved,
+            search_fns=arms,
+            corpus_label="bench",
+            llm_resolver=resolver,
+        )
+    finally:
+        conn.close()
+
+    diagnostic = block["llm_generator_arm"]
+    assert diagnostic["status"] == "ran"
+    assert diagnostic["backend"] == "gguf"
+    assert diagnostic["enters_decision"] is False
+    assert diagnostic["costs"]["generator_calls"] == len(saved.queries)
+    assert diagnostic["costs"]["cache_hit_rate"] == 0.0
+    assert fake.calls == len(saved.queries)
+
+    committed = committed_artifact["tracks"]["committed_fixture"]
+    without = copy.deepcopy(block)
+    without.pop("llm_generator_arm")
+    with_arm = four_arm_eval.decide_anchor_default(committed=committed, personal=block)
+    without_arm = four_arm_eval.decide_anchor_default(committed=committed, personal=without)
+    assert with_arm.to_dict() == without_arm.to_dict()
