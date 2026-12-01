@@ -54,7 +54,7 @@ created: "2026-11-28"
 | T-26-07 | Denial of service | 45N repeated generation / over-long generation | high | mitigate | `SIF_ANCHOR_MAX_CALLS` hard budget raises before generating (`_check_budget`, `anchor.py:736-742`); `_DEFAULT_MAX_TOKENS=64` (`:278`); monotonic per-attempt deadline (`:528`); HTTP timeout; the cache collapses 45N into N | closed |
 | T-26-08 | Tampering | Cache poisoning / malformed response | medium | mitigate | `_parse_cached` (`anchor.py:381-397`) trusts only `{"version": CACHE_RESPONSE_VERSION, "terms": [str, ...]}`; anything else is a miss that gets regenerated and overwritten; the function never raises | closed |
 | T-26-09 | Tampering / Denial of service | `query_cmd` anchor route | high | mitigate | Route-first decision at `src/sif/cli/commands/search.py:1267-1290`; the ANCHOR branch sets `manager=None` / `embedder=None` (`:1309-1315`) and never reaches `EmbeddingManager.from_settings` (`:1320+` is the non-anchor branch); the rejection path also precedes any construction; tests patch `from_settings` to `AssertionError` | closed |
-| T-26-10 | Information disclosure | `--explain` metadata and JSON output | medium | mitigate | The anchor line is printed only through `console_err.print` and only when `explain` (`search.py:1413-1422`); `SearchResult.to_dict()` has no anchor keys (0 matches in `src/sif/core/models.py`); `--explain --json` stdout parses as JSON in tests | closed |
+| T-26-10 | Information disclosure | `--explain` metadata and JSON output | medium | mitigate | The anchor line is printed only through `console_err.print` and only when `explain` (`search.py:1413-1422`); `SearchResult.to_dict()` (`src/sif/core/models.py:327-345`) has no anchor keys; the module's only anchor mentions are the `SearchType.ANCHOR` member (line 92) and `SearchOptions.anchor_terms` (lines 386-393), neither of which is a result key; `--explain --json` stdout parses as JSON in tests | closed |
 | T-26-11 | Tampering | Vocabulary guard vs. rule-anchor baseline | medium | mitigate | `anchor_vocab_guard: bool = Field(default=False)` (`src/sif/config/settings.py:266-270`), so the guard cannot move the baseline unless explicitly enabled; tests assert the default term list is byte-identical to `derive_rule_anchors(normalize_query(q))` and that the deviation is documented | closed |
 | T-26-12 | Tampering / Information disclosure | GGUF assets and packaging | high | mitigate | Three static guards in `tests/test_packaging_assets.py`; verified in this run: `git ls-files -- '*.gguf'` empty, `find src/sif -name '*.gguf'` empty, `pyproject.toml` contains no `.gguf`; docs state weights are user-supplied, never downloaded or packaged | closed |
 | T-26-13 | Tampering | MCP read-only contract | high | mitigate | The guard filters the term list in memory (`filter_known_terms`) inside the ANCHOR branch (`backend.py:225-234`); no resolver, no cache write, no embedder; tests assert `llm_cache` rows 0 and `_ensure_embedder` uncalled with the guard both on and off | closed |
@@ -89,3 +89,11 @@ No accepted risks.
 - [x] `status: verified` set in frontmatter
 
 **Approval:** verified 2026-11-28
+
+## Security Audit 2026-12-01
+
+| Metric | Count |
+|---|---|
+| Threats found | 14 |
+| Closed | 14 |
+| Open | 0 |
