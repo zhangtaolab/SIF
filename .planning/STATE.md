@@ -5,11 +5,11 @@ milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRE
 current_phase: 27
 current_phase_name: Evidence Gate & Verdict
 status: executing
-stopped_at: "Session resumed, proceeding to run quick task 261201-gag (/gsd-quick resume phase-27-fix-requested-by-the-operator-o: fix merge_personal, regenerate the three artifacts, re-merge the saved personal run), then /gsd-execute-phase 27 for 27-05 and verification. Phase 27 is at 5/6 plans (9/11 tasks) before wave 6; 27-04 completed with option A. Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work."
-last_updated: "2026-12-01T09:33:04.789Z"
+stopped_at: "Quick task 261201-gag is complete (fix 1c2e2208, docs 212ab676): merge_personal carries the committed diagnostics and the evidence is regenerated, so nothing blocks wave 6. Phase 27 is at 5/6 plans (9/11 tasks). Next: settle the ty gate, then /gsd-execute-phase 27 for 27-05 and verification. 27-05 Task 2 requires .venv/bin/ty check src/sif to exit 0; it exits 1 with 14 diagnostics on this machine (src has zero diff against 8babd7a1). Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work."
+last_updated: "2026-12-01T09:35:01.164Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 27 execution started
-state_head: 1c2e22086c2608adb34b29f96086944e3fd716ff
+state_head: 212ab676d40d0440d248877506fa9ef455453773
 progress:
   total_phases: 3
   completed_phases: 2
@@ -473,8 +473,8 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ## Session Continuity
 
-Last session: 2026-12-01T09:11:47.683Z
-Stopped at: Session resumed, proceeding to run quick task 261201-gag (/gsd-quick resume phase-27-fix-requested-by-the-operator-o: fix merge_personal, regenerate the three artifacts, re-merge the saved personal run), then /gsd-execute-phase 27 for 27-05 and verification. Phase 27 is at 5/6 plans (9/11 tasks) before wave 6; 27-04 completed with option A. Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work.
+Last session: 2026-12-01T09:35:01.124Z
+Stopped at: Quick task 261201-gag is complete (fix 1c2e2208, docs 212ab676): merge_personal carries the committed diagnostics and the evidence is regenerated, so nothing blocks wave 6. Phase 27 is at 5/6 plans (9/11 tasks). Next: settle the ty gate, then /gsd-execute-phase 27 for 27-05 and verification. 27-05 Task 2 requires .venv/bin/ty check src/sif to exit 0; it exits 1 with 14 diagnostics on this machine (src has zero diff against 8babd7a1). Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work.
 Resume file: None
 
 - **Nyquist validation of Phases 25 and 26 (2026-11-30):** `/gsd-validate-phase 25` and `26` audited both validation strategies. Phase 26: 7 behaviors had no test that could fail; `c1bfdba2` added 13 test functions (14 tests in 7 files; no implementation change), and each was shown to fail under an in-process mutation of the behavior it guards. `26-VALIDATION.md` is `validated` / `nyquist_compliant: true`; `26-VERIFICATION.md` was regenerated `passed` 6/6 with the owner's 2026-11-28 override unchanged (`b91aad09`). Phase 25: recorded as PARTIAL (`nyquist_compliant: false`) by the owner's choice; the day's re-run reproduced the committed delta evidence row for row and confirmed the recorded MCP contract facts against the live source. `26-REVIEW.md` INFO-1 is corrected in `26-REVIEW-DISPOSITION.md`: the vocabulary guard keeps a multi-word anchor when the phrase occurs in the index. Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-secure-phase 25`. Nothing from 2026-11-30 is pushed, so the new tests have not run in CI.
