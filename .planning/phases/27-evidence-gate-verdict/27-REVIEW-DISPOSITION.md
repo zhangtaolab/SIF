@@ -5,7 +5,7 @@ titles: json
 findings:
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Artifact/report limitation still says the personal track has not supplied N ≥ 101, but it ran with N = 114"
   - id: WR-04
     severity: warning
@@ -45,7 +45,7 @@ findings:
     title: "Generality without instantiation — the `personal` parameter of `committed_artifact` has no caller"
   - id: IN-03
     severity: info
-    disposition: open
+    disposition: fixed
     title: "Docs say the personal gate has \"two held-out conditions\" while three fail"
   - id: IN-04
     severity: info
@@ -79,7 +79,7 @@ findings:
     severity: warning
     disposition: fixed
     title: "The documented committed reproduction command exits 2 on the committed evidence, not the documented exit 3"
-open: 14
+open: 12
 total: 19
 recorded: 2026-12-01T14:39:20.826Z
 ---
@@ -88,7 +88,7 @@ recorded: 2026-12-01T14:39:20.826Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-02 | warning | open | - |
+| WR-02 | warning | fixed | quick 261201-x11 (969f7c07: the below-floor limitation speaks for the committed track only, in the script, the regenerated artifact, the report and the docs; the modified limitation test was RED before the fix) |
 | WR-04 | warning | open | - |
 | WR-05 | warning | open | - |
 | WR-06 | warning | open | - |
@@ -98,7 +98,7 @@ recorded: 2026-12-01T14:39:20.826Z
 | WR-11 | warning | open | - |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
-| IN-03 | info | open | - |
+| IN-03 | info | fixed | quick 261201-x11 (969f7c07: the docs sentence names the three failing held-out conditions, the CI excluding zero, the 0.01 epsilon and the 1/N floor) |
 | IN-04 | info | open | - |
 | IN-05 | info | open | - |
 | IN-07 | info | open | - |
