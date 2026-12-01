@@ -15,6 +15,7 @@ import json
 import math
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -390,3 +391,105 @@ def test_latency_fields_are_present_and_non_negative(committed_artifact):
     mutated = copy.deepcopy(committed_artifact)
     mutated["latency"]["committed_fixture"]["heldout"]["lex"]["p50_ms"] = 999.0
     assert four_arm_eval.content_digest(mutated) == four_arm_eval.content_digest(committed_artifact)
+
+
+def test_tuning_rank_tie_rule_is_strict_at_epsilon(committed_artifact):
+    assert four_arm_eval.tuning_screen([0.5] * 36, [0.509999] * 36)["passed"] is False
+    assert four_arm_eval.tuning_screen([0.5] * 36, [0.51] * 36)["passed"] is True
+
+    ranked = four_arm_eval.rank_arms(
+        {"best": 0.60, "lower": 0.59, "same": 0.60, "near": 0.590001},
+        ("best", "lower", "same", "near"),
+    )
+    by_arm = {row["arm"]: row for row in ranked["arms"]}
+    assert by_arm["lower"]["in_tie_group"] is False
+    assert by_arm["near"]["in_tie_group"] is True
+    # Equal means keep the declared arm order; the strict tie rule sorts by rank.
+    assert [row["arm"] for row in ranked["arms"]][:2] == ["best", "same"]
+    assert ranked["tie_group"] == ["best", "same", "near"]
+    assert ranked["winner_declared"] is False
+
+    ranking = committed_artifact["tracks"]["committed_fixture"]["tuning_ranking"]
+    assert [row["arm"] for row in ranking["arms"]] == [
+        "hybrid+anchor",
+        "anchor",
+        "hybrid",
+        "lex",
+    ]
+    assert ranking["tie_group"] == ["hybrid+anchor"]
+    assert ranking["candidate"] == "anchor"
+    assert ranking["candidate_rank_among_all_arms"] == 2
+    assert ranking["candidate_rank_among_promotable"] == 1
+    assert ranking["screen"]["passed"] is True
+
+
+def test_tuning_adequacy_matches_the_phase_26_signal():
+    conn = four_arm_eval.build_committed_db()
+    try:
+        adequacy = four_arm_eval.tuning_adequacy(conn)
+    finally:
+        conn.close()
+
+    assert adequacy["passed"] is True
+    assert adequacy["n"] == 36
+    assert adequacy["mean_delta"] == pytest.approx(0.1272458611, abs=1e-9)
+    assert adequacy["helped"] == 6
+    assert adequacy["hurt"] == 0
+    assert adequacy["unchanged"] == 30
+    assert adequacy["heldout_read"] is False
+    phase25 = json.loads(four_arm_eval.PHASE25_VERDICT_PATH.read_text(encoding="utf-8"))
+    assert adequacy["phase25_reference_delta"] == phase25["delta"]["mean"]
+
+    assert four_arm_eval.adequacy_passed({"mean_delta": 0.1, "helped": 2, "hurt": 0}) is True
+    assert four_arm_eval.adequacy_passed({"mean_delta": 0.0, "helped": 2, "hurt": 0}) is False
+    assert four_arm_eval.adequacy_passed({"mean_delta": 0.1, "helped": 1, "hurt": 1}) is False
+    assert four_arm_eval.adequacy_passed({"mean_delta": -0.1, "helped": 0, "hurt": 1}) is False
+
+
+def test_gate_boundaries_at_n_100_and_n_101(committed_artifact):
+    table = [
+        (9, 0.6, False, False),
+        (10, 0.7, True, True),
+        (20, 0.52, True, False),
+        (100, 0.51, True, False),
+        (101, 0.51, True, True),
+    ]
+    for n, candidate, sufficient, winner in table:
+        baseline = [SimpleNamespace(ndcg_at_10=0.5) for _ in range(n)]
+        current = [SimpleNamespace(ndcg_at_10=candidate) for _ in range(n)]
+        result = four_arm_eval.gate(baseline, current)
+        assert result["sufficient"] is sufficient, n
+        assert result["winner"] is winner, n
+    assert committed_artifact["min_heldout_for_epsilon_win"] == 101
+
+
+def test_committed_track_can_never_adopt(committed_artifact):
+    committed = copy.deepcopy(committed_artifact["tracks"]["committed_fixture"])
+    committed["main_pair"]["heldout"]["winner"] = True
+    committed["main_pair"]["heldout"]["n"] = 200
+    committed["main_pair"]["heldout"]["noise_floor"] = 0.005
+
+    verdict = four_arm_eval.decide_anchor_default(committed=committed, personal=None)
+    assert verdict.decision == "keep-default"
+    assert verdict.evidence_status == "insufficient"
+    assert four_arm_eval.REASON_PERSONAL_NOT_RUN in verdict.reasons
+    assert verdict.defaults_changed is False
+
+
+def test_tuning_preflight_never_evaluates_heldout(tmp_path, monkeypatch, capsys):
+    requested: list[str] = []
+    original = four_arm_eval.split_fixture
+
+    def recorder(fixture: dict, split: str) -> dict:
+        requested.append(split)
+        return original(fixture, split)
+
+    monkeypatch.setattr(four_arm_eval, "split_fixture", recorder)
+    code = four_arm_eval.main(
+        ["--track", "committed", "--preflight-only", "--out-dir", str(tmp_path)]
+    )
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["passed"] is True
+    assert requested == ["tuning"]
+    assert not (tmp_path / "anchor-verdict.json").exists()
