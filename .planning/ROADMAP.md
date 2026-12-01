@@ -136,7 +136,7 @@ Full detail: `.planning/REQUIREMENTS.md` (v1.3 Requirements + Traceability)
   3. 报告产出明确的 `adopt` 或 `keep-default` verdict；只有 tuning 排名 + held-out 胜出（0.01 tie rule 且 CI 排除 0）才讨论升默认，`keep-default` 时默认检索行为与 v1.2.5 完全一致、默认值不变仍被接受为交付。
   4. 文档明确论文数值（+0.11–0.19 nDCG 等）不可迁移到个人 Markdown 笔记、必须本机实测，并记录 `LFM Open License v1.0` 约束。
 
-**Plans:** 2/6 plans executed
+**Plans:** 3/6 plans executed
 **Wave 1**
 - [x] 27-01-PLAN.md — 证据仪器 tracer：committed 轨 `lex` vs `anchor` 端到端到三份同源 artifact，再展开四臂、Recall@10、gain gap、per-leg、延迟与成本（EVL-01..05）
 
@@ -144,7 +144,7 @@ Full detail: `.planning/REQUIREMENTS.md` (v1.3 Requirements + Traceability)
 - [x] 27-02-PLAN.md — 门禁语义（tuning adequacy、tuning 筛选与排名、阶段顺序、committed 永不 adopt）与证明（默认臂快照复现、literal 等价、常量镜像、重跑内容摘要）（EVL-03..05）
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 27-03-PLAN.md — personal 轨模式（stage 计划、literal 回放、per-leg × per-language gate、可选 LLM 诊断臂）、双轨 verdict、脚本化 insufficient 路径与合并守卫；仪器在本计划定稿（EVL-01..05）
+- [x] 27-03-PLAN.md — personal 轨模式（stage 计划、literal 回放、per-leg × per-language gate、可选 LLM 诊断臂）、双轨 verdict、脚本化 insufficient 路径与合并守卫；仪器在本计划定稿（EVL-01..05）
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 27-06-PLAN.md — 用定稿仪器正式运行 committed 轨：adequacy 前置、确定性证明、提交三份同源 evidence artifact，并复核契约层证据（EVL-01..05）
