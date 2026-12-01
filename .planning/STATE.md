@@ -4,16 +4,16 @@ milestone: v1.3
 milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRESS (started 2026-11-27)</summary>
 current_phase: 27
 current_phase_name: Evidence Gate & Verdict
-status: planning
+status: executing
 stopped_at: Phase 27 context gathered
-last_updated: "2026-11-30T13:53:20.547Z"
+last_updated: "2026-12-01T00:09:12.682Z"
 last_activity: 2026-11-30
 last_activity_desc: Nyquist validation of Phases 25 and 26 (25 PARTIAL manual-only, 26 COMPLIANT with 14 tests added); Phase 26 verification regenerated
-state_head: 69267b085dfaa4685a01a496596b8ae4c6674071
+state_head: 6d91be702620b967edbbf97273442a1a20a335e2
 progress:
   total_phases: 3
   completed_phases: 2
-  total_plans: 6
+  total_plans: 12
   completed_plans: 6
 ---
 
@@ -30,9 +30,9 @@ progress:
 
 ## Current Position
 
-Phase: 27 — Evidence Gate & Verdict
+Phase: 27 (Evidence Gate & Verdict) — READY TO EXECUTE
 Plan: Not started
-Status: Ready to plan
+Status: Ready to execute
 Last activity: 2026-11-30 - Nyquist validation of Phases 25 and 26 (`/gsd-validate-phase 25` and `26`): Phase 26 gained 14 tests for 7 coverage gaps (`c1bfdba2`) and its verification was regenerated `passed`; Phase 25 recorded as PARTIAL with today's re-run results
 
 
