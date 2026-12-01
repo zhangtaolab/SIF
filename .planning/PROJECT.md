@@ -138,7 +138,7 @@ DocSift 是 [qmd](https://github.com/tobi/qmd) 的 Python 重构版本，一个�
 
 ### Active
 
-- [ ] 四臂评测产出配对 delta、bootstrap CI、held-out verdict；未胜出时记录 `keep-default` 且不改默认（Phase 27）
+- [x] 四臂评测产出配对 delta、bootstrap CI、held-out verdict；未胜出时记录 `keep-default` 且不改默认（Phase 27）
 
 ### Out of Scope
 
@@ -221,6 +221,7 @@ DocSift 是 [qmd](https://github.com/tobi/qmd) 的 Python 重构版本，一个�
 | v1.3 止损：Phase 25 先跑 `llama.cpp` 加载 `lfm3` 兼容性 + 确定性锚点信号 spike；无方向性信号即归档假设、不投后续阶段 | 论文数值来自代码搜索、不可迁移到个人 Markdown 笔记；最坏结果是 `keep-default`，仍有实验臂与证据可交付 | — Pending |
 | v1.3 契约：不新增 MCP 请求字段、不动 7 工具与 5 份 wire goldens、不新增 runtime 依赖 | `QueryInput` 与函数签名即发布 schema；`test_packaging.py` 冻结 13 项 runtime deps；`anchor:` 前缀可直接透传现有 `query` 字符串 | Phase 25 冻结、Phase 26 保持；2026-11-28 修订：取消 Python 3.10 支持使 `pyproject.toml`/`uv.lock` 不再与 v1.2.5 逐字节相同（仅 `requires-python`、classifier 与 <3.11 专用条目），三条实质约束不变 |
 | 2026-11-28：取消 Python 3.10 支持（3.10 已于 2026-10 EOL）；`requires-python >= 3.11`，CI 矩阵 8-cell → 6-cell（py3.11–3.13 × ubuntu/macos） | Phase 26 的 8-cell 证据在改动之前取得（run `46144675032` on `e2033ecd`）；`uv.lock` 只剪掉 <3.11 专用条目（12 个包条目、122 个 cp310/pp310 wheel），3.11+ 上每个保留的 wheel/sdist 的 URL 与哈希逐一不变，运行时依赖与全部 6 个 extra 的解析结果不变。Ruff `target-version = "py310"` 与 ty `python-version = "3.10"` 暂留：提到 py311 会引出 125 条 pyupgrade 告警（123 条可自动修），另案处理 | Applied 2026-11-28 — 6-cell run `46149558169` on `8babd7a1` 全绿 |
+| Phase 27 verdict：四臂（lex/anchor/hybrid/hybrid+anchor）与 vec:+anchor 诊断臂在 committed fixture 上可复现（held-out N=20，anchor 对 lex +0.0417，1/N=0.05，winner=false）；personal 轨 N≥101 为唯一可采纳的 verdict 轨（`min_heldout_for_epsilon_win=101`，证据 `anchor-verdict.json`）；verdict 为 keep-default（sufficient），默认值不变；personal 轨已实跑（held-out N=114，语料指纹 `ac774aa32bb394d2`） | 0.01 tie rule + 10,000 次 bootstrap CI 排除 0 + 严格 1/N 三条同时成立才 adopt；committed 轨结构上不可能胜出；adopt 只表示证据支持升默认，默认切换留给 v1.4 的 ANC-F1 / ANC-F3 | Phase 27 Complete（default unchanged） |
 
 ## Context（v1.2 shipped 2026-11-18）
 

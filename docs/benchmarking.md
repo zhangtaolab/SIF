@@ -362,6 +362,153 @@ Replay stability: **unavailable** (`available=false`, no saved replay snapshot),
 
 The measurement is hardware- and version-dependent manual evidence, never a CI gate. Artifact: `.planning/milestones/v1.2-phases/24-tuning-models-ux-install-docs/bench/breadcrumb-verdict.json`. Limitation: held-out N=194 ≥ 101 and 1/N ≈ 0.00515; the corpus is 2 English books plus 608 Chinese/English papers, and a different corpus could change the rejection.
 
+## Anchor Four-Arm Evidence Gate (Phase 27)
+
+**Decision: keep-default - no default changed.** Evidence status: `sufficient`. The artifact's rejection reasons, verbatim: `personal_tuning_screen_failed`, `heldout_ci_includes_zero`, `heldout_mean_delta_below_epsilon`, `heldout_not_strictly_above_noise_floor`.
+
+This section reports the Phase 27 four-arm evaluation of the anchor arm described in [Search Algorithms](search-algorithms.md#anchor-expansion-experimental-opt-in). The runbook injects four arms through the existing search entry point — `lex` (BM25 leg, no vector, no anchors), `anchor` (BM25 leg with zero-model rule anchors), `hybrid` (the shipped default: BM25 + vector fused by RRF), and `hybrid+anchor` (the default with anchors injected into the BM25 leg) — plus a fifth `vec:`+anchor diagnostic arm, and grades all of them on the same query set. Every number below comes from `.planning/phases/27-evidence-gate-verdict/bench/anchor-verdict.json`; that file is authoritative and the CSV and report beside it are generated from it.
+
+### Verdict track
+
+The personal-corpus track, at held-out N ≥ 101, is the only track admissible for the adopt decision; the committed fixture track is a reproducible comparison and never decides the verdict. The artifact records `min_heldout_for_epsilon_win = 101`: under the strict `1/N` noise floor, a held-out mean delta of exactly 0.01 is strictly above the floor only once at least 101 queries are paired. Both tracks agree in direction, and the verdict is read from the personal track: `keep-default`, evidence status `sufficient`.
+
+### Four arms
+
+Mean scores over the committed fixture. `Recall@10` counts only judgments with grade greater than 0 in its denominator, so a grade-0 rival never inflates it.
+
+| Split | Arm | Mean nDCG@10 | Mean Recall@10 | Mean Hit@10 |
+|-------|-----|--------------|----------------|-------------|
+| tuning | `lex` | 0.750000 | 0.750000 | 0.750000 |
+| tuning | `anchor` | 0.877246 | 0.916667 | 0.916667 |
+| tuning | `hybrid` | 0.865513 | 0.930556 | 0.944444 |
+| tuning | `hybrid+anchor` | 0.912221 | 0.972222 | 0.972222 |
+| tuning | `vec+anchor` (diagnostic) | 0.769967 | 0.819444 | 0.944444 |
+| held-out | `lex` | 0.750000 | 0.750000 | 0.750000 |
+| held-out | `anchor` | 0.791700 | 0.800000 | 0.800000 |
+| held-out | `hybrid` | 0.812016 | 0.825000 | 0.850000 |
+| held-out | `hybrid+anchor` | 0.848562 | 0.875000 | 0.900000 |
+| held-out | `vec+anchor` (diagnostic) | 0.664290 | 0.725000 | 0.850000 |
+
+### Gate results
+
+A held-out gate declares a winner only when all three conditions hold at once: the rounded mean delta reaches the 0.01 tie rule, the 95% bootstrap interval excludes zero, and the absolute mean delta is strictly above the `1/N` noise floor. At held-out N=20 the floor is 0.05, which is five times the 0.01 epsilon, so no 0.01 win is reachable from the committed fixture by construction.
+
+| Pair | Split | N | Baseline → current | Mean delta | 95% CI | 1/N floor | helped / hurt / unchanged | Sufficient | Winner |
+|------|-------|---|--------------------|------------|--------|-----------|---------------------------|------------|--------|
+| `anchor` vs `lex` (main) | tuning | 36 | 0.750000 → 0.877246 | +0.127246 | [0.045994, +0.231325] | 0.027778 | 6 / 0 / 30 | true | true |
+| `anchor` vs `lex` (main) | held-out | 20 | 0.750000 → 0.791700 | +0.041700 | [0.000000, +0.125099] | 0.050000 | 1 / 0 / 19 | true | false |
+| `hybrid+anchor` vs `hybrid` (secondary, diagnostic) | tuning | 36 | 0.865513 → 0.912221 | +0.046708 | [-0.018668, +0.120695] | 0.027778 | 4 / 2 / 30 | true | false |
+| `hybrid+anchor` vs `hybrid` (secondary, diagnostic) | held-out | 20 | 0.812016 → 0.848562 | +0.036546 | [0.000000, +0.109639] | 0.050000 | 1 / 0 / 19 | true | false |
+
+The main pair's held-out improvement is real but below the floor: +0.041700 at N=20 cannot clear 0.05, and its interval includes zero.
+
+### Diagnostic arm and gain gap
+
+The `vec:`+anchor arm injects the same anchor terms into the vector leg, where they are inert (anchors only widen the BM25 `MATCH`), so it equals a pure `vec:` arm query for query. It never enters the decision. Its gain gap against `hybrid+anchor` was:
+
+| Gain gap (`hybrid+anchor` − `vec+anchor`) | Split | Absolute | Relative | Paired gate mean delta |
+|-------------------------------------------|-------|----------|----------|------------------------|
+| nDCG@10 | tuning | 0.142254 | 0.184753 | 0.142254 |
+| nDCG@10 | held-out | 0.184272 | 0.277397 | 0.184272 |
+
+The absolute gap is the difference of the two arm means; the paired gate is a distinct value computed over per-query deltas. Both are reported, and neither funds a verdict.
+
+### Per-leg and per-language
+
+On the committed track the per-leg grouping is the fixture `category`; every category has held-out N=5, below the 10-pair reporting floor, so all four are `insufficient`:
+
+| Category | N | Mean delta | 1/N floor | Sufficient | Winner |
+|----------|---|------------|-----------|------------|--------|
+| keyword | 5 | 0.000000 | 0.200000 | false | false |
+| synonym | 5 | 0.166798 | 0.200000 | false | false |
+| multilingual | 5 | 0.000000 | 0.200000 | false | false |
+| rival | 5 | 0.000000 | 0.200000 | false | false |
+
+Per-language is `insufficient` on the committed track: the frozen fixture has no `language` field, and no field was added to it. Language evidence exists only on the personal track, below.
+
+### Costs and latency
+
+Every arm carries `generator_calls = 0`, `cache_hits = 0`, and no cache-hit rate: the zero-model rules backend is a pure function of the query and never touches the LLM cache. No hit rate is invented for a cache that is never consulted. Latency is a local observation — hardware-dependent and not reproducible, never asserted — recorded in the artifact and excluded from its content digest. The optional LLM generator arm is a diagnostic only: it is `not_run` (no local GGUF), `enters_decision: false`, and it never entered the adopt decision.
+
+### Tuning adequacy and ranking
+
+Tuning only screens; held-out decides. The adequacy preflight re-measured the injection direction on the 36 tuning queries: mean delta +0.127246 (95% CI [0.045994, +0.231325], helped 6 / hurt 0 / unchanged 30), `passed: true`, `heldout_read: false`. Phase 25's reference is +0.130203, measured with per-anchor BM25 probes fused by RRF; the shipped route uses a single-leg OR-alternative FTS `MATCH`. The two deltas come from different mechanisms, their difference is not a regression, and equality is never asserted.
+
+Tuning ranking over all four arms:
+
+| Rank | Arm | Mean nDCG@10 | Gap to best | Tie group |
+|------|-----|--------------|-------------|-----------|
+| 1 | `hybrid+anchor` | 0.912221 | 0.000000 | yes |
+| 2 | `anchor` | 0.877246 | 0.034975 | no |
+| 3 | `hybrid` | 0.865513 | 0.046708 | no |
+| 4 | `lex` | 0.750000 | 0.162221 | no |
+
+`hybrid+anchor` ranks first overall, but it is ANC-04's diagnostic arm and is not promotable; the only promotable candidate is `anchor`, which ranks first among promotable arms (second overall) and leads `lex` by more than the epsilon. The screen passed on tuning and the decision still came from held-out.
+
+### Default proof
+
+The shipped default arm is unchanged. On held-out it reproduces the committed snapshot exactly:
+
+| Metric | Hybrid arm (held-out) | Snapshot | Absolute diff |
+|--------|-----------------------|----------|---------------|
+| nDCG@10 | 0.812016 | 0.812016 | 0.000000 |
+| Hit@10 | 0.850000 | 0.850000 | 0.000000 |
+
+The snapshot is `tests/fixtures/bench/heldout_defaults.json`, compared at tolerance `1e-9`. `bench/b0.json` is a BM25-only saved run, not the default baseline, and is not used for this comparison. At the contract layer the freeze holds: the 9 MCP frozen paths are zero-diff from `v1.2.5`, the MCP contract tests report `13 passed`, and `pyproject.toml` and `uv.lock` differ from `v1.2.5` only by the owner-approved Python 3.10 removal (`8babd7a1`), with `src/` zero-diff since that commit.
+
+### Personal-corpus track
+
+The verdict track ran on an operator-approved corpus:
+
+- Corpus label `ScholarCopilot-Dev` (5341 documents), fingerprint `ac774aa32bb394d2`; model `Qwen/Qwen3-Embedding-0.6B` (`modelscope`), retrieval `hybrid`, `top_k=10`, held-out N=114 (clears the 101 floor).
+- Aggregate means, gates, fingerprints, and corpus basenames only: the artifact records no query text, document paths, or document ids.
+
+| Pair | Split | N | Baseline → current | Mean delta | 95% CI | 1/N floor | helped / hurt / unchanged | Sufficient | Winner |
+|------|-------|---|--------------------|------------|--------|-----------|---------------------------|------------|--------|
+| `anchor` vs `lex` (main) | tuning | 83 | 0.755034 → 0.747340 | -0.007695 | [-0.018646, 0.000000] | 0.012048 | 0 / 3 / 80 | true | false |
+| `anchor` vs `lex` (main) | held-out | 114 | 0.794891 → 0.794891 | 0.000000 | [0.000000, 0.000000] | 0.008772 | 0 / 0 / 114 | true | false |
+| `hybrid+anchor` vs `hybrid` (secondary, diagnostic) | tuning | 83 | 0.811410 → 0.804742 | -0.006669 | [-0.019362, 0.000000] | 0.012048 | 0 / 2 / 81 | true | false |
+| `hybrid+anchor` vs `hybrid` (secondary, diagnostic) | held-out | 114 | 0.836918 → 0.836918 | 0.000000 | [0.000000, 0.000000] | 0.008772 | 0 / 0 / 114 | true | false |
+
+The tuning screen failed (negative delta, helped 0 / hurt 3), and the held-out main pair moved by zero, so the gate's two held-out conditions — 0.01 epsilon and strictly above the floor — fail with it. The ranking on the personal track is `hybrid` first, `hybrid+anchor` second, `lex` third, `anchor` fourth; `anchor` is again first among promotable arms but its tuning screen did not pass.
+
+| Personal held-out group | N | Mean delta | 1/N floor | Sufficient | Winner |
+|-------------------------|---|------------|-----------|------------|--------|
+| leg `title` | 55 | 0.000000 | 0.018182 | true | false |
+| leg `body` | 59 | 0.000000 | 0.016949 | true | false |
+| language `en` | 114 | 0.000000 | 0.008772 | true | false |
+| `title` / `en` | 55 | 0.000000 | 0.018182 | true | false |
+| `body` / `en` | 59 | 0.000000 | 0.016949 | true | false |
+
+One group fell below the 10-pair floor and is named rather than rendered as a zero row: `leg=body/language=en/length=medium`. The personal costs are `generator_calls = 0` and `cache_hits = 0` for every arm, as on the committed track.
+
+### Limitation
+
+The committed bench fixture has 20 held-out queries, below the 101 needed for a 0.01 mean-delta win, so only keep-default or insufficient-evidence is reachable from this track until the personal corpus track supplies held-out N ≥ 101. Threshold boundary: N=20 at mean delta 0.02, N=100 at 0.01 and N=9 at 0.1 do not win; N=101 at 0.01 does. `min_heldout_for_epsilon_win = 101`.
+
+### Declarations
+
+The paper's numbers are not transferable to personal Markdown notes; they come from a code-search benchmark (+0.11 to +0.19 nDCG@10, 1.5 s/query, 158 queries) and SIF measures on the machine at hand. They are never a promise about SIF on your own notes.
+
+The LFM3 GGUF is not bundled in the wheel or sdist and is never downloaded automatically; users fetch it themselves. `LFM Open License v1.0` Section 5 requires a separate commercial license for a Legal Entity with annual revenue of at least USD 10 million, and redistribution carries the obligation to include the license and NOTICE.
+
+### Artifacts and reproduction
+
+- `bench/anchor-verdict.json` — authoritative evidence; `content_sha256` starts `a672bc864453` (instrument `588d73cf2979`).
+- `bench/four-arm-delta.csv` — paired delta rows, same source as the JSON.
+- `27-VERDICT.md` — the generated report.
+
+```bash
+# Committed track: tuning adequacy first, then the four-arm run.
+.venv/bin/python scripts/four_arm_eval.py --track committed --preflight-only --json
+.venv/bin/python scripts/four_arm_eval.py --track committed
+
+# Personal track on an approved corpus (substitute the interpreter and corpus root).
+{interpreter} scripts/four_arm_eval.py --track personal --run-stages --corpus {root}
+```
+
+Exit code 3 means the evidence is insufficient (the committed fixture alone, or a personal run below the held-out floor); it is the expected outcome for the committed track and is not an error. Artifacts above live under `.planning/phases/27-evidence-gate-verdict/`.
+
 ## Commands and Reproduction
 
 The full recipe against your own corpus:
@@ -387,6 +534,10 @@ sif eval --personal --json
 
 # 6. Compare a later run against a saved baseline (both arms at its top_k)
 sif eval --personal --compare <cache_dir>/eval/eval-<fingerprint>-<timestamp>.json
+
+# 7. Four-arm anchor evidence (Phase 27 runbook; see Anchor Four-Arm Evidence Gate above)
+.venv/bin/python scripts/four_arm_eval.py --track committed --preflight-only --json
+.venv/bin/python scripts/four_arm_eval.py --track committed
 ```
 
 Use `--no-save` on a diagnostic run that should not become a comparison substrate, and `--bm25-only` when the embed extra is unavailable (the default hybrid path fails loudly with an install remedy). Hybrid is the default and also requires the scoped index to contain embeddings: if it has none, the run fails with the `sif index embed` remedy instead of silently reporting BM25 results as `hybrid`. Pass `--bm25-only` to measure the BM25 path explicitly.
@@ -411,6 +562,7 @@ Deterministic evidence (concept embedder, committed pack, in-memory index — re
 | Sweep winner (tuning) | `rrf_k=20`, `bm25_weight=1.0`, `vector_weight=0.5` — tuning nDCG@10 0.8680, tie group of 30/45, no single winner declared |
 | Winner on held-out | nDCG@10 0.8186, delta **+0.0066 < 0.01** |
 | Verdict | `unchanged` — the shipped defaults stay |
+| Anchor four-arm gate (Phase 27) | held-out nDCG@10 lex 0.7500 / anchor 0.7917 / hybrid 0.8120 / hybrid+anchor 0.8486; main pair +0.0417 below the 0.05 floor at N=20; verdict `keep-default` |
 
 Manual real-model evidence (a separate manual step, not a CI gate — model, hardware, and date must be recorded when run; never fabricated):
 

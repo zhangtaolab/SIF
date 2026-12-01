@@ -301,8 +301,9 @@ them; snippets and highlights are still extracted from the original query.
 The default backend (`SIF_ANCHOR_BACKEND=rules`) derives deterministic anchors
 from the query itself with a checked-in rule table. It loads and downloads no
 model, so `anchor:` works in a base install with zero latency. The rule table
-was tuned on Phase 25's tuning split; its generalisation is decided by Phase 27's
-held-out evaluation, not by this document.
+was tuned on Phase 25's tuning split; its generalisation was tested on Phase
+27's held-out gate, and the measured evidence is recorded in
+`docs/benchmarking.md` rather than in this document.
 
 ### Optional Generators
 
@@ -355,8 +356,11 @@ the license and NOTICE.
 
 ### Status
 
-Experimental. Phase 27's held-out evidence decides whether an anchored arm
-becomes a default; `keep-default` is a valid outcome.
+Experimental and off by default. Phase 27's held-out evidence gate recorded
+`keep-default` with evidence status `sufficient`: no anchored arm became a
+default, and the shipped default retrieval behaviour is unchanged. The measured
+evidence is the Anchor Four-Arm Evidence Gate section of
+`docs/benchmarking.md`.
 
 ## Result Reranking
 

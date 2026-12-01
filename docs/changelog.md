@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CLI with rich formatting
 - Comprehensive documentation
 - Experimental anchor search arm (`anchor:` prefix and `sif search query --anchor`, off by default): zero-model rule anchors, optional local GGUF or remote generators, deterministic `llm_cache` reuse, and an independent `SIF_ANCHOR_VOCAB_GUARD` A/B
+- Four-arm anchor evidence runbook (`scripts/four_arm_eval.py`, committed-track `lex` / `anchor` / `hybrid` / `hybrid+anchor` plus the `vec:`+anchor diagnostic) and the Phase 27 verdict (`keep-default`; no default changed)
 
 ### Changed
 - N/A
