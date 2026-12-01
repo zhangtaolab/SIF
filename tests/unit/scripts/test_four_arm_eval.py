@@ -12,6 +12,7 @@ import copy
 import csv
 import importlib.util
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -24,16 +25,64 @@ from sif.search.personal_bench import GateResult
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 
+ARM_NAMES = {"lex", "anchor", "hybrid", "hybrid+anchor", "vec+anchor"}
+
+EXPECTED_MEAN_NDCG = {
+    "tuning": {
+        "lex": 0.75,
+        "anchor": 0.8772458846280674,
+        "hybrid": 0.8655132742603384,
+        "hybrid+anchor": 0.9122211219186437,
+        "vec+anchor": 0.7699672581571549,
+    },
+    "heldout": {
+        "lex": 0.75,
+        "anchor": 0.7916995616199074,
+        "hybrid": 0.8120158986791898,
+        "hybrid+anchor": 0.8485623623894849,
+        "vec+anchor": 0.6642901553223765,
+    },
+}
+
+EXPECTED_MEAN_RECALL_HELDOUT = {
+    "lex": 0.75,
+    "anchor": 0.8,
+    "hybrid": 0.825,
+    "hybrid+anchor": 0.875,
+    "vec+anchor": 0.725,
+}
+
+EXPECTED_MEAN_HIT_HELDOUT = {
+    "lex": 0.75,
+    "anchor": 0.8,
+    "hybrid": 0.85,
+    "hybrid+anchor": 0.9,
+    "vec+anchor": 0.85,
+}
+
 EXPECTED_COLUMNS = [
     "query",
     "category",
     "split",
     "lex_ndcg_at_10",
     "anchor_ndcg_at_10",
+    "hybrid_ndcg_at_10",
+    "hybrid_anchor_ndcg_at_10",
+    "vec_anchor_ndcg_at_10",
     "delta_anchor_minus_lex",
     "helped",
     "hurt",
     "unchanged",
+    "lex_recall_at_10",
+    "anchor_recall_at_10",
+    "hybrid_recall_at_10",
+    "hybrid_anchor_recall_at_10",
+    "vec_anchor_recall_at_10",
+    "lex_hit_at_10",
+    "anchor_hit_at_10",
+    "hybrid_hit_at_10",
+    "hybrid_anchor_hit_at_10",
+    "vec_anchor_hit_at_10",
     "anchors",
 ]
 
@@ -132,6 +181,7 @@ def test_artifact_and_csv_are_same_source(tmp_path):
         fieldnames = reader.fieldnames
         csv_rows = list(reader)
     assert fieldnames == EXPECTED_COLUMNS
+    assert len(four_arm_eval.CSV_COLUMNS) == 23
     assert len(csv_rows) == len(rows) == 56
     for csv_row, row in zip(csv_rows, rows, strict=True):
         for column in EXPECTED_COLUMNS:
@@ -219,3 +269,124 @@ def test_overwrite_guard_refuses_different_track(tmp_path, monkeypatch, committe
     assert four_arm_eval.main(["--track", "committed", "--out-dir", str(tmp_path)]) == 2
 
     assert four_arm_eval.sha256_file(four_arm_eval.FIXTURE_PATH) == four_arm_eval.FIXTURE_SHA256
+
+
+def test_committed_four_arms_evaluate_on_frozen_fixture(committed_artifact):
+    committed = committed_artifact["tracks"]["committed_fixture"]
+    arms = committed["arms"]
+    assert set(arms["tuning"]) == ARM_NAMES
+    assert set(arms["heldout"]) == ARM_NAMES
+    for split in ("tuning", "heldout"):
+        for arm, expected in EXPECTED_MEAN_NDCG[split].items():
+            assert arms[split][arm]["mean_ndcg_at_10"] == pytest.approx(expected, abs=1e-9)
+    for arm, expected in EXPECTED_MEAN_RECALL_HELDOUT.items():
+        assert arms["heldout"][arm]["mean_recall_at_10"] == pytest.approx(expected, abs=1e-9)
+    for arm, expected in EXPECTED_MEAN_HIT_HELDOUT.items():
+        assert arms["heldout"][arm]["mean_hit_at_10"] == pytest.approx(expected, abs=1e-9)
+    rows = committed["rows"]
+    assert len(rows) == 56
+    for row in rows:
+        for arm in ARM_NAMES:
+            key = arm.replace("+", "_")
+            assert f"{key}_ndcg_at_10" in row
+            assert f"{key}_recall_at_10" in row
+            assert f"{key}_hit_at_10" in row
+    assert four_arm_eval.sha256_file(four_arm_eval.FIXTURE_PATH) == four_arm_eval.FIXTURE_SHA256
+
+
+def test_recall_at_10_uses_positive_grade_denominator(committed_artifact):
+    rows = committed_artifact["tracks"]["committed_fixture"]["rows"]
+    rival_rows = [row for row in rows if row["split"] == "heldout" and row["category"] == "rival"]
+    assert rival_rows
+    perfect = [
+        row for row in rival_rows if row["lex_recall_at_10"] == pytest.approx(1.0, abs=1e-12)
+    ]
+    assert perfect, "expected a rival row with both positive docs in the top-10"
+    # The 0-grade rival neighbor is judged but not relevant: the denominator is 2, not 3.
+    assert perfect[0]["lex_recall_at_10"] != pytest.approx(2 / 3, abs=1e-6)
+    for row in rows:
+        for arm in ARM_NAMES:
+            assert row[f"{arm.replace('+', '_')}_recall_at_10"] <= 1.0 + 1e-12
+
+    conn = four_arm_eval.build_committed_db()
+    try:
+        functions, _ = four_arm_eval.build_committed_arms(conn)
+        result = four_arm_eval.evaluate_arm("heldout", functions["lex"])
+    finally:
+        conn.close()
+    mean_recall = four_arm_eval.arm_summary(result)["mean_recall_at_10"]
+    assert mean_recall == pytest.approx(0.75, abs=1e-9)
+    assert mean_recall == pytest.approx(result.report.legacy_metrics["recall@10"], abs=1e-12)
+
+
+def test_diagnostic_arm_gain_gap(committed_artifact):
+    gap = committed_artifact["diagnostics"]["vec_anchor_gain_gap"]
+    assert gap["role"] == "diagnostic"
+    assert gap["enters_decision"] is False
+    assert gap["heldout"]["absolute"] == pytest.approx(0.18427220706710845, abs=1e-9)
+    assert gap["tuning"]["absolute"] == pytest.approx(0.14225386376148874, abs=1e-9)
+    assert gap["heldout"]["gate"]["mean_delta"] == pytest.approx(0.18427215, abs=1e-9)
+    assert gap["tuning"]["gate"]["mean_delta"] == pytest.approx(0.14225380555555556, abs=1e-9)
+
+    conn = four_arm_eval.build_committed_db()
+    try:
+        from sif.core.models import SearchOptions
+        from sif.search.hybrid import SearchPipeline
+        from tests.support.bench import EMBEDDING_DIM, ConceptEmbedder
+
+        functions, _ = four_arm_eval.build_committed_arms(conn)
+        pipeline = SearchPipeline(conn, embedder=ConceptEmbedder(), embedding_dim=EMBEDDING_DIM)
+        options = SearchOptions(limit=10, include_content=False, include_highlights=False)
+        diagnostic = four_arm_eval.evaluate_arm("heldout", functions["vec+anchor"])
+        pure = four_arm_eval.evaluate_arm(
+            "heldout", lambda query: pipeline.search(f"vec:{query}", options)
+        )
+    finally:
+        conn.close()
+    assert [e.ndcg_at_10 for e in diagnostic.evaluations] == [
+        e.ndcg_at_10 for e in pure.evaluations
+    ]
+
+
+def test_per_language_is_insufficient_and_costs_are_zero(committed_artifact):
+    committed = committed_artifact["tracks"]["committed_fixture"]
+    assert committed["per_language"]["status"] == "insufficient"
+    per_leg = committed["per_leg"]
+    assert per_leg["grouping"] == "category"
+    categories = {"keyword", "synonym", "multilingual", "rival"}
+    for split in ("tuning", "heldout"):
+        assert set(per_leg[split]) == categories
+    for category in categories:
+        heldout_gate = per_leg["heldout"][category]
+        assert heldout_gate["sufficient"] is False
+        assert heldout_gate["n"] == 5
+
+    costs = committed["costs"]
+    for arm in ("anchor", "hybrid+anchor", "vec+anchor"):
+        assert costs[arm]["backend"] == "rules"
+        assert costs[arm]["generator_calls"] == 0
+        assert costs[arm]["cache_hits"] == 0
+        assert costs[arm]["cache_hit_rate"] is None
+        assert costs[arm]["fallback_reason"] is None
+    for arm in ("lex", "hybrid"):
+        assert costs[arm]["backend"] is None
+
+
+def test_latency_fields_are_present_and_non_negative(committed_artifact):
+    latency = committed_artifact["latency"]
+    assert latency["reproducible"] is False
+    expected_n = {"tuning": 36, "heldout": 20}
+    for split in ("tuning", "heldout"):
+        blocks = latency["committed_fixture"][split]
+        assert set(blocks) == ARM_NAMES
+        for block in blocks.values():
+            for field in ("p50_ms", "p95_ms"):
+                value = block[field]
+                assert math.isfinite(value)
+                assert value >= 0
+            cold_start = block["cold_start_ms"]
+            assert cold_start is None or (math.isfinite(cold_start) and cold_start >= 0)
+            assert block["samples"] == expected_n[split]
+    mutated = copy.deepcopy(committed_artifact)
+    mutated["latency"]["committed_fixture"]["heldout"]["lex"]["p50_ms"] = 999.0
+    assert four_arm_eval.content_digest(mutated) == four_arm_eval.content_digest(committed_artifact)

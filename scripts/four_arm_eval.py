@@ -33,7 +33,7 @@ import sqlite3
 import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -98,16 +98,45 @@ EXIT_INSUFFICIENT = 3
 
 SPLITS: tuple[str, ...] = ("tuning", "heldout")
 
+ARM_DEFINITIONS: dict[str, str] = {
+    "lex": "BM25 lexical leg via the lex: route (no vector, no anchors).",
+    "anchor": (
+        "BM25 lexical leg via the anchor: route; zero-model rule anchors widen the FTS MATCH."
+    ),
+    "hybrid": "Default hybrid route: BM25 + vector fused by RRF, no anchors.",
+    "hybrid+anchor": (
+        "Diagnostic: default hybrid route with derive_rule_anchors injected via "
+        "SearchOptions.anchor_terms (BM25 leg only)."
+    ),
+    "vec+anchor": (
+        "Diagnostic: literal vec: route with anchor_terms injected; anchors are inert "
+        "on the vector leg, so it equals a pure vec: arm."
+    ),
+}
+
 CSV_COLUMNS: tuple[str, ...] = (
     "query",
     "category",
     "split",
     "lex_ndcg_at_10",
     "anchor_ndcg_at_10",
+    "hybrid_ndcg_at_10",
+    "hybrid_anchor_ndcg_at_10",
+    "vec_anchor_ndcg_at_10",
     "delta_anchor_minus_lex",
     "helped",
     "hurt",
     "unchanged",
+    "lex_recall_at_10",
+    "anchor_recall_at_10",
+    "hybrid_recall_at_10",
+    "hybrid_anchor_recall_at_10",
+    "vec_anchor_recall_at_10",
+    "lex_hit_at_10",
+    "anchor_hit_at_10",
+    "hybrid_hit_at_10",
+    "hybrid_anchor_hit_at_10",
+    "vec_anchor_hit_at_10",
     "anchors",
 )
 
@@ -231,13 +260,14 @@ def build_committed_arms(
 ) -> tuple[dict[str, Callable[[str], list[Any]]], dict[str, Any]]:
     """Build one hoisted pipeline per arm; anchors enter only via SearchOptions."""
     from sif.core.models import SearchOptions  # noqa: PLC0415 - deferred sif import
+    from sif.search.anchor import derive_rule_anchors  # noqa: PLC0415 - deferred sif import
     from sif.search.hybrid import SearchPipeline  # noqa: PLC0415 - deferred sif import
     from tests.support.bench import EMBEDDING_DIM, ConceptEmbedder  # noqa: PLC0415
 
     options = SearchOptions(limit=EVAL_K, include_content=False, include_highlights=False)
     pipelines = {
-        "lex": SearchPipeline(conn, embedder=ConceptEmbedder(), embedding_dim=EMBEDDING_DIM),
-        "anchor": SearchPipeline(conn, embedder=ConceptEmbedder(), embedding_dim=EMBEDDING_DIM),
+        arm: SearchPipeline(conn, embedder=ConceptEmbedder(), embedding_dim=EMBEDDING_DIM)
+        for arm in ARMS
     }
 
     def _lex(query: str) -> list[Any]:
@@ -246,7 +276,24 @@ def build_committed_arms(
     def _anchor(query: str) -> list[Any]:
         return pipelines["anchor"].search(f"anchor:{query}", options)
 
-    functions: dict[str, Callable[[str], list[Any]]] = {"lex": _lex, "anchor": _anchor}
+    def _hybrid(query: str) -> list[Any]:
+        return pipelines["hybrid"].search(query, options)
+
+    def _hybrid_anchor(query: str) -> list[Any]:
+        anchored = replace(options, anchor_terms=derive_rule_anchors(query))
+        return pipelines["hybrid+anchor"].search(query, anchored)
+
+    def _vec_anchor(query: str) -> list[Any]:
+        anchored = replace(options, anchor_terms=derive_rule_anchors(query))
+        return pipelines["vec+anchor"].search(f"vec:{query}", anchored)
+
+    functions: dict[str, Callable[[str], list[Any]]] = {
+        "lex": _lex,
+        "anchor": _anchor,
+        "hybrid": _hybrid,
+        "hybrid+anchor": _hybrid_anchor,
+        "vec+anchor": _vec_anchor,
+    }
     return functions, pipelines
 
 
@@ -304,6 +351,17 @@ def cost_summary(arm: str, resolution: Any = None) -> dict[str, Any]:
             "cache_hit_rate": None,
             "fallback_reason": resolution.fallback_reason if resolution is not None else None,
             "anchor_source": "SearchPipeline.last_anchor_resolution (anchor: route)",
+        }
+    if arm in ("hybrid+anchor", "vec+anchor"):
+        return {
+            "backend": "rules",
+            "generator_calls": 0,
+            "cache_hits": 0,
+            "cache_hit_rate": None,
+            "fallback_reason": None,
+            "anchor_source": (
+                "derive_rule_anchors (pure function, injected via SearchOptions.anchor_terms)"
+            ),
         }
     return {
         "backend": None,
@@ -390,6 +448,7 @@ def build_rows(
 ) -> list[dict[str, Any]]:
     """Build one per-query row per fixture query from the arm evaluations."""
     from sif.search.anchor import derive_rule_anchors  # noqa: PLC0415 - deferred sif import
+    from sif.search.benchmark import recall_at_k  # noqa: PLC0415 - deferred sif import
 
     evaluations = {arm: result.evaluations for arm, result in split_results.items()}
     lex_values = [evaluation.ndcg_at_10 for evaluation in evaluations[MAIN_PAIR[0]]]
@@ -397,13 +456,18 @@ def build_rows(
     rows: list[dict[str, Any]] = []
     for index, item in enumerate(items):
         delta = round(anchor_values[index] - lex_values[index], 6)
+        total_relevant = sum(1 for grade in item.grades.values() if grade > 0)
         row: dict[str, Any] = {
             "query": item.query,
             "category": item.category,
             "split": split,
         }
         for arm, series in evaluations.items():
-            row[f"{_arm_key(arm)}_ndcg_at_10"] = series[index].ndcg_at_10
+            evaluation = series[index]
+            key = _arm_key(arm)
+            row[f"{key}_ndcg_at_10"] = evaluation.ndcg_at_10
+            row[f"{key}_recall_at_10"] = recall_at_k(evaluation.grades, total_relevant, EVAL_K)
+            row[f"{key}_hit_at_10"] = evaluation.hit_at_10
         row["delta_anchor_minus_lex"] = delta
         row["helped"] = delta > 0
         row["hurt"] = delta < 0
@@ -415,13 +479,26 @@ def build_rows(
 
 def arm_summary(arm_result: ArmResult) -> dict[str, Any]:
     """Aggregate one arm's per-query metrics (display means use ``math.fsum``)."""
+    from sif.search.benchmark import recall_at_k  # noqa: PLC0415 - deferred sif import
+
     evaluations = arm_result.evaluations
+    items = arm_result.items
     count = len(evaluations)
     if count == 0:
-        return {"n": 0, "mean_ndcg_at_10": 0.0, "mean_hit_at_10": 0.0}
+        return {
+            "n": 0,
+            "mean_ndcg_at_10": 0.0,
+            "mean_recall_at_10": 0.0,
+            "mean_hit_at_10": 0.0,
+        }
+    recalls: list[float] = []
+    for item, evaluation in zip(items, evaluations, strict=True):
+        total_relevant = sum(1 for grade in item.grades.values() if grade > 0)
+        recalls.append(recall_at_k(evaluation.grades, total_relevant, EVAL_K))
     return {
         "n": count,
         "mean_ndcg_at_10": math.fsum(evaluation.ndcg_at_10 for evaluation in evaluations) / count,
+        "mean_recall_at_10": math.fsum(recalls) / count,
         "mean_hit_at_10": math.fsum(evaluation.hit_at_10 for evaluation in evaluations) / count,
     }
 
@@ -471,6 +548,43 @@ def _per_leg_gate(
     return result
 
 
+def _gain_gap(split_results: Mapping[str, Mapping[str, ArmResult]]) -> dict[str, Any]:
+    """Return the vec+anchor vs hybrid+anchor diagnostic gain gap per split.
+
+    ``absolute`` is the difference of ``math.fsum`` means; ``gate`` is the paired
+    ``noise_gate`` over rounded per-query deltas (a distinct definition), exactly
+    as the plan records both. The diagnostic arm never enters the decision.
+    """
+    block: dict[str, Any] = {
+        "role": "diagnostic",
+        "enters_decision": False,
+        "definition": (
+            "absolute = mean nDCG@10(hybrid+anchor) - mean nDCG@10(vec+anchor); "
+            "relative divides that by the vec+anchor mean; gate is the paired noise_gate "
+            "over rounded per-query deltas and is a distinct value from absolute"
+        ),
+        "inert_note": (
+            "anchors do not act on the vector leg, so vec+anchor equals a pure vec: arm "
+            "query-for-query"
+        ),
+    }
+    for split in SPLITS:
+        hybrid_anchor = split_results[split]["hybrid+anchor"].evaluations
+        vec_anchor = split_results[split]["vec+anchor"].evaluations
+        hybrid = split_results[split]["hybrid"].evaluations
+        hybrid_anchor_mean = math.fsum(e.ndcg_at_10 for e in hybrid_anchor) / len(hybrid_anchor)
+        vec_anchor_mean = math.fsum(e.ndcg_at_10 for e in vec_anchor) / len(vec_anchor)
+        hybrid_mean = math.fsum(e.ndcg_at_10 for e in hybrid) / len(hybrid)
+        absolute = hybrid_anchor_mean - vec_anchor_mean
+        block[split] = {
+            "absolute": absolute,
+            "relative": absolute / vec_anchor_mean if vec_anchor_mean else None,
+            "gate": gate(vec_anchor, hybrid_anchor),
+            "hybrid_to_hybrid_anchor_delta": hybrid_anchor_mean - hybrid_mean,
+        }
+    return block
+
+
 def _fixture_declaration() -> dict[str, Any]:
     """Return the aggregate-only fixture declaration for the committed block."""
     return {
@@ -499,18 +613,28 @@ def run_committed_track() -> tuple[int, dict[str, Any]]:
             }
             split_items[split] = split_results[split][MAIN_PAIR[0]].items
         arms = {
-            split: {arm: arm_summary(result) for arm, result in split_results[split].items()}
+            split: {
+                arm: {**arm_summary(result), "definition": ARM_DEFINITIONS[arm]}
+                for arm, result in split_results[split].items()
+            }
             for split in SPLITS
         }
         main_pair = pair_block(
             MAIN_PAIR[0], MAIN_PAIR[1], split_results=split_results, role="adjudicative"
         )
+        secondary_pair = pair_block(
+            SECONDARY_PAIR[0], SECONDARY_PAIR[1], split_results=split_results, role="diagnostic"
+        )
         per_leg = {
             "grouping": "category",
+            "tuning": _per_leg_gate(
+                split_results["tuning"], split_items["tuning"], MAIN_PAIR[0], MAIN_PAIR[1]
+            ),
             "heldout": _per_leg_gate(
                 split_results["heldout"], split_items["heldout"], MAIN_PAIR[0], MAIN_PAIR[1]
             ),
         }
+        diagnostics = {"vec_anchor_gain_gap": _gain_gap(split_results)}
         costs = {arm: cost_summary(arm, _arm_resolution(pipelines, arm)) for arm in functions}
         rows = build_rows("tuning", split_results["tuning"], split_items["tuning"])
         rows += build_rows("heldout", split_results["heldout"], split_items["heldout"])
@@ -532,10 +656,12 @@ def run_committed_track() -> tuple[int, dict[str, Any]]:
         },
         "arms": arms,
         "main_pair": main_pair,
+        "secondary_pair": secondary_pair,
         "per_leg": per_leg,
         "per_language": {"status": "insufficient", "reason": "fixture has no language field"},
         "costs": costs,
         "rows": rows,
+        "diagnostics": diagnostics,
         "latency": latency,
     }
     return EXIT_INSUFFICIENT, committed
@@ -709,7 +835,7 @@ def _fmt(value: Any) -> str:
     return str(value)
 
 
-def render_report(
+def render_report(  # noqa: C901 - one straight-line renderer per report section
     artifact: Mapping[str, Any],
     *,
     paths: tuple[Path, Path, Path] | None = None,
@@ -719,8 +845,12 @@ def render_report(
         paths = artifact_paths()
     committed = artifact["tracks"]["committed_fixture"]
     main_pair = committed["main_pair"]
+    secondary = committed.get("secondary_pair", {})
+    arms = committed.get("arms", {})
     per_leg = committed.get("per_leg", {})
     costs = committed.get("costs", {})
+    diagnostics = artifact.get("diagnostics", {}).get("vec_anchor_gain_gap", {})
+    latency = artifact.get("latency", {}).get("committed_fixture", {})
     reasons = ", ".join(artifact["rule"].get("reasons", [])) or "none"
 
     lines: list[str] = [
@@ -747,11 +877,61 @@ def render_report(
         _gate_line("tuning", main_pair["tuning"]),
         _gate_line("held-out", main_pair["heldout"]),
         "",
-        "### Per-leg (category, held-out)",
+        "### Four arms",
         "",
-        "| category | N | mean delta | 1/N floor | sufficient | winner |",
-        "|---|---|---|---|---|---|",
+        "| Split | arm | mean nDCG@10 | mean Recall@10 | mean Hit@10 |",
+        "|---|---|---|---|---|",
     ]
+    for split, label in (("tuning", "tuning"), ("heldout", "held-out")):
+        for arm, summary in arms.get(split, {}).items():
+            lines.append(
+                f"| {label} | {arm} | {_fmt(summary.get('mean_ndcg_at_10'))} | "
+                f"{_fmt(summary.get('mean_recall_at_10'))} | "
+                f"{_fmt(summary.get('mean_hit_at_10'))} |"
+            )
+    lines.extend(
+        [
+            "",
+            "### Diagnostic arm and gain gap",
+            "",
+            f"Secondary pair: {secondary.get('candidate')} vs {secondary.get('baseline')} "
+            f"(role: {secondary.get('role')}).",
+            "",
+            "| pair | split | N | mean delta | 1/N floor | winner |",
+            "|---|---|---|---|---|---|",
+        ]
+    )
+    if secondary:
+        for split in SPLITS:
+            gate_block = secondary.get(split, {})
+            lines.append(
+                f"| {secondary.get('candidate')} vs {secondary.get('baseline')} | {split} | "
+                f"{gate_block.get('n', 0)} | {_fmt(gate_block.get('mean_delta'))} | "
+                f"{_fmt(gate_block.get('noise_floor'))} | {gate_block.get('winner')} |"
+            )
+    lines.extend(
+        [
+            "",
+            "| gain gap (hybrid+anchor - vec+anchor) | split | absolute | relative | gate mean "
+            "delta |",
+            "|---|---|---|---|---|",
+        ]
+    )
+    for split in SPLITS:
+        gap = diagnostics.get(split, {})
+        lines.append(
+            f"| gain gap | {split} | {_fmt(gap.get('absolute'))} | {_fmt(gap.get('relative'))} | "
+            f"{_fmt(gap.get('gate', {}).get('mean_delta'))} |"
+        )
+    lines.extend(
+        [
+            "",
+            "### Per-leg (category, held-out)",
+            "",
+            "| category | N | mean delta | 1/N floor | sufficient | winner |",
+            "|---|---|---|---|---|---|",
+        ]
+    )
     for category, gate_block in per_leg.get("heldout", {}).items():
         lines.append(
             f"| {category} | {gate_block.get('n', 0)} | {_fmt(gate_block.get('mean_delta'))} | "
@@ -778,6 +958,24 @@ def render_report(
             f"{cost.get('cache_hits')} | {cost.get('cache_hit_rate')} | "
             f"{cost.get('fallback_reason')} |"
         )
+    lines.extend(
+        [
+            "",
+            "### Latency",
+            "",
+            "Local observation: hardware-dependent, not reproducible, never asserted. "
+            "Excluded from the content digest.",
+            "",
+            "| Split | arm | p50 ms | p95 ms | cold start ms | samples |",
+            "|---|---|---|---|---|---|",
+        ]
+    )
+    for split, label in (("tuning", "tuning"), ("heldout", "held-out")):
+        for arm, block in latency.get(split, {}).items():
+            lines.append(
+                f"| {label} | {arm} | {_fmt(block.get('p50_ms'))} | {_fmt(block.get('p95_ms'))} | "
+                f"{_fmt(block.get('cold_start_ms'))} | {block.get('samples')} |"
+            )
     lines.extend(
         [
             "",
