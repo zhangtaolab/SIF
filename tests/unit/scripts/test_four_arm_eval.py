@@ -11,6 +11,7 @@ from __future__ import annotations
 import copy
 import csv
 import importlib.util
+import inspect
 import json
 import math
 import sys
@@ -27,6 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 
 ARM_NAMES = {"lex", "anchor", "hybrid", "hybrid+anchor", "vec+anchor"}
+SNAPSHOT_SHA256 = "c1777d192284b27eb5e4cbc19459fb7a6e121e18564cc6b7e8d79df7b705db1b"
 
 EXPECTED_MEAN_NDCG = {
     "tuning": {
@@ -493,3 +495,127 @@ def test_tuning_preflight_never_evaluates_heldout(tmp_path, monkeypatch, capsys)
     assert payload["passed"] is True
     assert requested == ["tuning"]
     assert not (tmp_path / "anchor-verdict.json").exists()
+
+
+def _iter_floats(value: Any):
+    """Yield every float in a nested artifact structure (booleans excluded)."""
+    if isinstance(value, bool):
+        return
+    if isinstance(value, float):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _iter_floats(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _iter_floats(item)
+
+
+def test_default_hybrid_arm_reproduces_snapshot(committed_artifact):
+    committed = committed_artifact["tracks"]["committed_fixture"]
+    proof = committed["default_proof"]
+    snapshot = json.loads(four_arm_eval.SNAPSHOT_PATH.read_text(encoding="utf-8"))
+    heldout = snapshot["heldout"]
+    assert proof["matches"] is True
+    assert proof["baseline"] == "tests/fixtures/bench/heldout_defaults.json"
+    assert proof["hybrid_arm_heldout_ndcg_at_10"] == pytest.approx(
+        heldout["ndcg_at_10"], abs=1e-9
+    )
+    assert proof["snapshot_ndcg_at_10"] == pytest.approx(heldout["ndcg_at_10"], abs=1e-9)
+    assert abs(proof["abs_diff"]) <= 1e-9
+    assert proof["hybrid_arm_heldout_hit_at_10"] == pytest.approx(0.85, abs=1e-9)
+    assert proof["snapshot_hit_at_10"] == pytest.approx(0.85, abs=1e-9)
+    assert four_arm_eval.sha256_file(four_arm_eval.SNAPSHOT_PATH) == SNAPSHOT_SHA256
+
+    mutated = copy.deepcopy(snapshot)
+    mutated["heldout"]["ndcg_at_10"] = 0.9
+    fake = {
+        "heldout": {
+            "hybrid": SimpleNamespace(
+                report=SimpleNamespace(
+                    ndcg_at_10=heldout["ndcg_at_10"], hit_at_10=heldout["hit_at_10"]
+                )
+            )
+        }
+    }
+    assert four_arm_eval.default_proof(fake, snapshot=mutated)["matches"] is False
+
+
+def test_anchor_route_equals_literal_anchor_terms():
+    from sif.core.models import SearchOptions
+    from sif.search.hybrid import SearchPipeline
+    from tests.support.bench import EMBEDDING_DIM, ConceptEmbedder
+
+    conn = four_arm_eval.build_committed_db()
+    try:
+        prefix_arms, _pipelines = four_arm_eval.build_committed_arms(conn)
+        literal_arms = four_arm_eval.build_literal_arms(
+            conn, embedder=ConceptEmbedder(), embedding_dim=EMBEDDING_DIM
+        )
+        mismatches = [
+            item["query"]
+            for item in four_arm_eval.load_fixture()["queries"]
+            if [r.document_id for r in prefix_arms["anchor"](item["query"])]
+            != [r.document_id for r in literal_arms["anchor"](item["query"])]
+        ]
+        assert not mismatches, mismatches
+
+        options = SearchOptions(limit=10, include_content=False, include_highlights=False)
+        prefix_pipeline = SearchPipeline(conn, embedder=None, embedding_dim=EMBEDDING_DIM)
+        with pytest.raises(RuntimeError, match="embedder"):
+            prefix_pipeline.search("vec: kelpri protocol", options)
+        literal_pipeline = SearchPipeline(
+            conn,
+            embedder=None,
+            embedding_dim=EMBEDDING_DIM,
+            default_search_type="bm25",
+            parse_prefix=False,
+        )
+        assert literal_pipeline.search("vec: kelpri protocol", options)
+    finally:
+        conn.close()
+
+
+def test_constants_match_shipped_product_values():
+    from sif.search import benchmark, embedder_verdict, personal_bench
+
+    assert four_arm_eval.EPSILON == benchmark.EPSILON == 0.01
+    assert four_arm_eval.BOOTSTRAP_RESAMPLES == personal_bench.BOOTSTRAP_RESAMPLES == 10_000
+    assert four_arm_eval.SUPPRESS_BELOW == personal_bench.SUPPRESS_BELOW == 10
+    assert four_arm_eval.MIN_HELDOUT_FOR_EPSILON_WIN == 101
+    assert four_arm_eval.MIN_HELDOUT_FOR_EPSILON_WIN == embedder_verdict.MIN_HELDOUT_FOR_EPSILON_WIN
+    assert four_arm_eval.EVAL_K == benchmark.DEFAULT_K == 10
+    seed_default = inspect.signature(personal_bench.paired_bootstrap).parameters["seed"].default
+    assert seed_default == four_arm_eval.BOOTSTRAP_SEED == 0
+    assert four_arm_eval.sha256_file(four_arm_eval.FIXTURE_PATH) == four_arm_eval.FIXTURE_SHA256
+
+
+def test_display_means_use_fsum_and_agree_with_the_gate(committed_artifact):
+    committed = committed_artifact["tracks"]["committed_fixture"]
+    for split in ("tuning", "heldout"):
+        assert committed["arms"][split]["anchor"]["mean_ndcg_at_10"] == pytest.approx(
+            committed["main_pair"][split]["current_mean"], abs=1e-9
+        )
+        assert committed["arms"][split]["lex"]["mean_ndcg_at_10"] == pytest.approx(
+            committed["main_pair"][split]["baseline_mean"], abs=1e-9
+        )
+    for value in _iter_floats(committed_artifact):
+        assert round(value, 9) == value
+    round_tripped = json.loads(json.dumps(committed_artifact))
+    assert four_arm_eval.content_digest(round_tripped) == four_arm_eval.content_digest(
+        committed_artifact
+    )
+
+
+def test_committed_rerun_has_identical_content_digest(committed_artifact):
+    _code_a, first = four_arm_eval.committed_artifact()
+    _code_b, second = four_arm_eval.committed_artifact()
+    assert (
+        first["reproducibility"]["content_sha256"]
+        == second["reproducibility"]["content_sha256"]
+        == committed_artifact["reproducibility"]["content_sha256"]
+    )
+    assert (
+        first["tracks"]["committed_fixture"]["rows"]
+        == second["tracks"]["committed_fixture"]["rows"]
+    )
