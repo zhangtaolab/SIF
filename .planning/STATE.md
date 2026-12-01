@@ -5,11 +5,11 @@ milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRE
 current_phase: 27
 current_phase_name: Evidence Gate & Verdict
 status: executing
-stopped_at: Completed 27-06-PLAN.md (27-04 and 27-05 still outstanding)
-last_updated: "2026-12-01T01:58:43.910Z"
+stopped_at: "Paused at 4/6 plans (7/11 tasks): /gsd-execute-phase 27 stopped in 27-04 Task 1 at the blocking-human checkpoint. The operator chose option A (reply `A`) but has not yet given the corpus root path(s) or the interpreter path. Resume from a fresh context with /gsd-execute-phase 27 once both inputs are in hand, or with `no corpus` for option B; read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work."
+last_updated: "2026-12-01T02:13:39.943Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 27 execution started
-state_head: 992ce77f4cc9a9a6b615e2b4ef080fb07a447eef
+state_head: 7a43183d13bd949464c4b3cec4ab1fb7591a7ba5
 progress:
   total_phases: 3
   completed_phases: 2
@@ -467,8 +467,8 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ## Session Continuity
 
-Last session: 2026-12-01T01:58:43.873Z
-Stopped at: Completed 27-06-PLAN.md (27-04 and 27-05 still outstanding)
+Last session: 2026-12-01T02:13:39.906Z
+Stopped at: Paused at 4/6 plans (7/11 tasks): /gsd-execute-phase 27 stopped in 27-04 Task 1 at the blocking-human checkpoint. The operator chose option A (reply `A`) but has not yet given the corpus root path(s) or the interpreter path. Resume from a fresh context with /gsd-execute-phase 27 once both inputs are in hand, or with `no corpus` for option B; read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work.
 Resume file: None
 
 - **Nyquist validation of Phases 25 and 26 (2026-11-30):** `/gsd-validate-phase 25` and `26` audited both validation strategies. Phase 26: 7 behaviors had no test that could fail; `c1bfdba2` added 13 test functions (14 tests in 7 files; no implementation change), and each was shown to fail under an in-process mutation of the behavior it guards. `26-VALIDATION.md` is `validated` / `nyquist_compliant: true`; `26-VERIFICATION.md` was regenerated `passed` 6/6 with the owner's 2026-11-28 override unchanged (`b91aad09`). Phase 25: recorded as PARTIAL (`nyquist_compliant: false`) by the owner's choice; the day's re-run reproduced the committed delta evidence row for row and confirmed the recorded MCP contract facts against the live source. `26-REVIEW.md` INFO-1 is corrected in `26-REVIEW-DISPOSITION.md`: the vocabulary guard keeps a multi-word anchor when the phrase occurs in the index. Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-secure-phase 25`. Nothing from 2026-11-30 is pushed, so the new tests have not run in CI.

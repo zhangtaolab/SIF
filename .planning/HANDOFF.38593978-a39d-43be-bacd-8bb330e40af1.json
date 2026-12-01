@@ -1,0 +1,79 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-01T02:11:26.604Z",
+  "session_id": "38593978-a39d-43be-bacd-8bb330e40af1",
+  "role": null,
+  "role_id": null,
+  "phase": "27",
+  "phase_name": "Evidence Gate & Verdict",
+  "phase_dir": ".planning/phases/27-evidence-gate-verdict",
+  "plan": 4,
+  "task": 8,
+  "total_tasks": 11,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": 1, "plan": "27-01", "name": "27-01 Task 1: end-to-end tracer, committed-track lex vs anchor to three same-source artifacts", "status": "done", "commit": "383cf8a6"},
+    {"id": 2, "plan": "27-01", "name": "27-01 Task 2: expand to the other three arms, Recall@10, gain gap, per-leg, latency and cost columns", "status": "done", "commit": "0d42fb47"},
+    {"id": 3, "plan": "27-02", "name": "27-02 Task 1: gate semantics, tuning adequacy, tuning screen and ranking, stage order, committed never adopts", "status": "done", "commit": "7b6eb73e (test) + e1d00d2c (feat)"},
+    {"id": 4, "plan": "27-02", "name": "27-02 Task 2: proofs, default-arm snapshot reproduction, literal-mode equivalence, constants mirror, precision and rerun digest", "status": "done", "commit": "3a21fd2f (test) + 2e003616 (feat)"},
+    {"id": 5, "plan": "27-03", "name": "27-03 Task 1: personal track, stage plan, literal-mode replay, per-leg x per-language and optional LLM diagnostic arm", "status": "done", "commit": "d4a2a076 (test) + a1550060 (feat)"},
+    {"id": 6, "plan": "27-03", "name": "27-03 Task 2: two-track verdict, merge guard, scripted insufficient path and personal CLI", "status": "done", "commit": "06f07dbe (test) + 7cdd182a (feat)"},
+    {"id": 7, "plan": "27-06", "name": "27-06 Task 1: formal committed-track evidence run and contract-layer re-check", "status": "done", "commit": "992ce77f"}
+  ],
+  "remaining_tasks": [
+    {"id": 8, "plan": "27-04", "wave": 5, "name": "27-04 Task 1: hard human checkpoint, operator provides an approved corpus and a real embedder, or chooses to record insufficient evidence", "status": "in_progress", "progress": "Read-only preflight complete (personal-preflight.json in gitignored scratch). The operator replied 'A' (option A) but gave no corpus root and no interpreter path. No commit and no decision file."},
+    {"id": 9, "plan": "27-04", "wave": 5, "name": "27-04 Task 2: execute the operator's chosen personal-track branch and merge the two-track verdict", "status": "not_started"},
+    {"id": 10, "plan": "27-05", "wave": 6, "name": "27-05 Task 1: verdict into docs, benchmarking evidence section, search-algorithms tense, changelog, Key Decisions, manual-only records", "status": "not_started"},
+    {"id": 11, "plan": "27-05", "wave": 6, "name": "27-05 Task 2: full gate set, pytest with coverage, ruff, ty, docs, MCP contract, frozen paths and zero-change proof", "status": "not_started"}
+  ],
+  "blockers": [
+    {
+      "description": "Plan 27-04: option A is the operator's stated choice ('A'), but its two required inputs are missing: the approved corpus root path(s) and an interpreter path that imports sif (this checkout's source), torch and sentence_transformers.",
+      "type": "human_action",
+      "workaround": "The operator can answer 'no corpus' instead, which takes option B: no input needed, the personal block is recorded as insufficient and the verdict stays keep-default."
+    }
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {
+      "action": "Give the two option-A inputs for plan 27-04: corpus root absolute path(s) and the interpreter path (optional: --require-language list, local LFM3 GGUF path, 'dry-run first').",
+      "context": "Task 27-04/1 is a checkpoint:human-verify with gate=\"blocking-human\". Auto mode never approves it and no answer is not an answer. The orchestrator asked for them in the format 'corpus roots: ... / interpreter: ...'; nothing has arrived. Read-only facts measured on 2026-12-01: /Users/forrest/miniconda3/bin/python (3.12.8) imports sif from /Users/forrest/GitHub/SIF/src/sif, torch 2.11.0 and sentence-transformers 5.2.3 (below the repo's >=5.4.1 pin); .venv has no torch; no default embedding model is cached, so a real run downloads Qwen/Qwen3-Embedding-0.6B; 1.6 TiB disk free.",
+      "blocking": true
+    },
+    {
+      "action": "After phase verification: UAT through /gsd-verify-work 27, and /gsd-secure-phase 27 (no 27-SECURITY.md exists yet).",
+      "context": "Expected later steps of this phase, not started. The execute-phase verification step will surface the missing SECURITY file itself.",
+      "blocking": false
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Executor prompts direct the executor to Read its protocol files from disk (execute-plan.md, templates/summary.md, references/checkpoints.md, references/tdd.md when the plan has tdd=\"true\" tasks, references/worktree-path-safety.md, references/executor-examples.md), in the template's order, instead of the orchestrator pasting their text inline as the execute-phase prompt template specifies.",
+      "rationale": "About 130 to 150 KB per dispatch; retyping it for every dispatch is slow and not guaranteed verbatim. The deviation was told to the operator before the first dispatch. All four executors reported reading every listed file in full before any edit, commit or gsd_run call.",
+      "phase": "27"
+    },
+    {
+      "decision": "Accepted plan 27-01 although its two tdd=\"true\" tasks landed as single feat commits with tests and implementation together and no RED test commit.",
+      "rationale": "The plan's success criteria do not require RED commits and workflow.tdd_mode is false, so no machine gate applies. The executor recorded its reasoning under 'TDD Gate Compliance' in 27-01-SUMMARY.md but still wrote 'Deviations: None'. Reported to the operator in the wave 1 report and not corrected. For 27-02 and 27-03 the dispatch restated the task-level RED then GREEN order and both executors followed it with machine-validated RED evidence. The end-of-phase TDD review may list 27-01 (advisory outside TDD mode).",
+      "phase": "27"
+    },
+    {
+      "decision": "The post-merge build and test gate has not been run; in serial mode it runs once after the last plan completes.",
+      "rationale": "post-merge-gate.md: 'after the last plan completes (serial mode)'. The three execute:wave:post capability gates (verify-schema-drift, verify-codebase-drift, ui-safety-gate) were run after every wave and returned block=false each time.",
+      "phase": "27"
+    },
+    {
+      "decision": "At the operator's request the 15 execution commits were pushed (dev, ed284159..7a43183d) with no co-author trailer. The two untracked Phase 7 handoff files at the planning root were not committed.",
+      "rationale": "The owner decided on 2026-11-30 (STATE.md decision log) to keep those two files untracked. Nothing else was uncommitted, so no new commit was made.",
+      "phase": "27"
+    },
+    {
+      "decision": "The operator's reply 'A' was treated as the choice of option A, not as consent to run anything.",
+      "rationale": "Option A needs an approved corpus root and a named interpreter; neither was given. No personal-decision.json exists and nothing was indexed, embedded or downloaded.",
+      "phase": "27"
+    }
+  ],
+  "uncommitted_files": ["?? .planning/.continue-here.md", "?? .planning/HANDOFF.json"],
+  "next_action": "From a fresh context: have the operator's two option-A inputs (corpus root path(s), interpreter path) in hand, or ask for them first, then run /gsd-execute-phase 27 with no flags. It skips 27-01, 27-02, 27-03 and 27-06 and dispatches 27-04 (wave 5), whose executor stops again at the blocking-human checkpoint; give the recorded answer to the continuation agent. Then wave 6 (27-05), the post-merge gate, aggregate, verification and the rest. Do not enter through /gsd-resume-work from a different session: in this repo it claims the stale Phase 7 .planning/HANDOFF.json. Read this handoff and .planning/phases/27-evidence-gate-verdict/.continue-here.md directly.",
+  "context_notes": "WHAT HAPPENED: /gsd-execute-phase 27 (no flags) ran waves 1 to 4 in one session. Plans 27-01, 27-02, 27-03 and 27-06 completed with SUMMARY files (metadata commits b69e861d, e71f2f48, 84418b84, 7a43183d); every spot-check passed (created or modified files on disk, commits on dev through check evaluation-scope, Self-Check: PASSED, summary-extract parses). Wave 5 dispatched 27-04; its executor ran the read-only preflight (exit 0 and 0: venv_torch false, venv_sentence_transformers false, model_cache_entries [], instrument_matches true, disk_headroom_ok true) and returned CHECKPOINT REACHED with gate blocking-human. The operator answered 'A' without the inputs; the orchestrator asked for them; the operator then asked for a commit and push and for this pause. EVIDENCE NOW COMMITTED: bench/anchor-verdict.json, bench/four-arm-delta.csv and 27-VERDICT.md in the phase directory, decision keep-default, evidence_status insufficient, defaults_changed false; held-out main pair n=20, mean delta +0.04169955, noise floor 0.05, winner false, helped 1 / hurt 0 / unchanged 19; instrument_sha256 9bab90deee27... equals the SHA-256 of scripts/four_arm_eval.py (2670 lines, finalised by 27-03). REPORTED BY EXECUTORS, NOT RE-RUN BY THE ORCHESTRATOR: full suite 3410 passed / 1 skipped at 27-06 (.venv/bin/python -m pytest --ignore=tests/unit/inference/test_reranker.py -q), ruff clean. DEVIATIONS ON RECORD: 27-02 Rule 1 (a vec:-prefixed query through the literal BM25 pipeline returns [], so the test asserts the property that holds); 27-03 Rule 3 (additive keyword-only parameters required_languages and roots); 27-01 TDD gap (no RED commits). MECHANICS THAT WORKED: sequential dispatch with gsd_run query dispatch-isolation --raw --phase 27 --plan <id> --force-isolation none before each dispatch; a Monitor watch using the executor transcript's mtime as the activity signal (fires after 10 idle minutes, exits when the SUMMARY appears), then a second watch for the return after the SUMMARY (each executor returned 1 to 2 minutes after its SUMMARY); wave:post gates after every wave; verify.key-links for the next plan, skipping links whose files that plan creates itself. NOT YET RUN BY THE ORCHESTRATOR: the post-merge build and test gate (make build runs python -m build; make test is plain pytest with coverage and is expected to fail on this machine in tests/unit/inference/test_reranker.py because .venv has no torch; the plan-documented local form adds --ignore=tests/unit/inference/test_reranker.py), aggregate_results, the shared verification step (verify:post hooks and SECURITY gate, Skill gsd-code-review 27 with code-review-disposition.md, the regression gate, the gsd-verifier dispatch on sonnet, verification.status), update_roadmap and the transition. Requirements EVL-01..EVL-05 are all still blocked by the shared-ID gate because 27-04 and 27-05 declare them; they settle when 27-05 finishes."
+}
