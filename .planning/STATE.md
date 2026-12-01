@@ -5,11 +5,11 @@ milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRE
 current_phase: 27
 current_phase_name: Evidence Gate & Verdict
 status: verifying
-stopped_at: "Phase 27: fix before verify. All 6 plans complete. The phase gates ran on 2026-12-01 as far as the code review: Nyquist validated with 25 tests (94713559, bf4d9dfe), 27-SECURITY.md created with T-27-11 reopened (4a4b26ad, 7944c140), 27-REVIEW.md and its ledger hold 14 open findings (a36ebb19, 7afb437c). NOT run: the verifier, update_roadmap and the transition. The operator chose to fix CR-01, CR-02 and the doc warnings first. A fix changes instrument_sha256, so regenerate the committed evidence and re-merge the saved personal run by replay, then run /gsd-execute-phase 27 in a fresh session. Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work."
-last_updated: "2026-12-01T12:20:47.028Z"
+stopped_at: "Phase 27: fix before verify. The fix for review findings CR-01, CR-02, WR-01, WR-03 and WR-09 is PLANNED but not executed: quick task 261201-sf4 has a committed PLAN and BRIEF under .planning/quick/261201-sf4-phase-27-review-fix-for-cr-01-cr-02-wr-0. Next: /gsd-quick resume phase-27-review-fix-for-cr-01-cr-02-wr-0 in a fresh session, reading the plan gates before the executor dispatch. After the fix lands, /gsd-execute-phase 27 runs the phase gates; the verifier, update_roadmap and the transition have not run. Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work."
+last_updated: "2026-12-01T12:59:18.278Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 27 execution started
-state_head: 7944c14033ed112a69750eb8a6d6fef5fe9c2d78
+state_head: f628289aec5174e2a24c664e97b3cc7242661f5c
 progress:
   total_phases: 3
   completed_phases: 2
@@ -488,8 +488,8 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ## Session Continuity
 
-Last session: 2026-12-01T12:20:46.953Z
-Stopped at: Phase 27: fix before verify. All 6 plans complete. The phase gates ran on 2026-12-01 as far as the code review: Nyquist validated with 25 tests (94713559, bf4d9dfe), 27-SECURITY.md created with T-27-11 reopened (4a4b26ad, 7944c140), 27-REVIEW.md and its ledger hold 14 open findings (a36ebb19, 7afb437c). NOT run: the verifier, update_roadmap and the transition. The operator chose to fix CR-01, CR-02 and the doc warnings first. A fix changes instrument_sha256, so regenerate the committed evidence and re-merge the saved personal run by replay, then run /gsd-execute-phase 27 in a fresh session. Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work.
+Last session: 2026-12-01T12:59:18.209Z
+Stopped at: Phase 27: fix before verify. The fix for review findings CR-01, CR-02, WR-01, WR-03 and WR-09 is PLANNED but not executed: quick task 261201-sf4 has a committed PLAN and BRIEF under .planning/quick/261201-sf4-phase-27-review-fix-for-cr-01-cr-02-wr-0. Next: /gsd-quick resume phase-27-review-fix-for-cr-01-cr-02-wr-0 in a fresh session, reading the plan gates before the executor dispatch. After the fix lands, /gsd-execute-phase 27 runs the phase gates; the verifier, update_roadmap and the transition have not run. Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work.
 Resume file: None
 
 - **Nyquist validation of Phases 25 and 26 (2026-11-30):** `/gsd-validate-phase 25` and `26` audited both validation strategies. Phase 26: 7 behaviors had no test that could fail; `c1bfdba2` added 13 test functions (14 tests in 7 files; no implementation change), and each was shown to fail under an in-process mutation of the behavior it guards. `26-VALIDATION.md` is `validated` / `nyquist_compliant: true`; `26-VERIFICATION.md` was regenerated `passed` 6/6 with the owner's 2026-11-28 override unchanged (`b91aad09`). Phase 25: recorded as PARTIAL (`nyquist_compliant: false`) by the owner's choice; the day's re-run reproduced the committed delta evidence row for row and confirmed the recorded MCP contract facts against the live source. `26-REVIEW.md` INFO-1 is corrected in `26-REVIEW-DISPOSITION.md`: the vocabulary guard keeps a multi-word anchor when the phrase occurs in the index. Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-secure-phase 25`. Nothing from 2026-11-30 is pushed, so the new tests have not run in CI.
