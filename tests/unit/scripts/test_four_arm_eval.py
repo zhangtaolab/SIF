@@ -1990,7 +1990,9 @@ def test_report_renders_a_ran_llm_diagnostic_arm(tmp_path, committed_artifact):
 
 
 def test_limitation_text_names_both_sides_of_the_heldout_floor():
-    """The limitation text distinguishes held-out N at or above versus below 101."""
+    """The limitation text distinguishes held-out N at or above versus below 101
+    and speaks for the committed track only.
+    """
     at_or_above = (
         "The committed bench fixture has {} held-out queries, at or above "
         "the 101 needed for a 0.01 mean-delta win."
@@ -1998,10 +2000,11 @@ def test_limitation_text_names_both_sides_of_the_heldout_floor():
     below = (
         "The committed bench fixture has 20 held-out queries, below the "
         "101 needed for a 0.01 mean-delta win, so only "
-        "keep-default or insufficient-evidence is reachable from this track until the "
-        "personal corpus track supplies held-out N >= 101."
+        "keep-default or insufficient-evidence is reachable from this track."
     )
 
     assert four_arm_eval.build_limitation(101) == at_or_above.format(101)
     assert four_arm_eval.build_limitation(114) == at_or_above.format(114)
     assert four_arm_eval.build_limitation(20) == below
+    for heldout_n in (20, 101, 114):
+        assert "personal" not in four_arm_eval.build_limitation(heldout_n)

@@ -181,3 +181,9 @@ Quick task 261201-sf4 fixed code-review findings CR-01, CR-02, WR-01, WR-03 and 
 
 - `reproducibility.instrument_sha256`: `01553d1a42b4de84ddd9d3bb9f7f7dc98776f0c4d8d1df680d9a4e3785f0e582` (replaces `588d73cf2979…` in the note above).
 - Merged `content_sha256`: `bf03bc917df6e9310cceb8e4b763a1f47df2d045f81a6ec0963163a709f2c477`, replacing `a672bc86…` in the note above, with the personal block equal to the recorded one in every field except its own `latency` observations and the verdict unchanged (`keep-default`, evidence `sufficient`, `defaults_changed` false, the same four reasons); and the statement that the block-level `latency` no longer enters the content digest (WR-01), so two consecutive re-merges share one `content_sha256` and the note above no longer holds where it says the merged digest is not stable across replays.
+
+## Regeneration Note (2026-12-01, review fixes round 2)
+
+Quick task 261201-x11 fixed code-review findings WR-02 and IN-03 in the instrument and its docs and regenerated the evidence on 2026-12-01 after the three artifacts were backed up under the gitignored scratch root, the committed track was re-run with `--force`, and this plan's saved personal run was re-merged from the scratch DB by replay only, twice, so nothing was re-indexed or re-embedded.
+
+- `reproducibility.instrument_sha256` `261fb0575682cc7bb3cc8d63e0dd616e0265608397d9a336059faf3b56e0da22` (replaces `01553d1a42b4…` in the note above); merged `content_sha256` `bbb3f31b6328f2c795f87ed0f3dae8ad3c34c50d940551a021b3dac09bdb2b54`, replacing `bf03bc91…` in the note above, with the personal block equal to the recorded one in every field except its own `latency` observations and the verdict unchanged (`keep-default`, evidence `sufficient`, `defaults_changed` false, the same four reasons).

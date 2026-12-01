@@ -58,7 +58,7 @@
   "environment": {
     "device": "unknown",
     "git_dirty": true,
-    "git_head": "44cb99927f59620e4e020c8bfa25285d1cbd6b58",
+    "git_head": "a8065b9d5fdf541c7882792f2f6b2dd4758abaf5",
     "missing_packages": [],
     "packages": {
       "modelscope": "1.39.1",
@@ -76,70 +76,70 @@
     }
   },
   "evidence_status": "sufficient",
-  "generated_at": "2026-12-01T13:23:08Z",
+  "generated_at": "2026-12-01T16:11:16Z",
   "latency": {
     "committed_fixture": {
       "heldout": {
         "anchor": {
-          "cold_start_ms": 0.148208928,
-          "p50_ms": 0.120937999,
-          "p95_ms": 0.171052152,
+          "cold_start_ms": 0.15083293,
+          "p50_ms": 0.120228971,
+          "p95_ms": 0.161960383,
           "samples": 20
         },
         "hybrid": {
-          "cold_start_ms": 0.493166037,
-          "p50_ms": 0.501187518,
-          "p95_ms": 0.52009162,
+          "cold_start_ms": 0.538499909,
+          "p50_ms": 0.520187546,
+          "p95_ms": 0.535270531,
           "samples": 20
         },
         "hybrid+anchor": {
-          "cold_start_ms": 0.553457998,
-          "p50_ms": 0.537271029,
-          "p95_ms": 0.569247862,
+          "cold_start_ms": 0.54883305,
+          "p50_ms": 0.552104495,
+          "p95_ms": 0.616782712,
           "samples": 20
         },
         "lex": {
-          "cold_start_ms": 0.101374928,
-          "p50_ms": 0.106166524,
-          "p95_ms": 0.124179164,
+          "cold_start_ms": 0.091084046,
+          "p50_ms": 0.100624515,
+          "p95_ms": 0.115345855,
           "samples": 20
         },
         "vec+anchor": {
-          "cold_start_ms": 0.420707976,
-          "p50_ms": 0.415479532,
-          "p95_ms": 0.427929516,
+          "cold_start_ms": 0.459292089,
+          "p50_ms": 0.42254146,
+          "p95_ms": 0.431851752,
           "samples": 20
         }
       },
       "tuning": {
         "anchor": {
-          "cold_start_ms": 0.174832996,
-          "p50_ms": 0.267270487,
-          "p95_ms": 0.385666994,
+          "cold_start_ms": 0.173500041,
+          "p50_ms": 0.25422906,
+          "p95_ms": 0.37867701,
           "samples": 36
         },
         "hybrid": {
-          "cold_start_ms": 0.503667048,
-          "p50_ms": 0.515854044,
-          "p95_ms": 0.547114993,
+          "cold_start_ms": 0.492334017,
+          "p50_ms": 0.4954795,
+          "p95_ms": 0.550875237,
           "samples": 36
         },
         "hybrid+anchor": {
-          "cold_start_ms": 0.570958015,
-          "p50_ms": 0.659979007,
-          "p95_ms": 0.710374792,
+          "cold_start_ms": 0.562749919,
+          "p50_ms": 0.654583506,
+          "p95_ms": 0.741655764,
           "samples": 36
         },
         "lex": {
-          "cold_start_ms": 0.093749957,
-          "p50_ms": 0.104374951,
-          "p95_ms": 0.12381305,
+          "cold_start_ms": 0.098000048,
+          "p50_ms": 0.098354009,
+          "p95_ms": 0.114968745,
           "samples": 36
         },
         "vec+anchor": {
-          "cold_start_ms": 0.439041993,
-          "p50_ms": 0.416582974,
-          "p95_ms": 0.436760252,
+          "cold_start_ms": 0.42216701,
+          "p50_ms": 0.426354469,
+          "p95_ms": 0.5516565,
           "samples": 36
         }
       }
@@ -147,39 +147,39 @@
     "observation": "local, hardware-dependent; recorded, never asserted",
     "personal_corpus": {
       "anchor": {
-        "cold_start_ms": 0.337457983,
-        "p50_ms": 2.642208477,
-        "p95_ms": 29.048729019,
+        "cold_start_ms": 0.37337502,
+        "p50_ms": 2.641270461,
+        "p95_ms": 29.919958732,
         "samples": 196
       },
       "hybrid": {
-        "cold_start_ms": 149.661833071,
-        "p50_ms": 48.420583538,
-        "p95_ms": 79.490083212,
+        "cold_start_ms": 149.534082972,
+        "p50_ms": 49.346811953,
+        "p95_ms": 85.129968968,
         "samples": 196
       },
       "hybrid+anchor": {
-        "cold_start_ms": 44.338874985,
-        "p50_ms": 50.287166494,
-        "p95_ms": 81.168677279,
+        "cold_start_ms": 44.784084079,
+        "p50_ms": 49.060499936,
+        "p95_ms": 83.185989293,
         "samples": 196
       },
       "lex": {
-        "cold_start_ms": 0.776499975,
-        "p50_ms": 2.598812513,
-        "p95_ms": 29.058145476,
+        "cold_start_ms": 0.775124994,
+        "p50_ms": 2.632062475,
+        "p95_ms": 29.689250514,
         "samples": 196
       },
       "vec+anchor": {
-        "cold_start_ms": 49.225165974,
-        "p50_ms": 44.836312474,
-        "p95_ms": 49.589010334,
+        "cold_start_ms": 46.905792085,
+        "p50_ms": 44.770791486,
+        "p95_ms": 49.913114315,
         "samples": 196
       }
     },
     "reproducible": false
   },
-  "limitation": "The committed bench fixture has 20 held-out queries, below the 101 needed for a 0.01 mean-delta win, so only keep-default or insufficient-evidence is reachable from this track until the personal corpus track supplies held-out N >= 101.",
+  "limitation": "The committed bench fixture has 20 held-out queries, below the 101 needed for a 0.01 mean-delta win, so only keep-default or insufficient-evidence is reachable from this track.",
   "min_heldout_for_epsilon_win": 101,
   "notes": [
     "The committed fixture track is a reproducible comparison only; the personal corpus track supplies the held-out N >= 101 required for a 0.01 mean-delta win.",
@@ -194,10 +194,10 @@
       "latency",
       "reproducibility"
     ],
-    "content_sha256": "bf03bc917df6e9310cceb8e4b763a1f47df2d045f81a6ec0963163a709f2c477",
+    "content_sha256": "bbb3f31b6328f2c795f87ed0f3dae8ad3c34c50d940551a021b3dac09bdb2b54",
     "fixture_sha256": "90a3b0652abe8cfb4d4017d8ea52b5745da5595f8e305d821703570820fefced",
     "float_precision": 9,
-    "instrument_sha256": "01553d1a42b4de84ddd9d3bb9f7f7dc98776f0c4d8d1df680d9a4e3785f0e582",
+    "instrument_sha256": "261fb0575682cc7bb3cc8d63e0dd616e0265608397d9a336059faf3b56e0da22",
     "seed": 0
   },
   "rule": {
@@ -2273,33 +2273,33 @@
       ],
       "latency": {
         "anchor": {
-          "cold_start_ms": 0.337457983,
-          "p50_ms": 2.642208477,
-          "p95_ms": 29.048729019,
+          "cold_start_ms": 0.37337502,
+          "p50_ms": 2.641270461,
+          "p95_ms": 29.919958732,
           "samples": 196
         },
         "hybrid": {
-          "cold_start_ms": 149.661833071,
-          "p50_ms": 48.420583538,
-          "p95_ms": 79.490083212,
+          "cold_start_ms": 149.534082972,
+          "p50_ms": 49.346811953,
+          "p95_ms": 85.129968968,
           "samples": 196
         },
         "hybrid+anchor": {
-          "cold_start_ms": 44.338874985,
-          "p50_ms": 50.287166494,
-          "p95_ms": 81.168677279,
+          "cold_start_ms": 44.784084079,
+          "p50_ms": 49.060499936,
+          "p95_ms": 83.185989293,
           "samples": 196
         },
         "lex": {
-          "cold_start_ms": 0.776499975,
-          "p50_ms": 2.598812513,
-          "p95_ms": 29.058145476,
+          "cold_start_ms": 0.775124994,
+          "p50_ms": 2.632062475,
+          "p95_ms": 29.689250514,
           "samples": 196
         },
         "vec+anchor": {
-          "cold_start_ms": 49.225165974,
-          "p50_ms": 44.836312474,
-          "p95_ms": 49.589010334,
+          "cold_start_ms": 46.905792085,
+          "p50_ms": 44.770791486,
+          "p95_ms": 49.913114315,
           "samples": 196
         }
       },

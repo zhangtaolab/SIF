@@ -1949,8 +1949,7 @@ def build_limitation(heldout_n: int) -> str:
     return (
         f"The committed bench fixture has {heldout_n} held-out queries, below the "
         f"{MIN_HELDOUT_FOR_EPSILON_WIN} needed for a 0.01 mean-delta win, so only "
-        "keep-default or insufficient-evidence is reachable from this track until the "
-        f"personal corpus track supplies held-out N >= {MIN_HELDOUT_FOR_EPSILON_WIN}."
+        "keep-default or insufficient-evidence is reachable from this track."
     )
 
 

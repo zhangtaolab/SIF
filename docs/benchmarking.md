@@ -470,7 +470,7 @@ The verdict track ran on an operator-approved corpus:
 | `hybrid+anchor` vs `hybrid` (secondary, diagnostic) | tuning | 83 | 0.811410 → 0.804742 | -0.006669 | [-0.019362, 0.000000] | 0.012048 | 0 / 2 / 81 | true | false |
 | `hybrid+anchor` vs `hybrid` (secondary, diagnostic) | held-out | 114 | 0.836918 → 0.836918 | 0.000000 | [0.000000, 0.000000] | 0.008772 | 0 / 0 / 114 | true | false |
 
-The tuning screen failed (negative delta, helped 0 / hurt 3), and the held-out main pair moved by zero, so the gate's two held-out conditions — 0.01 epsilon and strictly above the floor — fail with it. The ranking on the personal track is `hybrid` first, `hybrid+anchor` second, `lex` third, `anchor` fourth; `anchor` is again first among promotable arms but its tuning screen did not pass.
+The tuning screen failed (negative delta, helped 0 / hurt 3), and the held-out main pair moved by zero, so the gate's three held-out conditions — the CI excludes zero, the 0.01 epsilon and the 1/N floor — all fail. The ranking on the personal track is `hybrid` first, `hybrid+anchor` second, `lex` third, `anchor` fourth; `anchor` is again first among promotable arms but its tuning screen did not pass.
 
 | Personal held-out group | N | Mean delta | 1/N floor | Sufficient | Winner |
 |-------------------------|---|------------|-----------|------------|--------|
@@ -484,7 +484,7 @@ One group fell below the 10-pair floor and is named rather than rendered as a ze
 
 ### Limitation
 
-The committed bench fixture has 20 held-out queries, below the 101 needed for a 0.01 mean-delta win, so only keep-default or insufficient-evidence is reachable from this track until the personal corpus track supplies held-out N ≥ 101. Threshold boundary: N=20 at mean delta 0.02, N=100 at 0.01 and N=9 at 0.1 do not win; N=101 at 0.01 does. `min_heldout_for_epsilon_win = 101`.
+The committed bench fixture has 20 held-out queries, below the 101 needed for a 0.01 mean-delta win, so only keep-default or insufficient-evidence is reachable from this track. Threshold boundary: N=20 at mean delta 0.02, N=100 at 0.01 and N=9 at 0.1 do not win; N=101 at 0.01 does. `min_heldout_for_epsilon_win = 101`. The verdict track is the personal corpus track, which ran at held-out N=114.
 
 ### Declarations
 
@@ -494,7 +494,7 @@ The LFM3 GGUF is not bundled in the wheel or sdist and is never downloaded autom
 
 ### Artifacts and reproduction
 
-- `bench/anchor-verdict.json` — authoritative evidence; `content_sha256` starts `bf03bc917df6` (instrument `01553d1a42b4`).
+- `bench/anchor-verdict.json` — authoritative evidence; `content_sha256` starts `bbb3f31b6328` (instrument `261fb0575682`).
 - `bench/four-arm-delta.csv` — paired delta rows, same source as the JSON.
 - `27-VERDICT.md` — the generated report.
 

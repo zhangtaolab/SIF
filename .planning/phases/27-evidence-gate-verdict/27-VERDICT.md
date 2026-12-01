@@ -103,16 +103,16 @@ Local observation: hardware-dependent, not reproducible, never asserted. Exclude
 
 | Split | arm | p50 ms | p95 ms | cold start ms | samples |
 |---|---|---|---|---|---|
-| tuning | anchor | 0.267270 | 0.385667 | 0.174833 | 36 |
-| tuning | hybrid | 0.515854 | 0.547115 | 0.503667 | 36 |
-| tuning | hybrid+anchor | 0.659979 | 0.710375 | 0.570958 | 36 |
-| tuning | lex | 0.104375 | 0.123813 | 0.093750 | 36 |
-| tuning | vec+anchor | 0.416583 | 0.436760 | 0.439042 | 36 |
-| held-out | anchor | 0.120938 | 0.171052 | 0.148209 | 20 |
-| held-out | hybrid | 0.501188 | 0.520092 | 0.493166 | 20 |
-| held-out | hybrid+anchor | 0.537271 | 0.569248 | 0.553458 | 20 |
-| held-out | lex | 0.106167 | 0.124179 | 0.101375 | 20 |
-| held-out | vec+anchor | 0.415480 | 0.427930 | 0.420708 | 20 |
+| tuning | anchor | 0.254229 | 0.378677 | 0.173500 | 36 |
+| tuning | hybrid | 0.495480 | 0.550875 | 0.492334 | 36 |
+| tuning | hybrid+anchor | 0.654584 | 0.741656 | 0.562750 | 36 |
+| tuning | lex | 0.098354 | 0.114969 | 0.098000 | 36 |
+| tuning | vec+anchor | 0.426354 | 0.551656 | 0.422167 | 36 |
+| held-out | anchor | 0.120229 | 0.161960 | 0.150833 | 20 |
+| held-out | hybrid | 0.520188 | 0.535271 | 0.538500 | 20 |
+| held-out | hybrid+anchor | 0.552104 | 0.616783 | 0.548833 | 20 |
+| held-out | lex | 0.100625 | 0.115346 | 0.091084 | 20 |
+| held-out | vec+anchor | 0.422541 | 0.431852 | 0.459292 | 20 |
 
 ## Personal corpus track
 
@@ -164,7 +164,7 @@ Insufficient groups (N < 10): leg=body/language=en/length=medium
 
 ## Limitation
 
-The committed bench fixture has 20 held-out queries, below the 101 needed for a 0.01 mean-delta win, so only keep-default or insufficient-evidence is reachable from this track until the personal corpus track supplies held-out N >= 101.
+The committed bench fixture has 20 held-out queries, below the 101 needed for a 0.01 mean-delta win, so only keep-default or insufficient-evidence is reachable from this track.
 
 Threshold boundary: N=20 at mean delta 0.02, N=100 at 0.01 and N=9 at 0.1 do not win; N=101 at 0.01 does. min_heldout_for_epsilon_win = 101.
 
