@@ -5,11 +5,11 @@ milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRE
 current_phase: 27
 current_phase_name: Evidence Gate & Verdict
 status: verifying
-stopped_at: Completed 27-05-PLAN.md
-last_updated: "2026-12-01T10:51:13.066Z"
+stopped_at: "Phase 27: all 6 plans complete. 27-05 landed as 8a448ced, 57886fbb and cf6cf7b4, and the wave gates and the post-merge gate passed (3411 passed / 1 skipped at 94.16 percent; ty baseline 14 of 14). NOT run yet: aggregate_results, the shared verification step (code review, regression gate, verifier), update_roadmap and transition, because that session stopped on context budget. Next: /gsd-execute-phase 27 in a fresh session resumes at the phase gates (#2868). Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work."
+last_updated: "2026-12-01T10:58:33.840Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 27 execution started
-state_head: 57886fbb9650f2707196f50ccf717b587071530c
+state_head: cf6cf7b41a7837adf7abb794379cfa1b1b901dd2
 progress:
   total_phases: 3
   completed_phases: 2
@@ -479,8 +479,8 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ## Session Continuity
 
-Last session: 2026-12-01T10:51:12.998Z
-Stopped at: Completed 27-05-PLAN.md
+Last session: 2026-12-01T10:58:33.771Z
+Stopped at: Phase 27: all 6 plans complete. 27-05 landed as 8a448ced, 57886fbb and cf6cf7b4, and the wave gates and the post-merge gate passed (3411 passed / 1 skipped at 94.16 percent; ty baseline 14 of 14). NOT run yet: aggregate_results, the shared verification step (code review, regression gate, verifier), update_roadmap and transition, because that session stopped on context budget. Next: /gsd-execute-phase 27 in a fresh session resumes at the phase gates (#2868). Read .planning/phases/27-evidence-gate-verdict/.continue-here.md directly, not /gsd-resume-work.
 Resume file: None
 
 - **Nyquist validation of Phases 25 and 26 (2026-11-30):** `/gsd-validate-phase 25` and `26` audited both validation strategies. Phase 26: 7 behaviors had no test that could fail; `c1bfdba2` added 13 test functions (14 tests in 7 files; no implementation change), and each was shown to fail under an in-process mutation of the behavior it guards. `26-VALIDATION.md` is `validated` / `nyquist_compliant: true`; `26-VERIFICATION.md` was regenerated `passed` 6/6 with the owner's 2026-11-28 override unchanged (`b91aad09`). Phase 25: recorded as PARTIAL (`nyquist_compliant: false`) by the owner's choice; the day's re-run reproduced the committed delta evidence row for row and confirmed the recorded MCP contract facts against the live source. `26-REVIEW.md` INFO-1 is corrected in `26-REVIEW-DISPOSITION.md`: the vocabulary guard keeps a multi-word anchor when the phrase occurs in the index. Next: `/gsd-discuss-phase 27`. Open audit debt: `/gsd-secure-phase 25`. Nothing from 2026-11-30 is pushed, so the new tests have not run in CI.
@@ -497,8 +497,8 @@ Resume file: None
 
 ## Operator Next Steps
 
-- `/gsd-execute-phase 27` — plan 27-05 (wave 6): the verdict into the docs and records, then the full gate set, the post-merge gate and verification. Nothing blocks wave 6 since quick task 261201-gag regenerated the evidence with `diagnostics.vec_anchor_gain_gap` restored.
+- `/gsd-execute-phase 27` — all 6 plans are complete (27-05: `8a448ced`, `57886fbb`, `cf6cf7b4`), and the wave gates and the post-merge gate passed. Phase verification has not run: in a fresh session this command resumes at the phase gates (`aggregate_results`, code review, regression gate, verifier) and then marks the phase complete. Notes for that run: `make build` passes only in the default shell, because the project `.venv` has no `build` module and `build` is not in `uv.lock`; `make test` resolves to miniconda's bare `pytest`, so the test gate was run in the documented local form.
 - ty debt: 27-05's ty gate compares against the 14-diagnostic baseline (operator decision, 2026-12-01). Clear the debt with a follow-up task after Phase 27; see Deferred Items.
 - Open human check from 27-04 Task 2: confirm that the committed personal block (ScholarCopilot-Dev, 5341 documents) names the corpus you approved.
 - Optional: `/gsd-secure-phase 25` — the one v1.3 audit item still open (no `25-SECURITY.md` exists). `/gsd-validate-phase 25` and `/gsd-validate-phase 26` were run on 2026-11-30 (25: PARTIAL by the owner's choice, 26: COMPLIANT)
-- Unpushed: the local commits on `dev` after `7a43183d` (the 27-04 pair, the pause records, quick task 261201-gag and today's docs commits). Pushing starts the 6-cell CI matrix
+- Unpushed: the local commits on `dev` after `7a43183d` (the 27-04 pair, the pause records, quick task 261201-gag, the 27-05 amendment, the three 27-05 commits and the docs commits). Pushing starts the 6-cell CI matrix
