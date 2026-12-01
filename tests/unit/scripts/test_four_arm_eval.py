@@ -8,6 +8,7 @@ deterministic ``ConceptEmbedder`` substrate, and every artifact write targets a
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import csv
 import importlib.util
@@ -22,6 +23,8 @@ from typing import Any
 
 import pytest
 
+import sif.cli.commands.eval as sif_eval
+from sif.cli import error_handling
 from sif.search.anchor import AnchorResolver
 from sif.search.benchmark import ndcg_at_k
 from sif.search.personal_bench import (
@@ -30,6 +33,7 @@ from sif.search.personal_bench import (
     SavedRun,
     corpus_fingerprint,
     load_document_metadata,
+    write_saved_run,
 )
 
 
@@ -888,3 +892,199 @@ def test_personal_llm_diagnostic_arm_is_labelled_and_isolated(committed_artifact
     with_arm = four_arm_eval.decide_anchor_default(committed=committed, personal=block)
     without_arm = four_arm_eval.decide_anchor_default(committed=committed, personal=without)
     assert with_arm.to_dict() == without_arm.to_dict()
+
+
+def _adoptable_personal(committed_block: dict[str, Any]) -> dict[str, Any]:
+    """Synthesize a personal block whose every adopt condition holds."""
+    block = copy.deepcopy(committed_block)
+    block["status"] = "ran"
+    block["role"] = "verdict_track"
+    block["admissible_for_adopt"] = True
+    block["reason"] = None
+    block["detail"] = None
+    block["corpus"] = {
+        "label": "bench",
+        "scope_labels": ["bench"],
+        "fingerprint": "0123456789abcdef",
+        "documents": 150,
+    }
+    block["main_pair"]["heldout"] = {
+        **block["main_pair"]["heldout"],
+        "n": 200,
+        "mean_delta": 0.02,
+        "ci_low": 0.005,
+        "ci_high": 0.035,
+        "noise_floor": 0.005,
+        "winner": True,
+        "sufficient": True,
+    }
+    block["tuning_ranking"]["screen"]["passed"] = True
+    return block
+
+
+def test_absent_personal_corpus_is_insufficient(tmp_path, monkeypatch, committed_artifact):
+    committed = committed_artifact["tracks"]["committed_fixture"]
+    absent = four_arm_eval.decide_anchor_default(committed=committed, personal=None)
+    not_run = four_arm_eval.decide_anchor_default(
+        committed=committed, personal=four_arm_eval.not_run_personal_block()
+    )
+    insufficient = four_arm_eval.decide_anchor_default(
+        committed=committed,
+        personal=four_arm_eval.insufficient_personal_block("no_approved_corpus"),
+    )
+    for verdict in (absent, not_run, insufficient):
+        assert verdict.decision == "keep-default"
+        assert verdict.evidence_status == "insufficient"
+        assert verdict.defaults_changed is False
+    assert list(absent.reasons) == ["personal_track_not_run"]
+    assert list(not_run.reasons) == ["personal_track_not_run"]
+    assert "personal_track_insufficient:no_approved_corpus" in insufficient.reasons
+
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    conn = four_arm_eval.build_committed_db()
+    try:
+        saved = _bench_saved_run(conn)
+        mismatched = replace(saved, corpus={**saved.corpus, "fingerprint": "deadbeefdeadbeef"})
+        saved_path = tmp_path / "mismatched.json"
+        write_saved_run(mismatched, saved_path)
+
+        @contextlib.contextmanager
+        def fake_open(_path, _cls):
+            yield SimpleNamespace(connection=conn)
+
+        def no_embedder(*_args, **_kwargs):
+            raise AssertionError("the fingerprint refusal must not load an embedder")
+
+        monkeypatch.setattr(error_handling, "open_initialized_database", fake_open)
+        monkeypatch.setattr(sif_eval, "_load_embedder", no_embedder)
+        code, artifact = four_arm_eval.run_personal_track(
+            out_dir=tmp_path,
+            scratch_root=tmp_path / "scratch",
+            saved_run=saved_path,
+            db=tmp_path / "scratch" / "personal.db",
+        )
+    finally:
+        conn.close()
+
+    assert code == 3
+    personal = artifact["tracks"]["personal_corpus"]
+    assert personal["status"] == "insufficient"
+    assert personal["reason"] == "corpus_fingerprint_mismatch"
+    assert artifact["decision"] == "keep-default"
+    assert artifact["evidence_status"] == "insufficient"
+
+
+def test_adopt_requires_every_condition(committed_artifact):
+    committed = committed_artifact["tracks"]["committed_fixture"]
+    personal = _adoptable_personal(committed)
+
+    verdict = four_arm_eval.decide_anchor_default(committed=committed, personal=personal)
+    assert verdict.decision == "adopt"
+    assert verdict.evidence_status == "sufficient"
+    assert verdict.defaults_changed is False
+
+    adequacy_bad = copy.deepcopy(committed)
+    adequacy_bad["tuning_adequacy"]["passed"] = False
+    n_bad = copy.deepcopy(personal)
+    n_bad["main_pair"]["heldout"]["n"] = 100
+    sufficient_bad = copy.deepcopy(personal)
+    sufficient_bad["main_pair"]["heldout"]["sufficient"] = False
+    screen_bad = copy.deepcopy(personal)
+    screen_bad["tuning_ranking"]["screen"]["passed"] = False
+    ci_bad = copy.deepcopy(personal)
+    ci_bad["main_pair"]["heldout"]["ci_low"] = -0.001
+    epsilon_bad = copy.deepcopy(personal)
+    epsilon_bad["main_pair"]["heldout"]["mean_delta"] = 0.009
+    floor_bad = copy.deepcopy(personal)
+    floor_bad["main_pair"]["heldout"]["noise_floor"] = 0.02
+
+    cases = [
+        (adequacy_bad, personal, "tuning_adequacy_failed"),
+        (committed, n_bad, "personal_heldout_below_101"),
+        (committed, sufficient_bad, "heldout_below_suppress_floor"),
+        (committed, screen_bad, "personal_tuning_screen_failed"),
+        (committed, ci_bad, "heldout_ci_includes_zero"),
+        (committed, epsilon_bad, "heldout_mean_delta_below_epsilon"),
+        (committed, floor_bad, "heldout_not_strictly_above_noise_floor"),
+    ]
+    for committed_case, personal_case, reason in cases:
+        rejected = four_arm_eval.decide_anchor_default(
+            committed=committed_case, personal=personal_case
+        )
+        assert rejected.decision == "keep-default", reason
+        assert reason in rejected.reasons, reason
+
+
+def test_two_track_direction_disagreement_never_adopts(committed_artifact):
+    committed = copy.deepcopy(committed_artifact["tracks"]["committed_fixture"])
+    committed["main_pair"]["heldout"]["mean_delta"] = 0.0
+    personal = _adoptable_personal(committed_artifact["tracks"]["committed_fixture"])
+
+    verdict = four_arm_eval.decide_anchor_default(committed=committed, personal=personal)
+    assert verdict.decision == "keep-default"
+    assert verdict.evidence_status == "insufficient"
+    assert "two_track_direction_disagreement" in verdict.reasons
+
+
+def test_personal_merge_requires_matching_instrument(tmp_path, committed_artifact):
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    json_path = tmp_path / "anchor-verdict.json"
+    existing = json.loads(json_path.read_text(encoding="utf-8"))
+    existing["reproducibility"]["instrument_sha256"] = "0" * 64
+    json_path.write_text(json.dumps(existing), encoding="utf-8")
+
+    personal = four_arm_eval.insufficient_personal_block("no_approved_corpus")
+    with pytest.raises(RuntimeError, match="--track committed"):
+        four_arm_eval.merge_personal(out_dir=tmp_path, personal=personal)
+
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path, force=True)
+    code, artifact = four_arm_eval.merge_personal(
+        out_dir=tmp_path, personal=personal, personal_latency={"p50_ms": 1.0}
+    )
+    assert code == 3
+    assert artifact["tracks"]["personal_corpus"]["reason"] == "no_approved_corpus"
+    for name in ("anchor-verdict.json", "four-arm-delta.csv", "27-VERDICT.md"):
+        assert (tmp_path / name).is_file()
+
+
+def test_committed_rerun_never_clobbers_personal_block(tmp_path, committed_artifact):
+    artifact = copy.deepcopy(committed_artifact)
+    artifact["tracks"]["personal_corpus"] = four_arm_eval.insufficient_personal_block(
+        "no_approved_corpus"
+    )
+    four_arm_eval.write_committed_artifact(artifact, out_dir=tmp_path)
+    before = json.loads((tmp_path / "anchor-verdict.json").read_text(encoding="utf-8"))
+
+    assert four_arm_eval.main(["--track", "committed", "--out-dir", str(tmp_path)]) == 2
+    after = json.loads((tmp_path / "anchor-verdict.json").read_text(encoding="utf-8"))
+    assert after["tracks"]["personal_corpus"] == before["tracks"]["personal_corpus"]
+
+    assert four_arm_eval.main(["--track", "committed", "--out-dir", str(tmp_path), "--force"]) == 3
+
+
+def test_personal_dry_run_invokes_no_subprocess(tmp_path, monkeypatch, capsys):
+    def boom(*_args, **_kwargs):
+        raise AssertionError("dry-run must not spawn a subprocess")
+
+    monkeypatch.setattr(harrier_eval.subprocess, "run", boom)
+    code = four_arm_eval.main(
+        [
+            "--track",
+            "personal",
+            "--run-stages",
+            "--corpus",
+            str(tmp_path / "corpus"),
+            "--scratch-root",
+            str(tmp_path / "scratch"),
+            "--dry-run",
+            "--json",
+        ]
+    )
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["db_path"] == str(tmp_path / "scratch" / "personal.db")
+    assert payload["commands"]
+    for command in payload["commands"]:
+        assert command["stage"]
+        assert command["argv"]
+        assert all(key.startswith("SIF_") for key in command["env"])
