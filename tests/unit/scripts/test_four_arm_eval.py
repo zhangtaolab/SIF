@@ -518,9 +518,7 @@ def test_default_hybrid_arm_reproduces_snapshot(committed_artifact):
     heldout = snapshot["heldout"]
     assert proof["matches"] is True
     assert proof["baseline"] == "tests/fixtures/bench/heldout_defaults.json"
-    assert proof["hybrid_arm_heldout_ndcg_at_10"] == pytest.approx(
-        heldout["ndcg_at_10"], abs=1e-9
-    )
+    assert proof["hybrid_arm_heldout_ndcg_at_10"] == pytest.approx(heldout["ndcg_at_10"], abs=1e-9)
     assert proof["snapshot_ndcg_at_10"] == pytest.approx(heldout["ndcg_at_10"], abs=1e-9)
     assert abs(proof["abs_diff"]) <= 1e-9
     assert proof["hybrid_arm_heldout_hit_at_10"] == pytest.approx(0.85, abs=1e-9)
@@ -571,7 +569,11 @@ def test_anchor_route_equals_literal_anchor_terms():
             default_search_type="bm25",
             parse_prefix=False,
         )
-        assert literal_pipeline.search("vec: kelpri protocol", options)
+        # Literal mode never routes: no RuntimeError, no vector leg. The bare
+        # "vec" token is absent from the corpus, so the AND-chain is empty; a
+        # colon-bearing text whose tokens ARE indexed still returns rows.
+        assert literal_pipeline.search("vec: kelpri protocol", options) == []
+        assert literal_pipeline.search("kelpri: protocol", options)
     finally:
         conn.close()
 

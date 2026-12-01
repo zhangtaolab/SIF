@@ -808,6 +808,101 @@ def _fixture_declaration() -> dict[str, Any]:
     }
 
 
+def default_proof(
+    split_results: Mapping[str, Mapping[str, ArmResult]],
+    *,
+    snapshot: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Prove the default hybrid arm reproduces the held-out snapshot (D-13).
+
+    The comparison object is ``tests/fixtures/bench/heldout_defaults.json``.
+    ``bench/b0.json`` is a BM25-only saved run and is never the default
+    baseline. ``snapshot`` is injectable so a test can prove a changed value
+    fails; a real run always reads the committed file.
+    """
+    if snapshot is None:
+        with open(SNAPSHOT_PATH, encoding="utf-8") as handle:
+            snapshot = json.load(handle)
+    report = split_results["heldout"]["hybrid"].report
+    recorded = snapshot["heldout"]
+    abs_diff = abs(report.ndcg_at_10 - recorded["ndcg_at_10"])
+    matches = abs_diff <= SNAPSHOT_TOLERANCE and report.hit_at_10 == recorded["hit_at_10"]
+    return {
+        "baseline": "tests/fixtures/bench/heldout_defaults.json",
+        "hybrid_arm_heldout_ndcg_at_10": report.ndcg_at_10,
+        "snapshot_ndcg_at_10": recorded["ndcg_at_10"],
+        "abs_diff": abs_diff,
+        "hybrid_arm_heldout_hit_at_10": report.hit_at_10,
+        "snapshot_hit_at_10": recorded["hit_at_10"],
+        "tolerance": SNAPSHOT_TOLERANCE,
+        "matches": matches,
+        "note": (
+            "bench/b0.json is a BM25-only saved run, not the default baseline; "
+            "the default hybrid arm is compared with the held-out snapshot."
+        ),
+    }
+
+
+def build_literal_arms(
+    conn: sqlite3.Connection,
+    *,
+    embedder: Any,
+    embedding_dim: int,
+    identity_check: Callable[[sqlite3.Connection], Any] | None = None,
+) -> dict[str, Callable[[str], list[Any]]]:
+    """Build the personal-track arms with literal-mode pipelines (Pitfall 7).
+
+    Every pipeline uses ``parse_prefix=False`` so a query or title that starts
+    with ``vec:``/``hyde:``/``lex:``/``anchor:`` stays literal text. ``lex`` and
+    ``anchor`` route through the bm25 pipeline, ``hybrid``/``hybrid+anchor``
+    through the hybrid pipeline, and ``vec+anchor`` through the vector pipeline.
+    Anchors enter only through ``SearchOptions.anchor_terms`` (D-07).
+    """
+    from sif.core.models import SearchOptions  # noqa: PLC0415 - deferred sif import
+    from sif.search.anchor import derive_rule_anchors  # noqa: PLC0415
+    from sif.search.hybrid import SearchPipeline  # noqa: PLC0415
+
+    base = SearchOptions(limit=EVAL_K, include_content=False, include_highlights=False)
+    pipelines = {
+        "bm25": SearchPipeline(
+            conn,
+            embedder=embedder,
+            embedding_dim=embedding_dim,
+            default_search_type="bm25",
+            parse_prefix=False,
+            identity_check=identity_check,
+        ),
+        "hybrid": SearchPipeline(
+            conn,
+            embedder=embedder,
+            embedding_dim=embedding_dim,
+            default_search_type="hybrid",
+            parse_prefix=False,
+            identity_check=identity_check,
+        ),
+        "vector": SearchPipeline(
+            conn,
+            embedder=embedder,
+            embedding_dim=embedding_dim,
+            default_search_type="vector",
+            parse_prefix=False,
+            identity_check=identity_check,
+        ),
+    }
+
+    def anchored(pipeline: Any, query: str) -> list[Any]:
+        options = replace(base, anchor_terms=derive_rule_anchors(query))
+        return pipeline.search(query, options)
+
+    return {
+        "lex": lambda query: pipelines["bm25"].search(query, base),
+        "anchor": lambda query: anchored(pipelines["bm25"], query),
+        "hybrid": lambda query: pipelines["hybrid"].search(query, base),
+        "hybrid+anchor": lambda query: anchored(pipelines["hybrid"], query),
+        "vec+anchor": lambda query: anchored(pipelines["vector"], query),
+    }
+
+
 def _skipped_committed_block(adequacy: Mapping[str, Any]) -> dict[str, Any]:
     """Return the committed block when tuning adequacy fails (D-03 stage order).
 
@@ -830,6 +925,7 @@ def _skipped_committed_block(adequacy: Mapping[str, Any]) -> dict[str, Any]:
         "queries": queries,
         "tuning_adequacy": dict(adequacy),
         "tuning_ranking": None,
+        "default_proof": None,
         "arms": {},
         "main_pair": None,
         "secondary_pair": None,
@@ -863,6 +959,12 @@ def run_committed_track() -> tuple[int, dict[str, Any]]:
                 arm: evaluate_arm(split, search_fn) for arm, search_fn in functions.items()
             }
             split_items[split] = split_results[split][MAIN_PAIR[0]].items
+        proof = default_proof(split_results)
+        if not proof["matches"]:
+            raise ValueError(
+                "default hybrid arm does not reproduce the held-out snapshot "
+                f"(abs diff {proof['abs_diff']:.12f}); refusing to continue"
+            )
         arms = {
             split: {
                 arm: {**arm_summary(result), "definition": ARM_DEFINITIONS[arm]}
@@ -908,6 +1010,7 @@ def run_committed_track() -> tuple[int, dict[str, Any]]:
         },
         "tuning_adequacy": adequacy,
         "tuning_ranking": tuning_ranking_block(split_results),
+        "default_proof": proof,
         "arms": arms,
         "main_pair": main_pair,
         "secondary_pair": secondary_pair,
@@ -1105,6 +1208,7 @@ def render_report(  # noqa: C901, PLR0912 - one straight-line renderer per repor
     costs = committed.get("costs") or {}
     adequacy = committed.get("tuning_adequacy") or {}
     ranking = committed.get("tuning_ranking") or {}
+    proof = committed.get("default_proof") or {}
     diagnostics = artifact.get("diagnostics", {}).get("vec_anchor_gain_gap", {})
     latency = artifact.get("latency", {}).get("committed_fixture", {})
     reasons = ", ".join(artifact["rule"].get("reasons", [])) or "none"
@@ -1190,6 +1294,18 @@ def render_report(  # noqa: C901, PLR0912 - one straight-line renderer per repor
             )
     lines.extend(
         [
+            "",
+            "### Default proof",
+            "",
+            "| metric | hybrid arm (held-out) | snapshot | abs diff |",
+            "|---|---|---|---|",
+            f"| nDCG@10 | {_fmt(proof.get('hybrid_arm_heldout_ndcg_at_10'))} | "
+            f"{_fmt(proof.get('snapshot_ndcg_at_10'))} | {_fmt(proof.get('abs_diff'))} |",
+            f"| Hit@10 | {_fmt(proof.get('hybrid_arm_heldout_hit_at_10'))} | "
+            f"{_fmt(proof.get('snapshot_hit_at_10'))} | |",
+            "",
+            f"Baseline: {proof.get('baseline')}. Tolerance: {proof.get('tolerance')}. "
+            f"Matches: {proof.get('matches')}. {proof.get('note', '')}",
             "",
             "### Diagnostic arm and gain gap",
             "",
