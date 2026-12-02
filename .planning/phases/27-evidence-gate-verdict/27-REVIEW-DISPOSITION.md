@@ -3,10 +3,6 @@ phase: 27
 review: 27-REVIEW.md
 titles: json
 findings:
-  - id: WR-02
-    severity: warning
-    disposition: fixed
-    title: "Artifact/report limitation still says the personal track has not supplied N ≥ 101, but it ran with N = 114"
   - id: WR-04
     severity: warning
     disposition: open
@@ -34,7 +30,15 @@ findings:
   - id: WR-11
     severity: warning
     disposition: open
-    title: "A DB-open `ClickException` is recorded as `no_embedder`"
+    title: "Every `ClickException` in the replay is recorded as `no_embedder`, including DB-open and identity-mismatch failures"
+  - id: WR-12
+    severity: warning
+    disposition: open
+    title: "`merge_personal`'s preconditions are enforced only after the full personal stage budget runs"
+  - id: WR-13
+    severity: warning
+    disposition: open
+    title: "The authoritative committed artifact is never verified by any test"
   - id: IN-01
     severity: info
     disposition: open
@@ -43,10 +47,6 @@ findings:
     severity: info
     disposition: open
     title: "Generality without instantiation — the `personal` parameter of `committed_artifact` has no caller"
-  - id: IN-03
-    severity: info
-    disposition: fixed
-    title: "Docs say the personal gate has \"two held-out conditions\" while three fail"
   - id: IN-04
     severity: info
     disposition: open
@@ -59,6 +59,18 @@ findings:
     severity: info
     disposition: open
     title: "`--force` on the committed track also discards the recorded personal verdict block"
+  - id: IN-08
+    severity: info
+    disposition: open
+    title: "The docs' blanket provenance sentence overstates what comes from the artifact"
+  - id: WR-02
+    severity: warning
+    disposition: fixed
+    title: "Artifact/report limitation still says the personal track has not supplied N ≥ 101, but it ran with N = 114"
+  - id: IN-03
+    severity: info
+    disposition: fixed
+    title: "Docs say the personal gate has \"two held-out conditions\" while three fail"
   - id: CR-01
     severity: critical
     disposition: fixed
@@ -79,16 +91,15 @@ findings:
     severity: warning
     disposition: fixed
     title: "The documented committed reproduction command exits 2 on the committed evidence, not the documented exit 3"
-open: 12
-total: 19
-recorded: 2026-12-01T14:39:20.826Z
+open: 15
+total: 22
+recorded: 2026-12-02T01:24:31.918Z
 ---
 
 # Phase 27: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-02 | warning | fixed | quick 261201-x11 (969f7c07: the below-floor limitation speaks for the committed track only, in the script, the regenerated artifact, the report and the docs; the modified limitation test was RED before the fix) |
 | WR-04 | warning | open | - |
 | WR-05 | warning | open | - |
 | WR-06 | warning | open | - |
@@ -96,12 +107,16 @@ recorded: 2026-12-01T14:39:20.826Z
 | WR-08 | warning | open | - |
 | WR-10 | warning | open | - |
 | WR-11 | warning | open | - |
+| WR-12 | warning | open | - |
+| WR-13 | warning | open | - |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
-| IN-03 | info | fixed | quick 261201-x11 (969f7c07: the docs sentence names the three failing held-out conditions, the CI excluding zero, the 0.01 epsilon and the 1/N floor) |
 | IN-04 | info | open | - |
 | IN-05 | info | open | - |
 | IN-07 | info | open | - |
+| IN-08 | info | open | - |
+| WR-02 | warning | fixed | quick 261201-x11 (969f7c07: the below-floor limitation speaks for the committed track only, in the script, the regenerated artifact, the report and the docs; the modified limitation test was RED before the fix) (not in the current review) |
+| IN-03 | info | fixed | quick 261201-x11 (969f7c07: the docs sentence names the three failing held-out conditions, the CI excluding zero, the 0.01 epsilon and the 1/N floor) (not in the current review) |
 | CR-01 | critical | fixed | quick 261201-sf4 (3f594c9c: a personal block counts as ran only on status ran, an insufficient or unknown status records one reason; two exact-reason tests were RED before the fix) (not in the current review) |
 | CR-02 | critical | fixed | quick 261201-sf4 (3f594c9: the dry run prints the pinned ranking keys only and the stage environment drops SIF_ANCHOR_API_KEY and SIF_ANCHOR_API_BASE; test_personal_dry_run_never_echoes_credentials was RED before the fix) (not in the current review) |
 | WR-01 | warning | fixed | quick 261201-sf4 (3f594c9: content_digest strips the nested personal latency; test_personal_latency_never_enters_the_content_digest was RED before the fix, and two replays share one content_sha256) (not in the current review) |
