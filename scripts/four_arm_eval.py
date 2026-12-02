@@ -882,16 +882,6 @@ def merge_personal(
     return code, artifact
 
 
-def _classify_personal_value_error(exc: ValueError) -> str:
-    """Map a saved-run/value failure to its insufficient reason code."""
-    message = str(exc)
-    if "Corpus fingerprint mismatch" in message:
-        return INSUFFICIENT_FINGERPRINT_MISMATCH
-    if "target is missing" in message:
-        return INSUFFICIENT_TARGET_UNRESOLVED
-    return INSUFFICIENT_SAVED_RUN_INVALID
-
-
 def _llm_anchor_gguf_error(path: Path | None) -> str | None:
     """Return the refusal line for an unusable ``--llm-anchor-gguf``, or ``None``."""
     if path is None:
@@ -1002,7 +992,12 @@ def _replay_saved_personal(  # noqa: PLR0913 - the replay's explicit inputs
     force: bool,
     roots: Sequence[Path] = (),
 ) -> tuple[int, dict[str, Any]]:
-    """Replay a saved run: pre-model refusals first, then the embedder."""
+    """Replay a saved run: pre-model refusals first, then the embedder.
+
+    Only the saved-run load, the corpus fingerprint check and the target
+    resolution are translated to insufficient reasons; any other ``ValueError``
+    is an internal invariant failure and propagates to ``main``'s exit-1 path.
+    """
     import click  # noqa: PLC0415 - deferred import keeps the module stdlib-only
 
     from sif.cli.error_handling import open_initialized_database  # noqa: PLC0415
@@ -1023,11 +1018,27 @@ def _replay_saved_personal(  # noqa: PLR0913 - the replay's explicit inputs
         return EXIT_REFUSED, {}
     try:
         saved = load_saved_run(saved_run)
+    except ValueError as exc:
+        block = insufficient_personal_block(INSUFFICIENT_SAVED_RUN_INVALID, exc, roots=roots)
+        return merge_personal(out_dir=out_dir, personal=block, force=force)
+    try:
         with open_initialized_database(db_path, Database) as db_obj:
             conn = db_obj.connection
             metadata = load_document_metadata(conn, None)
-            require_matching_corpus(saved, metadata)
-            resolve_saved_targets(saved, conn)
+            try:
+                require_matching_corpus(saved, metadata)
+            except ValueError as exc:
+                block = insufficient_personal_block(
+                    INSUFFICIENT_FINGERPRINT_MISMATCH, exc, roots=roots
+                )
+                return merge_personal(out_dir=out_dir, personal=block, force=force)
+            try:
+                resolve_saved_targets(saved, conn)
+            except ValueError as exc:
+                block = insufficient_personal_block(
+                    INSUFFICIENT_TARGET_UNRESOLVED, exc, roots=roots
+                )
+                return merge_personal(out_dir=out_dir, personal=block, force=force)
 
             from sif.cli.commands import eval as sif_eval  # noqa: PLC0415
             from sif.config.settings import get_settings  # noqa: PLC0415
@@ -1053,6 +1064,9 @@ def _replay_saved_personal(  # noqa: PLR0913 - the replay's explicit inputs
                     }
                 )
                 llm_resolver = AnchorResolver(conn, settings)
+            # A ValueError from the replay's own invariants is a bug, not
+            # evidence: it propagates to main's EXIT_FAIL instead of being
+            # rewritten into a legitimate-looking insufficient block (WR-08).
             block = replay_personal_track(
                 conn=conn,
                 saved=saved,
@@ -1064,9 +1078,6 @@ def _replay_saved_personal(  # noqa: PLR0913 - the replay's explicit inputs
             )
     except click.ClickException as exc:
         block = insufficient_personal_block(INSUFFICIENT_NO_EMBEDDER, exc, roots=roots)
-        return merge_personal(out_dir=out_dir, personal=block, force=force)
-    except ValueError as exc:
-        block = insufficient_personal_block(_classify_personal_value_error(exc), exc, roots=roots)
         return merge_personal(out_dir=out_dir, personal=block, force=force)
     return merge_personal(
         out_dir=out_dir,

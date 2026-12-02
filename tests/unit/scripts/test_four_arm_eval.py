@@ -1730,6 +1730,61 @@ def test_invalid_saved_run_is_recorded_with_its_reason(tmp_path, monkeypatch, co
     assert artifact["decision"] == "keep-default"
 
 
+def test_internal_replay_value_error_is_never_recorded_as_insufficient(
+    tmp_path, monkeypatch, capsys, committed_artifact
+):
+    """A ValueError from the replay's own invariants fails loudly, not as evidence (WR-08)."""
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    artifact_path = tmp_path / "anchor-verdict.json"
+    before = artifact_path.read_bytes()
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    conn = four_arm_eval.build_committed_db()
+    try:
+        saved = _bench_saved_run(conn)
+        saved_path = scratch / "saved.json"
+        write_saved_run(saved, saved_path)
+
+        @contextlib.contextmanager
+        def fake_open(_path: Any, _cls: Any) -> Any:
+            yield SimpleNamespace(connection=conn)
+
+        def fake_embedder(*_args: Any, **_kwargs: Any) -> Any:
+            return SimpleNamespace(model=object()), 32, None, None
+
+        def internal_bug(**_kwargs: Any) -> Any:
+            raise ValueError("saved queries and both metric series must have equal lengths")
+
+        monkeypatch.setattr(error_handling, "open_initialized_database", fake_open)
+        monkeypatch.setattr(sif_eval, "_load_embedder", fake_embedder)
+        monkeypatch.setattr(four_arm_eval, "build_literal_arms", lambda *_args, **_kwargs: {})
+        monkeypatch.setattr(four_arm_eval, "replay_personal_track", internal_bug)
+
+        code = four_arm_eval.main(
+            [
+                "--track",
+                "personal",
+                "--scratch-root",
+                str(scratch),
+                "--saved-run",
+                str(saved_path),
+                "--db",
+                str(scratch / "personal.db"),
+                "--out-dir",
+                str(tmp_path),
+            ]
+        )
+    finally:
+        conn.close()
+
+    assert code == 1
+    assert (
+        "FAIL: saved queries and both metric series must have equal lengths"
+        in capsys.readouterr().err
+    )
+    assert artifact_path.read_bytes() == before
+
+
 def test_insufficient_detail_redacts_home_roots_and_absolute_paths():
     """Insufficient details redact home, corpus roots and absolute paths."""
     fake_root = Path("/opt/nonexistent-corpus")
