@@ -13,7 +13,8 @@ created: "2026-11-30"
 
 > Per-phase validation contract for feedback sampling during execution. This map was
 > reconciled against the written plans and audited on 2026-12-01 (see Audit Findings),
-> then re-audited the same day after the review fix `3f594c9c` (see Re-audit).
+> then re-audited the same day after the review fix `3f594c9c` (see Re-audit), and again
+> on 2026-12-02 after the review fix `969f7c07` (see Re-audit (2026-12-02)).
 
 ---
 
@@ -251,6 +252,43 @@ scripts` are clean. The instrument's battery is 59 passed in about 15 seconds. T
 local form is 3440 passed, 1 skipped at 94.17% coverage (237 seconds). The committed evidence under
 `bench/` is untouched.
 
+### Re-audit (2026-12-02, after review fixes round 2)
+
+**Why.** Quick task `261201-x11` (`969f7c07`) closed review findings WR-02 and IN-03. The
+below-floor `build_limitation` text now speaks for the committed track only
+(`scripts/four_arm_eval.py:1942-1952`, one line shorter than the audited version), the test that
+pins it was changed first, and the docs sentence names the three failing held-out conditions. The
+fix also regenerated the committed evidence with the changed instrument.
+
+**Method.** The fix hunk and its test change were read. The pre-fix `build_limitation` was restored
+in memory as a module attribute (the file on disk was never edited) and the changed test was run
+against it. Line coverage of the instrument was re-measured, and every map `-k` row was re-checked
+against the 59-test file; the changed test keeps its name, so its 27-02-01 row still selects it.
+
+**Result.** No gap. The changed behaviour has a test that fails without it: with the pre-fix text,
+`test_limitation_text_names_both_sides_of_the_heldout_floor` fails at
+`assert four_arm_eval.build_limitation(20) == below`, and the test now also asserts that no
+limitation output mentions the personal track.
+
+| Check | After the 2026-12-01 re-audit | After `969f7c07` |
+|-------|-------------------------------|------------------|
+| Tests in the file | 59 | 59 |
+| Lines of the instrument executed | 925 of 947 (98%) | 925 of 947 (98%) |
+| Pre-fix `build_limitation` mutant | — | killed by the changed test |
+| Tests selected by at least one map row | 59 of 59 | 59 of 59 |
+
+**Digests re-checked.** `scripts/four_arm_eval.py` SHA-256 `261fb0575682…` equals the artifact's
+`reproducibility.instrument_sha256`; the merged artifact's `content_sha256` is `bbb3f31b6328…`, and
+`docs/benchmarking.md:497` cites both prefixes. The committed artifact's `limitation` string is the
+new committed-track-only text.
+
+**IN-03 is documentation only.** No measured number changed; the three failing held-out conditions
+named in `docs/benchmarking.md` were cross-read against the artifact's committed gate block. Docs
+prose has no runtime behaviour to pin; the 27-05-01 row's docs gates remain its coverage.
+
+**Gates on the re-audited tree.** The instrument's battery is 59 passed in about 17 seconds (Python
+3.10 `.venv`). The full suite was not re-run in this audit; the phase verifier runs it.
+
 ---
 
 ## Validation Sign-Off
@@ -283,3 +321,11 @@ local form is 3440 passed, 1 skipped at 94.17% coverage (237 seconds). The commi
 | Escalated | 0 |
 | Tasks | 11 |
 | Tests added | 1 |
+
+## Validation Audit 2026-12-02
+
+| Metric | Count |
+|---|---|
+| Gaps found | 0 |
+| Resolved | 0 |
+| Escalated | 0 |
