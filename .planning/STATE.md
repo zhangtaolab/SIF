@@ -5,11 +5,11 @@ milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRE
 current_phase: 27
 current_phase_name: Evidence Gate & Verdict
 status: completed
-stopped_at: "Phase 27 re-verified `passed` 12/12 on 2026-12-02 after quick task 261201-x11 (969f7c07) and the refreshed validation/security records. This run stopped by the recorded blocking constraint before update_roadmap: STATE already reads all phases of v1.3 complete, so phase.complete and the transition (which would auto-invoke the irreversible milestone archive) must not run. Next is the owner's decision: push and ship, or /gsd-complete-milestone v1.3. Nothing after 7a43183d is pushed."
-last_updated: "2026-12-02T01:35:03.352Z"
+stopped_at: "Phase 27 code-review fix round 3: all 9 warning findings fixed in 0808f59d..6120a261 (11 new tests; full suite 3496 passed / 1 skipped / 95.16%), fix report a6929d3b, disposition d6427e08. The instrument changed, so the committed evidence's instrument_sha256 (artifact records 261fb0575682…, script is now 8bf3874120ce…) and 27-VERIFICATION.md (stale on scripts/four_arm_eval.py and its test) must be regenerated and re-verified before /gsd-complete-milestone v1.3. Next: regenerate the evidence trio, re-merge the saved personal run by replay, then /gsd-execute-phase 27 and stop after the verifier. Nothing after 7a43183d is pushed."
+last_updated: "2026-12-02T01:52:56.125Z"
 last_activity: 2026-12-02
-last_activity_desc: Phase 27 re-verified `passed` 12/12; v1.3 close-out awaits the owner
-state_head: 7567801ebbc325bef4b85ffb85d091b28efb8e8e
+last_activity_desc: Phase 27 review fix round 3 (9 warnings); evidence and verification need regeneration
+state_head: d6427e08ee4400105c584381cf3d8965546cf539
 progress:
   total_phases: 3
   completed_phases: 3
@@ -32,8 +32,8 @@ progress:
 
 Phase: 27 (Evidence Gate & Verdict)
 Plan: 6 of 6 complete — this is the last phase of v1.3
-Status: All phases of v1.3 complete — Phase 27 re-verified `passed` (12/12 must-haves) on 2026-12-02 (`7567801e`) with UAT 36/36 complete; `27-VALIDATION.md` and `27-SECURITY.md` were re-audited the same day, the incremental code review recorded 15 open advisory findings (0 critical), and the regression gate ran the full suite 3485 passed / 1 skipped at 95.16%. The run stopped before `update_roadmap` by the recorded blocking constraint. Milestone completion and archiving (`/gsd-complete-milestone v1.3`) wait for the owner; nothing after `7a43183d` is pushed.
-Last activity: 2026-12-02 - `/gsd-execute-phase 27` resumed at the phase gates: Nyquist State A re-audit after `969f7c07` with no new gap (`0aad3bfc`); security State A re-audit with line and digest citations refreshed, `threats_open: 0` (`51e67bf3`); UI review not applicable; incremental code review over the three-file delta (`106f0b9b`, disposition `124defcb`) with 15 open advisory findings, 0 critical; regression gate full suite 3485 passed / 1 skipped / 95.16%; the verifier regenerated `27-VERIFICATION.md` `passed` 12/12 (`7567801e`, fingerprint `v4:sha256:95c39bfb…`). The run stopped before `update_roadmap`, so the transition did not run. Before that, 2026-12-02 - `/gsd-execute-phase 26` re-verified Phase 26 `passed` 7/7 (`8b564f85`). 2026-12-01 - `/gsd-verify-work 27`: Claude-run UAT (36/36), verification canonicalized to `passed`, Phase 27 marked complete in ROADMAP.md; PROJECT.md and this file updated for the transition.
+Status: All phases of v1.3 complete, but Phase 27 is stale again after code-review fix round 3: all 9 warning findings were fixed (`0808f59d..6120a261`, 11 new tests, full suite 3496 passed / 1 skipped at 95.16%, `a6929d3b` fix report, `d6427e08` disposition). The instrument changed, so the committed artifact's `instrument_sha256` and `27-VERIFICATION.md` must be regenerated and re-verified before `/gsd-complete-milestone v1.3`; 6 Info-tier findings remain open by scope. Nothing after `7a43183d` is pushed.
+Last activity: 2026-12-02 - `/gsd-code-review 27 --fix`: all 9 warning findings fixed atomically (`0808f59d` WR-04 … `6120a261` WR-13; 11 new tests), scoped battery 70 passed, full suite 3496 passed / 1 skipped / 95.16%, ruff/format clean; fix report `a6929d3b`, disposition reconciled to 6 open (Info only) in `d6427e08`. The instrument digest moved `261fb0575682…` → `8bf3874120ce…`, so the committed evidence and `27-VERIFICATION.md` are stale and need the documented regeneration (committed track + personal replay) and a verifier re-run. Before that, 2026-12-02 - `/gsd-execute-phase 27` re-verified Phase 27 `passed` 12/12 (`7567801e`). 2026-12-01 - `/gsd-verify-work 27`: Claude-run UAT (36/36), verification canonicalized to `passed`, Phase 27 marked complete in ROADMAP.md.
 
 
 ## Performance Metrics
@@ -511,8 +511,8 @@ Recent (v1.2 scoping, locked 2026-11-13):
 
 ## Session Continuity
 
-Last session: 2026-12-02T01:35:03.312Z
-Stopped at: Phase 27 re-verified `passed` 12/12 on 2026-12-02 after quick task 261201-x11 (969f7c07) and the refreshed validation/security records. This run stopped by the recorded blocking constraint before update_roadmap: STATE already reads all phases of v1.3 complete, so phase.complete and the transition (which would auto-invoke the irreversible milestone archive) must not run. Next is the owner's decision: push and ship, or /gsd-complete-milestone v1.3. Nothing after 7a43183d is pushed.
+Last session: 2026-12-02T01:52:56.040Z
+Stopped at: Phase 27 code-review fix round 3: all 9 warning findings fixed in 0808f59d..6120a261 (11 new tests; full suite 3496 passed / 1 skipped / 95.16%), fix report a6929d3b, disposition d6427e08. The instrument changed, so the committed evidence's instrument_sha256 (artifact records 261fb0575682…, script is now 8bf3874120ce…) and 27-VERIFICATION.md (stale on scripts/four_arm_eval.py and its test) must be regenerated and re-verified before /gsd-complete-milestone v1.3. Next: regenerate the evidence trio, re-merge the saved personal run by replay, then /gsd-execute-phase 27 and stop after the verifier. Nothing after 7a43183d is pushed.
 Resume file: None
 
 - **Phase 26 re-verified (2026-12-02):** `/gsd-execute-phase 26` answered `resume-at-gates` for the report left `stale` by 27-05's two docs edits and ran the gates in order: Nyquist State A re-audit with no new gap (`0c6d32a5`), threat register re-verified 14/14 closed with the T-26-10 evidence note corrected (`1d266e32`), UI review not applicable, code review gate with no reviewer dispatch because no Phase 26 source changed since its last review (evidence in the ledger's Notes; the gate's disposition builder clobbered the ledger once and it was restored, `d8cda48c` then `13bf1b04`), regression gate 95 passed on four prior-phase files. The verifier regenerated `26-VERIFICATION.md`: `passed`, 7/7 must-haves, the owner's 2026-11-28 override unchanged, fingerprint `v4:sha256:2328f79d9bb6…` (`8b564f85`). The run stopped before `update_roadmap`; the transition did not run. Left for the owner: truth 7's `ty check src/sif` is an advisory, not an override; the covered set lost `tests/test_ci_workflows.py`; do not run the disposition builder on Phase 26 again until `26-REVIEW.md` is agent-written. Next: Phase 27 only, in a fresh session — `/gsd-secure-phase 27`, `/gsd-validate-phase 27`, then `/gsd-execute-phase 27` stopped after the verifier writes the report — then the owner's `/gsd-complete-milestone v1.3`.
