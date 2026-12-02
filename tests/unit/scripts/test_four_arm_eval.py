@@ -1658,6 +1658,81 @@ def test_unavailable_embedder_is_recorded_as_insufficient(
         conn.close()
 
 
+def test_unopenable_index_is_recorded_as_a_database_failure(
+    tmp_path, monkeypatch, committed_artifact
+):
+    """A DB-open failure is recorded as stage_failed/database_open, never no_embedder (WR-11)."""
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    conn = four_arm_eval.build_committed_db()
+    saved = _bench_saved_run(conn)
+    conn.close()
+    saved_path = tmp_path / "saved.json"
+    write_saved_run(saved, saved_path)
+
+    @contextlib.contextmanager
+    def broken_open(_path: Any, _cls: Any) -> Any:
+        raise click.ClickException(
+            "Cannot open index database at /private/tmp/x.db: permission denied"
+        )
+        yield  # pragma: no cover
+
+    monkeypatch.setattr(error_handling, "open_initialized_database", broken_open)
+    code, artifact = four_arm_eval.run_personal_track(
+        out_dir=tmp_path,
+        scratch_root=tmp_path / "scratch",
+        saved_run=saved_path,
+        db=tmp_path / "scratch" / "personal.db",
+    )
+
+    assert code == 3
+    personal = artifact["tracks"]["personal_corpus"]
+    assert personal["status"] == "insufficient"
+    assert personal["reason"] == "stage_failed"
+    assert "database_open" in personal["detail"]
+    assert "permission denied" in personal["detail"]
+    assert "/private" not in personal["detail"]
+
+
+def test_dimension_mismatch_is_recorded_with_its_own_reason(
+    tmp_path, monkeypatch, committed_artifact
+):
+    """The identity check's ClickException is not reported as no_embedder (WR-11)."""
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    conn = four_arm_eval.build_committed_db()
+    saved = _bench_saved_run(conn)
+    saved_path = tmp_path / "saved.json"
+    write_saved_run(saved, saved_path)
+
+    @contextlib.contextmanager
+    def fake_open(_path: Any, _cls: Any) -> Any:
+        yield SimpleNamespace(connection=conn)
+
+    def fake_embedder(*_args: Any, **_kwargs: Any) -> Any:
+        return SimpleNamespace(model=None), 32, None, object()
+
+    def mismatch(_db: Any, _identity: Any) -> Any:
+        raise click.ClickException("Embedder identity mismatch: stored width 32, current 64")
+
+    monkeypatch.setattr(error_handling, "open_initialized_database", fake_open)
+    monkeypatch.setattr(sif_eval, "_load_embedder", fake_embedder)
+    monkeypatch.setattr(sif_eval, "_search_identity_check", mismatch)
+    try:
+        code, artifact = four_arm_eval.run_personal_track(
+            out_dir=tmp_path,
+            scratch_root=tmp_path / "scratch",
+            saved_run=saved_path,
+            db=tmp_path / "scratch" / "personal.db",
+        )
+    finally:
+        conn.close()
+
+    assert code == 3
+    personal = artifact["tracks"]["personal_corpus"]
+    assert personal["status"] == "insufficient"
+    assert personal["reason"] == "embedder_identity_mismatch"
+    assert "stored width 32" in personal["detail"]
+
+
 def test_unresolved_saved_target_is_recorded_with_its_reason(
     tmp_path, monkeypatch, committed_artifact
 ):

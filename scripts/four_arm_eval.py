@@ -102,6 +102,7 @@ REASON_HELDOUT_BELOW_101 = "personal_heldout_below_101"
 COLLECTION_PREFIX = "phase27"
 INSUFFICIENT_NO_CORPUS = "no_approved_corpus"
 INSUFFICIENT_NO_EMBEDDER = "no_embedder"
+INSUFFICIENT_IDENTITY_MISMATCH = "embedder_identity_mismatch"
 INSUFFICIENT_STAGE_FAILED = "stage_failed"
 INSUFFICIENT_FINGERPRINT_MISMATCH = "corpus_fingerprint_mismatch"
 INSUFFICIENT_SAVED_RUN_INVALID = "saved_run_invalid"
@@ -109,6 +110,7 @@ INSUFFICIENT_TARGET_UNRESOLVED = "saved_target_unresolved"
 INSUFFICIENT_REASONS: tuple[str, ...] = (
     INSUFFICIENT_NO_CORPUS,
     INSUFFICIENT_NO_EMBEDDER,
+    INSUFFICIENT_IDENTITY_MISMATCH,
     INSUFFICIENT_STAGE_FAILED,
     INSUFFICIENT_FINGERPRINT_MISMATCH,
     INSUFFICIENT_SAVED_RUN_INVALID,
@@ -1005,8 +1007,11 @@ def _replay_saved_personal(  # noqa: PLR0913 - the replay's explicit inputs
     """Replay a saved run: pre-model refusals first, then the embedder.
 
     Only the saved-run load, the corpus fingerprint check and the target
-    resolution are translated to insufficient reasons; any other ``ValueError``
-    is an internal invariant failure and propagates to ``main``'s exit-1 path.
+    resolution are translated to their own insufficient reasons; an index-open
+    failure maps to ``stage_failed`` (``stage: database_open``), and the
+    embedder load and the identity check keep ``no_embedder`` and
+    ``embedder_identity_mismatch`` respectively. Any other ``ValueError`` is an
+    internal invariant failure and propagates to ``main``'s exit-1 path.
     """
     import click  # noqa: PLC0415 - deferred import keeps the module stdlib-only
 
@@ -1053,16 +1058,27 @@ def _replay_saved_personal(  # noqa: PLR0913 - the replay's explicit inputs
             from sif.cli.commands import eval as sif_eval  # noqa: PLC0415
             from sif.config.settings import get_settings  # noqa: PLC0415
 
-            manager, dim, _identity, embedder_identity = sif_eval._load_embedder(  # noqa: SLF001
-                get_settings(), False
-            )
+            try:
+                manager, dim, _identity, embedder_identity = sif_eval._load_embedder(  # noqa: SLF001
+                    get_settings(), False
+                )
+            except click.ClickException as exc:
+                block = insufficient_personal_block(INSUFFICIENT_NO_EMBEDDER, exc, roots=roots)
+                return merge_personal(out_dir=out_dir, personal=block, force=force)
+            try:
+                identity_check = sif_eval._search_identity_check(  # noqa: SLF001
+                    db_obj, embedder_identity
+                )
+            except click.ClickException as exc:
+                block = insufficient_personal_block(
+                    INSUFFICIENT_IDENTITY_MISMATCH, exc, roots=roots
+                )
+                return merge_personal(out_dir=out_dir, personal=block, force=force)
             search_fns = build_literal_arms(
                 conn,
                 embedder=manager.model,
                 embedding_dim=dim,
-                identity_check=sif_eval._search_identity_check(  # noqa: SLF001
-                    db_obj, embedder_identity
-                ),
+                identity_check=identity_check,
             )
             if llm_anchor_gguf is not None:
                 from sif.search.anchor import AnchorResolver  # noqa: PLC0415
@@ -1087,7 +1103,11 @@ def _replay_saved_personal(  # noqa: PLR0913 - the replay's explicit inputs
                 required_languages=require_languages,
             )
     except click.ClickException as exc:
-        block = insufficient_personal_block(INSUFFICIENT_NO_EMBEDDER, exc, roots=roots)
+        block = insufficient_personal_block(
+            INSUFFICIENT_STAGE_FAILED,
+            {"stage": "database_open", "error": str(exc)},
+            roots=roots,
+        )
         return merge_personal(out_dir=out_dir, personal=block, force=force)
     return merge_personal(
         out_dir=out_dir,
