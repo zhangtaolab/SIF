@@ -142,6 +142,9 @@ CONDITION_COMMITTED_HELDOUT_POSITIVE = "committed_heldout_positive"
 
 PHASE25_MECHANISM = "RRF fusion of one BM25 probe per derived anchor (Phase 25 spike)"
 SHIPPED_ROUTE_MECHANISM = "single-leg OR-alternative FTS MATCH (Phase 26)"
+PERSONAL_ANCHOR_SOURCE = (
+    "derive_rule_anchors (pure function, injected via SearchOptions.anchor_terms)"
+)
 ADEQUACY_RULE = (
     "passed when mean delta > 0 and helped > hurt; this confirms the injection "
     "direction on the tuning split only and never reads held-out or decides the verdict"
@@ -547,12 +550,19 @@ def _arm_resolution(pipelines: Mapping[str, Any], arm: str) -> Any:
     return getattr(pipeline, "last_anchor_resolution", None) if pipeline is not None else None
 
 
-def cost_summary(arm: str, resolution: Any = None) -> dict[str, Any]:
+def cost_summary(
+    arm: str,
+    resolution: Any = None,
+    *,
+    anchor_source: str | None = None,
+) -> dict[str, Any]:
     """Return the honest cost row for one arm.
 
     The rules backend is a pure function: it never touches ``llm_cache``, so
     generator calls and cache hits are recorded as zero and ``cache_hit_rate``
-    is ``None`` -- never a fabricated 100% hit rate.
+    is ``None`` -- never a fabricated 100% hit rate. ``anchor_source`` names the
+    actual injection path for an anchor arm whose mechanism is not the shipped
+    ``anchor:`` route (the personal track's injected ``anchor_terms``).
     """
     if arm == "anchor":
         return {
@@ -561,7 +571,9 @@ def cost_summary(arm: str, resolution: Any = None) -> dict[str, Any]:
             "cache_hits": resolution.cache_hits if resolution is not None else 0,
             "cache_hit_rate": None,
             "fallback_reason": resolution.fallback_reason if resolution is not None else None,
-            "anchor_source": "SearchPipeline.last_anchor_resolution (anchor: route)",
+            "anchor_source": (
+                anchor_source or "SearchPipeline.last_anchor_resolution (anchor: route)"
+            ),
         }
     if arm in ("hybrid+anchor", "vec+anchor"):
         return {
@@ -570,9 +582,7 @@ def cost_summary(arm: str, resolution: Any = None) -> dict[str, Any]:
             "cache_hits": 0,
             "cache_hit_rate": None,
             "fallback_reason": None,
-            "anchor_source": (
-                "derive_rule_anchors (pure function, injected via SearchOptions.anchor_terms)"
-            ),
+            "anchor_source": PERSONAL_ANCHOR_SOURCE,
         }
     return {
         "backend": None,
@@ -1817,7 +1827,17 @@ def replay_personal_track(  # noqa: PLR0913 - the runbook's explicit evidence in
     rules_resolution = SimpleNamespace(
         backend="rules", generator_calls=0, cache_hits=0, fallback_reason=None
     )
-    costs = {arm: cost_summary(arm, rules_resolution if arm == "anchor" else None) for arm in ARMS}
+    # The personal track's ``anchor`` arm injects derived anchors through
+    # ``SearchOptions.anchor_terms``; it never traverses the shipped ``anchor:``
+    # route, so the cost row must not claim that route's source (WR-10).
+    costs = {
+        arm: cost_summary(
+            arm,
+            rules_resolution if arm == "anchor" else None,
+            anchor_source=PERSONAL_ANCHOR_SOURCE,
+        )
+        for arm in ARMS
+    }
     if llm_resolver is None:
         llm_generator_arm: dict[str, Any] = {
             "status": "not_run",

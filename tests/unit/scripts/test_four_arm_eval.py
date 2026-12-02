@@ -400,6 +400,9 @@ def test_per_language_is_insufficient_and_costs_are_zero(committed_artifact):
         assert costs[arm]["fallback_reason"] is None
     for arm in ("lex", "hybrid"):
         assert costs[arm]["backend"] is None
+    assert costs["anchor"]["anchor_source"] == (
+        "SearchPipeline.last_anchor_resolution (anchor: route)"
+    )
 
 
 def test_latency_fields_are_present_and_non_negative(committed_artifact):
@@ -1928,6 +1931,11 @@ def test_report_renders_the_personal_block_gate_rows(tmp_path, committed_artifac
         )
     finally:
         conn.close()
+    # The personal anchor arm is the literal injected-terms arm, not the
+    # shipped ``anchor:`` route, and its cost row must say so (WR-10).
+    assert block["costs"]["anchor"]["anchor_source"] == (
+        "derive_rule_anchors (pure function, injected via SearchOptions.anchor_terms)"
+    )
     code, artifact = four_arm_eval.merge_personal(out_dir=tmp_path, personal=block)
     report = (tmp_path / "27-VERDICT.md").read_text(encoding="utf-8")
 
