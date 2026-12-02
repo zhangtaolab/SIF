@@ -9,23 +9,23 @@ findings:
     title: "`redact_paths` does not redact Windows absolute paths (privacy control fails off-POSIX)"
   - id: WR-05
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The personal stage table cannot resume — `collection add` fails on a reused scratch DB"
   - id: WR-06
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The overwrite guard's identity omits `saved_run_sha256` and `query_set_fingerprint`"
   - id: WR-07
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`--llm-anchor-gguf` is validated only after the full personal stage budget is spent"
   - id: WR-08
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Broad `except ValueError` in the replay launders internal invariant errors as `saved_run_invalid`"
   - id: WR-10
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Personal-track `anchor` cost records the wrong anchor provenance"
   - id: WR-11
     severity: warning
@@ -33,11 +33,11 @@ findings:
     title: "Every `ClickException` in the replay is recorded as `no_embedder`, including DB-open and identity-mismatch failures"
   - id: WR-12
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`merge_personal`'s preconditions are enforced only after the full personal stage budget runs"
   - id: WR-13
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The authoritative committed artifact is never verified by any test"
   - id: IN-01
     severity: info
@@ -91,9 +91,9 @@ findings:
     severity: warning
     disposition: fixed
     title: "The documented committed reproduction command exits 2 on the committed evidence, not the documented exit 3"
-open: 15
+open: 8
 total: 22
-recorded: 2026-12-02T01:24:31.918Z
+recorded: 2026-12-02T01:48:01.587Z
 ---
 
 # Phase 27: Code Review Disposition
@@ -101,14 +101,14 @@ recorded: 2026-12-02T01:24:31.918Z
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
 | WR-04 | warning | open | - |
-| WR-05 | warning | open | - |
-| WR-06 | warning | open | - |
-| WR-07 | warning | open | - |
-| WR-08 | warning | open | - |
-| WR-10 | warning | open | - |
+| WR-05 | warning | fixed | 27-REVIEW-FIX.md |
+| WR-06 | warning | fixed | 27-REVIEW-FIX.md |
+| WR-07 | warning | fixed | 27-REVIEW-FIX.md |
+| WR-08 | warning | fixed | 27-REVIEW-FIX.md |
+| WR-10 | warning | fixed | 27-REVIEW-FIX.md |
 | WR-11 | warning | open | - |
-| WR-12 | warning | open | - |
-| WR-13 | warning | open | - |
+| WR-12 | warning | fixed | 27-REVIEW-FIX.md |
+| WR-13 | warning | fixed | 27-REVIEW-FIX.md |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-04 | info | open | - |
