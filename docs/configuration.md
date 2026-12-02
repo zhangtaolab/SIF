@@ -274,3 +274,71 @@ python -c "import os; print(os.getenv('SIF_LOG_LEVEL'))"
 - [CLI Reference](cli-reference.md) - Command-line options
 - [Architecture](architecture.md) - System architecture
 - [Development Guide](development.md) - Development configuration
+
+## Environment variables
+
+All SIF settings are exposed as environment variables prefixed with `SIF_`. The `Settings` model in `src/sif/config/settings.py` is configured with `env_prefix="SIF_"`, and pydantic-settings maps each uppercase variable to a lowercase field: `SIF_CHUNK_SIZE` sets `chunk_size`, `SIF_EMBED_BREADCRUMB` sets `embed_breadcrumb`, and so on. Shell variables take precedence over the `.env` file, which in turn takes precedence over built-in defaults (see Configuration Precedence). The exhaustive list of variables, types, and defaults is in Configuration Options; a ready-to-copy subset is in Complete .env Example. There is no `.env.example` file in the repository — use Complete .env Example as the canonical template.
+
+Every variable is optional: `Settings` assigns a default to each field, so SIF starts with no configuration at all. Values are validated when settings load, and an invalid value raises a configuration error before the command runs (see Validation Rules). Use `1`/`0` or `true`/`false` for booleans (for example `SIF_RERANK_ENABLED=1`). Path fields expand a leading `~` via the `expand_path` and `expand_anchor_model_path` validators. `SIF_API_KEY` and `SIF_ANCHOR_API_KEY` are excluded from `repr` and serialized output so they are not echoed by diagnostics.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `SIF_DB_PATH` | No | SQLite index path; defaults to a platform-specific user data directory |
+| `SIF_MODEL_NAME` | No | Embedding model name |
+| `SIF_MODEL_TYPE` | No | Embedding backend (`modelscope`, `sentence_transformers`, `gguf`, `openai`) |
+| `SIF_API_KEY` | No | Credential passed to the OpenAI-compatible embedding client |
+| `SIF_CHUNK_SIZE` | No | Chunk size in tokens (minimum 100) |
+| `SIF_DEFAULT_SEARCH_TYPE` | No | Default search mode (`hybrid`, `bm25`, `vector`) |
+| `SIF_LOG_LEVEL` | No | Logging level |
+| `SIF_MCP_HOST`, `SIF_MCP_PORT` | No | MCP HTTP server bind address and port |
+
+## Config file format
+
+The only configuration file SIF reads is `.env`, a plain-text `KEY=VALUE` file in the current working directory where you invoke `sif`. It is parsed by pydantic-settings (`env_file=".env"`, UTF-8). Keys are the `SIF_*` names listed in Configuration Options, one per line, with no `export` keyword; lines beginning with `#` are comments.
+
+```bash
+# ./.env
+SIF_MODEL_NAME=Qwen/Qwen3-Embedding-0.6B
+SIF_DEFAULT_SEARCH_TYPE=hybrid
+SIF_RERANK_ENABLED=0
+```
+
+There is no path-override variable for this file, and shell environment variables take precedence over its contents.
+
+The repository also ships an `example_config.yaml` at the project root with nested YAML keys (`index_path`, `log_level`, `log_file`, `search`, `indexing`, `collections`, `mcp`, `cli`, `advanced`). Its header suggests copying it to `~/.config/sif/config.yaml`, but the current code does not load that file: `Settings` in `src/sif/config/settings.py` reads only `SIF_*` environment variables and the `.env` file, and `DEFAULT_CONFIG_PATH = "~/.config/sif"` in `src/sif/config/constants.py` is not used to read configuration. Do not rely on values in the YAML file taking effect; confirm with the maintainers whether YAML config support is planned.
+
+## Required vs optional settings
+
+No setting is required for SIF to start. Every field in `Settings` has a default value (or a `default_factory`), so commands run with an empty environment and no `.env` file. Settings fall into three groups:
+
+| Category | Behavior | Examples |
+|----------|----------|----------|
+| No value needed | Built-in defaults are used as-is | `SIF_CHUNK_SIZE`, `SIF_DEFAULT_SEARCH_TYPE`, `SIF_MCP_PORT`, `SIF_LOG_LEVEL` |
+| Computed at runtime | Field defaults to `None`, then a path is derived and created on first use | `SIF_DB_PATH` → `platformdirs.user_data_dir('sif')/sif.db`; `SIF_CACHE_DIR` → `platformdirs.user_cache_dir('sif')` |
+| Conditionally needed | Only needed to make a specific opt-in backend functional | `SIF_ANCHOR_MODEL_PATH` for `SIF_ANCHOR_BACKEND=gguf`; `SIF_ANCHOR_API_BASE` and `SIF_ANCHOR_API_MODEL` for `SIF_ANCHOR_BACKEND=openai`; `SIF_API_KEY` for the `openai` embedding backend |
+
+A misconfigured optional backend does not fail startup: the anchor resolver raises `AnchorBackendUnavailable` and callers fall back to rule-based anchors (see `src/sif/search/anchor.py`). Invalid values for any setting do fail at settings load time — see Validation Rules for the enforced choices and ranges.
+
+## Defaults
+
+Defaults are resolved in this order: shell `SIF_*` variables, then `.env`, then the values baked into `Settings`. Those baked-in values come from three places in the source:
+
+| Source | What it supplies | Examples |
+|--------|------------------|----------|
+| `Field(default=...)` in `src/sif/config/settings.py` | Literal defaults for most settings | `model_name="Qwen/Qwen3-Embedding-0.6B"`, `log_level="INFO"`, `mcp_port=8080`, `rerank_enabled=False`, `cache_embeddings=True` |
+| Constants in `src/sif/config/constants.py` | Defaults reused across the code | `APP_NAME="sif"`, `DEFAULT_CHUNK_SIZE=512`, `DEFAULT_CHUNK_OVERLAP=128` (imported into `settings.py`) |
+| Runtime computation in `Settings.get_db_path()` and `Settings.get_cache_dir()` | Paths for fields whose stored value is `None` | `SIF_DB_PATH` and `SIF_CACHE_DIR` via `platformdirs.user_data_dir('sif')` and `user_cache_dir('sif')`; `SIF_WATCH_IGNORE_PATTERNS` uses `default_factory=list`, yielding `[]` |
+
+The Default column in Configuration Options lists the effective default for every variable; this section explains where those values originate. Computed path defaults vary by OS (for example `~/.local/share/sif/sif.db` on Linux and `~/Library/Application Support/sif/sif.db` on macOS).
+
+## Per-environment overrides
+
+SIF has no built-in environment profiles: it does not read `NODE_ENV`, `.env.development`, `.env.production`, or `.env.test`, and `Settings` names a single `env_file=".env"`. To give an environment its own configuration, choose one of these mechanisms:
+
+1. **Shell or process variables (highest precedence)** — export `SIF_*` values in the process that launches `sif`; these override any `.env` file. This is the usual approach in CI jobs and containers.
+2. **A per-directory `.env`** — keep a separate `.env` in each working directory (for example one dev checkout and one staging checkout). SIF always reads `.env` from the current working directory, so changing directories switches the configuration.
+3. **Separate data files** — point `SIF_DB_PATH` at a different SQLite file per environment, as recommended in Best Practices, so dev/staging/production indexes never mix.
+
+Per-operation overrides also exist above the settings layer: CLI flags and MCP request fields can override global `SIF_*` values for a single operation (for example `--rerank` overrides `SIF_RERANK_ENABLED`, and per-query fusion flags override `SIF_BM25_WEIGHT` and `SIF_VECTOR_WEIGHT`).
+
+How `SIF_*` variables are injected into deployed environments depends on the hosting platform and is not defined in this repository; check with the deployment owner for the production injection mechanism.

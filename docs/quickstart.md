@@ -67,7 +67,7 @@ uv tool install 'docsif[embed]'
 uv tool install docsif
 ```
 
-The backend matrix was manually verified on Linux with uv 0.13.8 and torch 2.15.0; macOS needs no backend flag. It is not CI-proven.
+The backend matrix was manually verified on Linux with uv 0.13.8 and torch 2.15.0; macOS needs no backend flag (verified by uv target resolution for macOS arm64). It is not CI-proven.
 
 The `all` extra adds GGUF (llama-cpp-python) and OpenAI-compatible backends.
 Use Python 3.12 for this extra: official `llama-cpp-python` wheels list Python

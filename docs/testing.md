@@ -1,7 +1,7 @@
 <!-- generated-by: gsd-doc-writer -->
 # Testing
 
-SIF's test suite is built on [pytest](https://docs.pytest.org/) with coverage collected by pytest-cov. Tests live in `tests/` and are organized into unit, integration, and e2e tiers, plus seven root-level regression suites that guard documentation, CI workflow and packaging state, repository hygiene, release metadata, module smoke checks, version identity, and the Windows degradation smoke matchers. A full local run collects a few thousand tests, and the exact total depends on which optional extras are installed — a missing `sqlite-vec` or embedding stack skips or de-collects tests rather than failing them — so refresh any count with `pytest --collect-only -q` instead of trusting a number written here. This guide covers how to run the suite, how the tiers are laid out, and how to write new tests using the shared fixtures and support helpers.
+SIF's test suite is built on [pytest](https://docs.pytest.org/) with coverage collected by pytest-cov. Tests live in `tests/` and are organized into unit, integration, and e2e tiers, plus eight root-level regression suites that guard documentation, CI workflow and packaging state, repository hygiene, release packaging assets, release metadata, module smoke checks, version identity, and the Windows degradation smoke matchers. A full local run collects a few thousand tests, and the exact total depends on which optional extras are installed — a missing `sqlite-vec` or embedding stack skips or de-collects tests rather than failing them — so refresh any count with `pytest --collect-only -q` instead of trusting a number written here. This guide covers how to run the suite, how the tiers are laid out, and how to write new tests using the shared fixtures and support helpers.
 
 ## Test framework and setup
 
@@ -87,6 +87,7 @@ tests/
 ├── test_ci_workflows.py               # 18 tests — uv.lock/pyproject/workflow regression guards
 ├── test_docs.py                       # 23 tests — validates code blocks in documentation
 ├── test_hygiene.py                    # 15 tests — dead-layer, tracked-junk, and phantom-guidance guards
+├── test_packaging_assets.py           #  5 tests — no GGUF weights packaged/committed; LFM license + vocab-guard docs
 ├── test_release_metadata.py           # 13 tests — version, changelog, and publish-workflow pins
 ├── test_sif_complete.py               #  9 tests — per-module smoke checks importing source modules directly
 ├── test_version_identity.py           #  4 tests — pins the single-sourced release version
@@ -122,7 +123,7 @@ tests/
 ├── fixtures/bench/                    # Committed synthetic benchmark pack (150 docs, 56 graded queries)
 ├── support/bench.py                   # ConceptEmbedder + build_bench_db helpers for the bench tests
 ├── support/eval.py                    # Deterministic personal-eval index and query-log helpers
-└── e2e/                               # Reserved tier; currently empty
+└── e2e/                               # Reserved tier; only __init__.py, no tests yet
 ```
 
 Per-subdirectory totals under `unit/` are deliberately omitted: they change with every test added and shrink when optional dependencies are missing. Run `pytest --collect-only -q` for the current numbers.
@@ -133,6 +134,7 @@ Per-subdirectory totals under `unit/` are deliberately omitted: they change with
 - **test_docs.py** extracts fenced code blocks from a hardcoded `DOCS_FILES` list (README.md plus `docs/index.md`, `cli-reference.md`, `configuration.md`, `quickstart.md`, `mcp-server.md`, `search-algorithms.md`, `benchmarking.md`, `architecture.md`, `models.md`, `installation.md`, `migration.md`, and `machine-migration.md`) and checks that the documented `sif` commands exist, Python and SQL blocks are valid, and JSON examples match the real output schemas. Its 23 tests also guard against removed command names (`sif collection create`, `sif collection delete`, `sif mcp start`, and others), stale default model names and a retired 7B default, bare `sif search <query>` usage, positional arguments on option-only commands, phantom environment variables in `configuration.md`, `model_type` validation guidance that does not match the real Settings schema, drift between `cli-reference.md` and the live Click command tree, help text that misnames the score each `--min-score` filters, the uv-first install guidance (including the macOS CPU-backend warning) and degradation matrix in `installation.md`, and the deprecated `sif pull` alias.
 - **test_ci_workflows.py** reads `uv.lock`, `pyproject.toml`, and the workflow files as text and pins the packaging and CI contract: CPU-only torch resolved from the explicit PyTorch CPU index (no CUDA stack or `black`), the `embed`/`all` dependency floors, the kept FastAPI/uvicorn core dependencies, the six-cell test matrix, the frozen-lock full-suite invocation, least-privilege permissions, the SHA-pinned `setup-uv` action, tag-push exclusion, the lint job's three repo gates, and the installation-doc claims that back those extras.
 - **test_hygiene.py** guards the repository cleanup baseline: deleted dead layers and modules, the removed `tests/factories.py`, exactly one docs `VERIFY` marker (the bandit note below — adding another marker anywhere under `docs/` fails this test), the tracked-junk list, and no advertised tooling targets the repository does not configure.
+- **test_packaging_assets.py** guards the packaging boundary for the optional LFM GGUF experiment arm: no `.gguf` file may exist under `src/sif`, `pyproject.toml` may not declare `.gguf` assets, and `git ls-files` must track none. Its two documentation tests require `docs/search-algorithms.md` to disclose the LFM Open License v1.0 terms (CTR-03) and the `SIF_ANCHOR_VOCAB_GUARD` default-off state plus paper deviation (ANC-05).
 - **test_release_metadata.py** pins the release surfaces: the README MCP registry marker, the changelog version, the single-sourced version literal, the `pyproject.toml` readme field, the Python 3.13 classifier, and the `publish.yml` workflow's tag gate, OIDC scope, artifact handoff, TestPyPI-first ordering, and version gate.
 - **test_sif_complete.py** is a smoke suite that imports the core modules and runs basic database/collection/chunker/RRF/CLI/scanner/parser operations against temp directories.
 - **test_version_identity.py** pins the release version to a single literal in `src/sif/_version.py`: `pyproject.toml` takes its version dynamically from that module, all runtime surfaces agree, no other module assigns `__version__`, and `sif --version` prints the package version.
@@ -197,7 +199,7 @@ The CLI instrument itself offers `sif eval --min-heldout N` (default 25, range 2
 
 `tests/test_docs.py` validates only the files listed in its `DOCS_FILES` constant. If you add a new docs page containing runnable code blocks, add its path to `DOCS_FILES` so its examples are validated too — `docs/machine-migration.md` is the most recent page added to that list. Commands that must not execute are excluded via `SKIP_COMMAND_PATTERNS` in the same file — currently `mcp http`, `mcp daemon`, `mcp stdio`, `pull `, `index embed`, `pip install`, `git clone`, `git checkout`, and `bench `. The module's 23 tests also cover the install and model docs (`installation.md`, `models.md`), including uv-first ordering, the macOS CPU-backend warning, and the degradation matrix.
 
-## Coverage
+## Coverage requirements
 
 Coverage is measured over `src/sif` on every run (via `addopts`) and reported three ways:
 
