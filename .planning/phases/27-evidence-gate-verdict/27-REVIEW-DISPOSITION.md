@@ -5,7 +5,7 @@ titles: json
 findings:
   - id: WR-04
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`redact_paths` does not redact Windows absolute paths (privacy control fails off-POSIX)"
   - id: WR-05
     severity: warning
@@ -29,7 +29,7 @@ findings:
     title: "Personal-track `anchor` cost records the wrong anchor provenance"
   - id: WR-11
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Every `ClickException` in the replay is recorded as `no_embedder`, including DB-open and identity-mismatch failures"
   - id: WR-12
     severity: warning
@@ -91,7 +91,7 @@ findings:
     severity: warning
     disposition: fixed
     title: "The documented committed reproduction command exits 2 on the committed evidence, not the documented exit 3"
-open: 8
+open: 6
 total: 22
 recorded: 2026-12-02T01:48:01.587Z
 ---
@@ -100,13 +100,13 @@ recorded: 2026-12-02T01:48:01.587Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-04 | warning | open | - |
+| WR-04 | warning | fixed | fixer 0808f59d (Windows drive and UNC paths redacted; regression test added; the fixer's shortened heading left the automatic reconciliation a title mismatch, corrected here) |
 | WR-05 | warning | fixed | 27-REVIEW-FIX.md |
 | WR-06 | warning | fixed | 27-REVIEW-FIX.md |
 | WR-07 | warning | fixed | 27-REVIEW-FIX.md |
 | WR-08 | warning | fixed | 27-REVIEW-FIX.md |
 | WR-10 | warning | fixed | 27-REVIEW-FIX.md |
-| WR-11 | warning | open | - |
+| WR-11 | warning | fixed | fixer e56a828d (index-open and identity failures get their own insufficient reasons, including the new `embedder_identity_mismatch`; the fixer's re-titled heading left the automatic reconciliation a title mismatch, corrected here) |
 | WR-12 | warning | fixed | 27-REVIEW-FIX.md |
 | WR-13 | warning | fixed | 27-REVIEW-FIX.md |
 | IN-01 | info | open | - |
