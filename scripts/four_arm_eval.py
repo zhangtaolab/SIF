@@ -840,20 +840,16 @@ def insufficient_personal_block(
     }
 
 
-def merge_personal(
-    *,
-    out_dir: Path | None = None,
-    personal: Mapping[str, Any],
-    personal_latency: Mapping[str, Any] | None = None,
-    force: bool = False,
-) -> tuple[int, dict[str, Any]]:
-    """Merge a personal block into the committed artifact, same instrument only.
+def _committed_artifact_for_merge(
+    out_dir: Path | None,
+) -> tuple[Mapping[str, Any], Mapping[str, Any]]:
+    """Load the committed artifact a personal merge builds on, refusing a foreign one.
 
-    The committed artifact must exist and its ``instrument_sha256`` must equal
-    the current script (D-14 provenance); otherwise the caller is told to run
-    the committed track first. The merged artifact is written through the same
-    three-file writer, and the overwrite guard protects recorded personal
-    evidence from a different identity.
+    The artifact must exist, its ``instrument_sha256`` must equal the current
+    script (D-14 provenance), and it must carry a committed track; otherwise
+    the caller is told to run the committed track first. Shared by
+    ``merge_personal`` and the personal run entry point so a run that could
+    not merge is refused before the stage budget is spent (WR-12).
     """
     paths = artifact_paths(out_dir)
     existing = _existing_artifact(paths[0])
@@ -874,6 +870,25 @@ def merge_personal(
         raise RuntimeError(
             f"committed artifact at {paths[0]} has no committed track; run --track committed first"
         )
+    return existing, committed_block
+
+
+def merge_personal(
+    *,
+    out_dir: Path | None = None,
+    personal: Mapping[str, Any],
+    personal_latency: Mapping[str, Any] | None = None,
+    force: bool = False,
+) -> tuple[int, dict[str, Any]]:
+    """Merge a personal block into the committed artifact, same instrument only.
+
+    The committed artifact must exist and its ``instrument_sha256`` must equal
+    the current script (D-14 provenance); otherwise the caller is told to run
+    the committed track first. The merged artifact is written through the same
+    three-file writer, and the overwrite guard protects recorded personal
+    evidence from a different identity.
+    """
+    existing, committed_block = _committed_artifact_for_merge(out_dir)
     verdict = decide_anchor_default(committed=committed_block, personal=personal)
     existing_latency = existing.get("latency", {})
     committed_latency = (
@@ -970,7 +985,10 @@ def _run_personal_stages(  # noqa: PLR0913 - the stage runner's explicit inputs
             if command.stage == "eval":
                 payload = harrier_eval.parse_json_stdout(proc, command.stage)
                 saved_path = payload["run_path"]
-        except (RuntimeError, KeyError) as exc:  # noqa: PERF203 - stage failure evidence
+                # Surface the saved run before the merge so a refused merge
+                # still leaves a replayable ``--saved-run`` path (WR-12).
+                _emit_err(f"personal eval saved run: {saved_path}")
+        except (RuntimeError, KeyError) as exc:
             detail = {"stage": command.stage, "error": str(exc)}
             block = insufficient_personal_block(INSUFFICIENT_STAGE_FAILED, detail, roots=roots)
             return merge_personal(out_dir=out_dir, personal=block, force=force)
@@ -992,7 +1010,7 @@ def _run_personal_stages(  # noqa: PLR0913 - the stage runner's explicit inputs
     )
 
 
-def _replay_saved_personal(  # noqa: PLR0913 - the replay's explicit inputs
+def _replay_saved_personal(  # noqa: PLR0911, PLR0913 - one exit per refusal/replay outcome
     *,
     out_dir: Path | None,
     db_path: Path,
@@ -1117,7 +1135,7 @@ def _replay_saved_personal(  # noqa: PLR0913 - the replay's explicit inputs
     )
 
 
-def run_personal_track(  # noqa: PLR0913 - the runbook's explicit CLI surface
+def run_personal_track(  # noqa: PLR0911, PLR0913 - the runbook's explicit CLI surface
     *,
     out_dir: Path | None = None,
     scratch_root: Path,
@@ -1183,6 +1201,9 @@ def run_personal_track(  # noqa: PLR0913 - the runbook's explicit CLI surface
         if gguf_error is not None:
             _emit_err(f"REFUSED: {gguf_error}")
             return EXIT_REFUSED, {}
+        # A merge that would be refused for a missing or foreign committed
+        # artifact must refuse before collection/index/embed/eval run (WR-12).
+        _committed_artifact_for_merge(out_dir)
 
     scratch_root.mkdir(parents=True, exist_ok=True)
     if insufficient_reason is not None:

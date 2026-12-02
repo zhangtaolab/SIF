@@ -805,9 +805,7 @@ def _seed_collections(db_path: Path, rows: dict[str, str]) -> None:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(db_path) as conn:
         conn.execute("CREATE TABLE collections (name TEXT UNIQUE NOT NULL, path TEXT NOT NULL)")
-        conn.executemany(
-            "INSERT INTO collections (name, path) VALUES (?, ?)", list(rows.items())
-        )
+        conn.executemany("INSERT INTO collections (name, path) VALUES (?, ?)", list(rows.items()))
 
 
 def test_personal_collection_probe_reads_the_scratch_index(tmp_path):
@@ -857,7 +855,7 @@ def test_resumed_personal_stages_refuse_a_collection_bound_to_another_root(
     scratch = tmp_path / "scratch"
     _seed_collections(scratch / "personal.db", {"phase27-1": "/some/other/corpus"})
 
-    def boom(_command: Any, timeout: int) -> Any:
+    def boom(_command: Any, _timeout: int) -> Any:
         raise AssertionError("a conflicting collection must refuse before any stage runs")
 
     monkeypatch.setattr(harrier_eval, "run_command", boom)
@@ -1961,6 +1959,76 @@ def test_personal_merge_without_a_committed_artifact_is_refused(tmp_path, capsys
     assert code == 2
     assert "REFUSED: no committed artifact" in capsys.readouterr().err
     assert [p.name for p in tmp_path.iterdir()] == ["scratch"]
+
+
+def test_personal_run_refuses_before_the_budget_without_a_committed_artifact(
+    tmp_path, monkeypatch, capsys
+):
+    """A run that could not merge refuses before any stage or replay work (WR-12)."""
+    root = _seed_personal_corpus(tmp_path)
+
+    def boom(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("no stage may run before the committed artifact check")
+
+    monkeypatch.setattr(harrier_eval, "run_command", boom)
+    with pytest.raises(RuntimeError, match="no committed artifact"):
+        four_arm_eval.run_personal_track(
+            out_dir=tmp_path,
+            scratch_root=tmp_path / "scratch",
+            corpus=(root,),
+            run_stages=True,
+        )
+    with pytest.raises(RuntimeError, match="no committed artifact"):
+        four_arm_eval.run_personal_track(
+            out_dir=tmp_path,
+            scratch_root=tmp_path / "scratch-two",
+            saved_run=tmp_path / "saved.json",
+            db=tmp_path / "scratch-two" / "personal.db",
+        )
+    assert not (tmp_path / "scratch").exists()
+    assert not (tmp_path / "scratch-two").exists()
+
+    code = four_arm_eval.main(
+        [
+            "--track",
+            "personal",
+            "--scratch-root",
+            str(tmp_path / "scratch-three"),
+            "--corpus",
+            str(root),
+            "--run-stages",
+            "--out-dir",
+            str(tmp_path),
+        ]
+    )
+    assert code == 2
+    assert "REFUSED: no committed artifact" in capsys.readouterr().err
+
+
+def test_personal_stage_prints_the_eval_run_path_before_merging(
+    tmp_path, monkeypatch, capsys, committed_artifact
+):
+    """The eval stage's saved run is surfaced so a refused merge stays replayable (WR-12)."""
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    root = _seed_personal_corpus(tmp_path)
+    run_path = str(tmp_path / "scratch" / "run.json")
+
+    def runner(command: Any, timeout: int) -> Any:
+        assert timeout > 0
+        stdout = json.dumps({"run_path": run_path}) if command.stage == "eval" else "{}"
+        return SimpleNamespace(returncode=0, stderr="", stdout=stdout)
+
+    monkeypatch.setattr(harrier_eval, "run_command", runner)
+    monkeypatch.setattr(four_arm_eval, "_replay_saved_personal", lambda **_kwargs: (3, {}))
+    code, _artifact = four_arm_eval.run_personal_track(
+        out_dir=tmp_path,
+        scratch_root=tmp_path / "scratch",
+        corpus=(root,),
+        run_stages=True,
+    )
+
+    assert code == 3
+    assert f"personal eval saved run: {run_path}" in capsys.readouterr().err
 
 
 def test_personal_stage_oserror_exits_one(tmp_path, monkeypatch, capsys, committed_artifact):
