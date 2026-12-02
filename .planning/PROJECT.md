@@ -8,6 +8,22 @@ DocSift 是 [qmd](https://github.com/tobi/qmd) 的 Python 重构版本，一个�
 
 用户可以在自己的笔记和文档库中，用自然语言快速、准确地找到需要的信息——无论关键词是否匹配。
 
+## Current Milestone: v1.3 Anchor-Augmented Retrieval Evidence
+
+**Status（2026-12-01）:** Phases 25–27 全部验证通过（`passed`），verdict 为 `keep-default`；里程碑尚未 ship、未归档（`/gsd-complete-milestone v1.3` 待 owner 决定）。
+
+**Goal:** 在不破坏 CLI / MCP / 默认检索行为与 local-first 约束的前提下，新增默认关闭、可缓存、可证伪的 `anchor:` 检索臂，并由 SIF 自己的 held-out 证据决定是否升默认。
+
+**Target features:**
+
+- 可行性 spike：`llama.cpp` 能否加载 `lfm3` 架构 + 确定性锚点是否有方向性信号；无信号即止损归档假设
+- `anchor:` 检索臂：`SearchType.ANCHOR`、冻结 prompt / greedy 生成、词表守卫、`llm_cache` 复用、失败 fail-open
+- 本地生成器：LFM3-1.7B-GGUF Q4_K_M 仅作为**用户自行下载的可选实验臂**，不打包进 wheel、不默认启用
+- 证据门禁：`lex` / `anchor` / `hybrid` / `hybrid+anchor` 四臂、`Recall@10`、配对 bootstrap、per-leg × per-language、p50/p95、调用计数
+- 契约冻结：MCP 7 工具与 5 份 wire goldens 不变；零新增 runtime 依赖；`make docs-generate`、90% coverage、8-cell CI 全绿
+
+**Scope boundary:** Web UI 推迟 v1.4；`Web UI` 与 `chat-with-notes / ask` 两条 Out of Scope 条款不改；不改默认 embedder、不改 RRF 权重、不改 `expand:` 的 embedding PRF、不做自动路由。
+
 ## Milestone v1.2: Search Precision and Agent Experience（已发布 2026-11-18）
 
 **Goal:** 让搜索精准可控（元数据过滤 + 正确性修复）、让 MCP 达到 2026 生态就绪（SDK v2 + agent 包装）、让质量提升有 held-out 证据（个人语料评测 + Harrier 评估），并补齐分发与 CI 缺口。
@@ -108,9 +124,30 @@ DocSift 是 [qmd](https://github.com/tobi/qmd) 的 Python 重构版本，一个�
 - ✓ Harrier 门禁评估：Phase 18 仪器扩展出 per-language × per-leg held-out gates + 语言感知加宽 + `--require-language`；纯判定的双侧 verdict rule；隔离双臂 runbook（身份校验、adequacy preflight、scope-keyed resume、artifact、cleanup guard）；真实 EN+ZH A/B 在用户批准的 curated 双语子集（498 docs，adequacy en=42/zh=11，held-out N=56）上记录 `keep-qwen3`（整体 Δ +0.00943，CI 含 0；en +0.01385，zh −0.00487），默认值未变，Qwen3 保持 — Validated in Phase 23
 - ✓ 调优 + 模型 UX + 安装文档：held-out 门禁的 chunk sweep（记录 keep-default，N=194）与标题面包屑实验（记录 keep-breadcrumb-off，body-leg veto）；`sif models pull/status` + canonical manifest 缓存 + legacy 迁移；uv-first 安装文档（`--torch-backend=cpu` 配方）+ 降级矩阵 — Validated in Phase 24
 
+### Validated（v1.3 — Phase 25 证据冻结与可行性 spike，2026-11-28）
+
+- ✓ 契约冻结：对 `v1.2.5 (6c25e88d9913)` 基线逐字节证明 11 文件 SHA-256 START=END 一致、5 份 wire goldens + 7 工具 + `QueryInput` 无 `anchor` 字段 + 13 运行时依赖与 `llama-cpp-python==0.3.35` 锁定不变；两次 `13 passed` MCP 契约测试；`git diff v1.2.5..HEAD` 在 `pyproject.toml uv.lock src/sif/mcp/ tests/unit/mcp/` 为空 — Validated in Phase 25 (CTR-01/CTR-02)
+- ✓ `lfm3` 兼容性证据：锁定的 0.3.35 报 `unknown model architecture: 'lfm3'`；隔离 venv 的 0.3.37（Metal wheel）以纯 `Llama(model_path=...)` 加载用户提供的 `LFM3-1.7B-Q4_K_M.gguf` 并产出一次非空 greedy 文本；两版本均返回 1024 维 `.embed` 向量，现有 GGUF embed/rerank 路径不受影响；主依赖契约零改动 — Validated in Phase 25 (SPK-01)
+- ✓ 确定性 query-only 锚点信号：36 条 tuning-only 查询、`heldout_read: false`、配对 nDCG@10 主指标；平均 delta **+0.130203**、helped 6 / hurt 0 / unchanged 30、噪声下限 `1/36 = 0.027778`；固定种子重跑 rows 与 aggregates 完全一致；按 D-08 字面规则判定 `directional-signal` — Validated in Phase 25 (SPK-02)
+- ✓ 权威证据三件套 + 止损状态：`bench/spike-verdict.json`（唯一权威）、`bench/spike-delta.csv`（36 行）、`25-CONTRACT-FREEZE.md`、`COVERAGE.md`（无外部 API 集成声明）；`gsd_run state record-session` 记录 `Phase 25 complete — directional signal recorded; Phases 26/27 unlocked`；该分支不创建 `25-SPIKE-VERDICT.md` 且 ROADMAP Phase 25 勾选由编排器处理 — Validated in Phase 25 (SPK-03)
+
+### Validated（v1.3 — Phase 26 anchor 检索臂与确定性缓存，2026-11-28）
+
+- ✓ `anchor:` 前缀 + `sif search query --anchor`：默认关闭、零模型规则锚点只注入 BM25 腿；无 flag 时与 v1.2.5 基线逐字节一致，snippet/highlight 仍用原始 query — Validated in Phase 26 (ANC-01..04)
+- ✓ 冻结 prompt / greedy / ≤10 术语 / 去重的确定性生成器与 `llm_cache` 复用；超时、失败、预算耗尽均 fail-open 回退原查询并一次性告警；远程后端仅显式 opt-in 且按 base_url 一次性披露查询文本外发；`SIF_ANCHOR_VOCAB_GUARD` 为默认关的独立 A/B — Validated in Phase 26 (GEN-01..04, ANC-05)
+- ✓ LFM3 GGUF 仅作用户自备的可选实验臂：不打进 wheel/sdist、不自动下载，静态守卫 + 用户文档 + Key Decisions 三处记录 `LFM Open License v1.0` 的 $10M 营收阈值与再分发义务 — Validated in Phase 26 (CTR-03)
+- ✓ 本地全量门禁：`ty`/`ruff`/`ruff format`、`make docs-generate` 零 diff、MCP 契约 13 passed、验证时 11 个冻结路径自 v1.2.5 无 diff、3367 passed / 94.18% coverage（reranker 需 torch，用计划内 `--ignore` 回退）；8-cell CI run `46144675032`（commit `e2033ecd`）9/9 job 全绿 — Validated in Phase 26 (CTR-04)。同日取消 Python 3.10 支持后，冻结路径中的 `pyproject.toml`/`uv.lock` 仅有该改动带来的差异（见 Key Decisions），MCP 契约的 9 个路径仍为零 diff
+
+### Validated（v1.3 — Phase 27 证据门禁与 verdict，2026-12-01）
+
+- ✓ 四臂评测 + 配对 bootstrap + held-out 门禁产出 verdict：`lex` / `anchor` / `hybrid` / `hybrid+anchor` 加 `vec:`+anchor 诊断臂经 `search_fn` 注入在同一冻结 fixture 上评测，报告 nDCG@10、Recall@10、Hit@10、gain gap、per-leg × per-language、p50/p95 与调用计数；verdict 为 **`keep-default`（evidence sufficient）**，`defaults_changed=false` — Validated in Phase 27 (EVL-01..05)
+- ✓ committed fixture 轨（held-out N=20，anchor 对 lex +0.041700，1/N=0.05）只是可复现的对照，两次独立运行 `content_sha256` 相同；personal 轨（`ScholarCopilot-Dev`，5341 篇，held-out N=114）是唯一可采纳的 verdict 轨，主配对 held-out delta 0.000000、tuning -0.007695（helped 0 / hurt 3），四条拒绝理由逐条记录；三份同源 artifact（JSON 权威，CSV 与报告派生）— Validated in Phase 27 (EVL-02/03/05)
+- ✓ 文档写明论文数值不可迁移到个人 Markdown 笔记、必须本机实测，并记录 `LFM Open License v1.0` 约束；`src/`、`pyproject.toml`、`uv.lock`、bench fixture 与 9 个 MCP 冻结路径零改动 — Validated in Phase 27 (ROADMAP SC3/SC4)
+- ✓ 本地全量门禁：验证时 3440 passed / 1 skipped / 94.17% coverage、ruff、ty 按 14 条诊断基线比较（owner 决定）、docs 生成零 diff、MCP 契约 13 passed；6-cell CI 只在已推送的 `7a43183d` 上跑过，其后的 Phase 27 提交未推送 — Validated in Phase 27
+
 ### Active
 
-（None — 下一个里程碑的范围由 `/gsd-new-milestone` 定义。）
+- （无：v1.3 的需求已全部进入上方的 Validated；下一步由里程碑收尾决定）
 
 ### Out of Scope
 
@@ -133,7 +170,7 @@ DocSift 是 [qmd](https://github.com/tobi/qmd) 的 Python 重构版本，一个�
 
 ## Constraints
 
-- **Tech Stack**: Python 3.10+、SQLite（FTS5 + 可选 sqlite-vec）、Click CLI、Pydantic Settings
+- **Tech Stack**: Python 3.11+、SQLite（FTS5 + 可选 sqlite-vec）、Click CLI、Pydantic Settings
 - **Local-First**: 默认所有模型本地运行，不依赖外部 API；API 调用仅作为可选配置
 - **Compatibility**: CLI 接口和 MCP Tool Schema 尽量与 qmd 保持一致
 - **Build**: hatchling 构建后端，pytest 测试（常驻 fail_under=90 覆盖率门禁）
@@ -156,6 +193,8 @@ DocSift 是 [qmd](https://github.com/tobi/qmd) 的 Python 重构版本，一个�
 | CLI Database 生命周期：`with Database(index_path) as db:` 自 init_schema 起持有命令体，嵌套事务块原样保留 | 成功与异常路径都确定性关闭连接（57→13 ResourceWarnings，余量测试侧）；main.py 作用域置于 try/except 内部保证异常先关句柄 | Phase 10.1 Complete |
 | XML 输出净化器 = XML 1.0 Char 产生式补集，先于 `xml_escape`/`quoteattr` 应用 | 转义只管 `<>&'"`，禁用码位归净化器管——两者不可互相替代；`ET.fromstring` 往返测试锁定 | Phase 10.1 Complete |
 | mypy 退役，ty 为唯一类型检查器 | 17 条 ty 诊断清零（断言收窄/Protocol/cast，零行为变化），全部 mypy 残留清除；typing-debt 四批次收官 | v1.0 Complete |
+| Phase 25 判定 `directional-signal`，Phases 26/27 解锁 | 锁定 0.3.35 无法加载 `lfm3`，隔离 0.3.37 可加载且不影响 embed/rerank；query-only 锚点在 tuning fixture 给出 +0.130203 配对 delta（helped 6/hurt 0）且可重跑 | Phase 25 Complete — 0.3.37 仅为证据，主 pin 不变；Phase 26 生成器应显式应用 chat template（原始 completion 无模板时会复读 prompt） |
+| MCP/打包契约在写产品代码前冻结 | 11 文件 SHA-256 START=END 一致、7 工具/5 goldens/13 deps 与 `QueryInput` 字段可逐字节核对 | Phase 25 Complete — `v1.2.5` 基线不变 |
 | Watch 管线：per-burst flock + per-path 定向更新 | 每个防抖批次短锁（watch 空闲不持锁，D-04）；`update_paths` 成本正比于变更规模，stat 为准（D-06），Phase 13/14 宿主复用 | Phase 12 Complete |
 | 单一排除谓词 `FileScanner.matches`（扫描与 watch 同源） | LIVE-04 一致性由构造保证；`DEFAULT_IGNORE_PATTERNS` 增补编辑器噪声（.sb-*/4913/.#*/*.tmp） | Phase 12 Complete |
 | missing-root 防护在共享核心（D-11） | 顺带修复 update_cmd 对消失根目录的潜在全量删除 bug；两条更新路径都有回归测试 | Phase 12 Complete |
@@ -186,6 +225,13 @@ DocSift 是 [qmd](https://github.com/tobi/qmd) 的 Python 重构版本，一个�
 | Phase 19 gap round 2：BM25 显示分 = 单调映射 `|bm25|/(1+|bm25|)`；`--min-score` 在 SQL 中对显示分做精确比较（`abs(m.score)/(1.0+abs(m.score)) >= ?`），阈值等于某行自己的显示分时保留该行 | 旧映射随匹配变好而下降，阈值会先删掉最佳匹配；操作员在 19-11 checkpoint 选择 `monotone-map`；边界舍入由 19-13 改为精确比较（UAT test 8） | Phase 19 Complete（2026-11-27） |
 | Phase 19 gap round 2：`sif search query --min-score` 是对每条 leg 自己标尺的下限，融合 RRF 分从不与之比较；`query`/`vsearch` help、CLI reference、MCP 页面与 changelog 逐处写明 | 同一数值同时作用于 BM25 与向量两种标尺，无法对融合分下定义；19-14 只改文本不改行为（UAT test 14） | Phase 19 Complete（2026-11-27） |
 | Phase 19 gap round 2：per-chunk 机器格式布局 A-19-10-1 按已交付形式确认（chunk 行 `path#sequence` + 裸 sequence；document 行纯路径无 sequence；`--files` 每页去重） | 操作员把逐项检测委托给 orchestrator，测试器按 shipped layout 接受；布局仍可随时由操作员改选（UAT test 12） | Phase 19 Complete（2026-11-27） |
+| v1.3 范围（2026-11-27，用户拍板）：只做 LLM Anchor，Web UI 推迟 v1.4；`Web UI` / `chat-with-notes` Out of Scope 条款不反转 | 两者零功能依赖；Anchor 不需改 Out of Scope 且有可证伪假设与现成 `llm_cache` / held-out 仪器，UI 需新增 HTTP 面、打包契约与静态 HTML 多方案评审 | — Pending |
+| v1.3 模型定位：LFM3-1.7B-GGUF Q4_K_M 为**用户自行下载的可选实验臂**，不打进 wheel/sdist、不默认启用；默认仍是零模型确定性锚点基线 | 技术上优于 Qwen3.5-4B（1.10 GB 官方 GGUF、ChatML chat template、强指令遵循、低幻觉、走已有 `llama-cpp-python` 路径）；但 `LFM Open License v1.0` Section 5 规定年营收 ≥ $10M 的 Legal Entity 商业使用未获许可，且再分发有附带 license/NOTICE 义务 | — Validated in Phase 26 (CTR-03) |
+| v1.3 止损：Phase 25 先跑 `llama.cpp` 加载 `lfm3` 兼容性 + 确定性锚点信号 spike；无方向性信号即归档假设、不投后续阶段 | 论文数值来自代码搜索、不可迁移到个人 Markdown 笔记；最坏结果是 `keep-default`，仍有实验臂与证据可交付 | — Pending |
+| v1.3 契约：不新增 MCP 请求字段、不动 7 工具与 5 份 wire goldens、不新增 runtime 依赖 | `QueryInput` 与函数签名即发布 schema；`test_packaging.py` 冻结 13 项 runtime deps；`anchor:` 前缀可直接透传现有 `query` 字符串 | Phase 25 冻结、Phase 26 保持；2026-11-28 修订：取消 Python 3.10 支持使 `pyproject.toml`/`uv.lock` 不再与 v1.2.5 逐字节相同（仅 `requires-python`、classifier 与 <3.11 专用条目），三条实质约束不变 |
+| 2026-11-28：取消 Python 3.10 支持（3.10 已于 2026-10 EOL）；`requires-python >= 3.11`，CI 矩阵 8-cell → 6-cell（py3.11–3.13 × ubuntu/macos） | Phase 26 的 8-cell 证据在改动之前取得（run `46144675032` on `e2033ecd`）；`uv.lock` 只剪掉 <3.11 专用条目（12 个包条目、122 个 cp310/pp310 wheel），3.11+ 上每个保留的 wheel/sdist 的 URL 与哈希逐一不变，运行时依赖与全部 6 个 extra 的解析结果不变。Ruff `target-version = "py310"` 与 ty `python-version = "3.10"` 暂留：提到 py311 会引出 125 条 pyupgrade 告警（123 条可自动修），另案处理 | Applied 2026-11-28 — 6-cell run `46149558169` on `8babd7a1` 全绿 |
+| Phase 27 verdict：四臂（lex/anchor/hybrid/hybrid+anchor）与 vec:+anchor 诊断臂在 committed fixture 上可复现（held-out N=20，anchor 对 lex +0.0417，1/N=0.05，winner=false）；personal 轨 N≥101 为唯一可采纳的 verdict 轨（`min_heldout_for_epsilon_win=101`，证据 `anchor-verdict.json`）；verdict 为 keep-default（sufficient），默认值不变；personal 轨已实跑（held-out N=114，语料指纹 `ac774aa32bb394d2`） | 0.01 tie rule + 10,000 次 bootstrap CI 排除 0 + 严格 1/N 三条同时成立才 adopt；committed 轨结构上不可能胜出；adopt 只表示证据支持升默认，默认切换留给 v1.4 的 ANC-F1 / ANC-F3 | Phase 27 Complete（default unchanged） |
+| 2026-12-01：Phase 27 的 ty 门按 14 条诊断基线比较，而不是要求 `ty check src/sif` 退出 0 | 重建后的 `.venv` 上 `ty` 报 14 条诊断，全部位于 `src/sif/embedding/embedder.py` 与 `src/sif/search/rerank.py`；`src/` 自 `8babd7a1` 起零改动，27-05 禁止为过门禁改 `src/sif`；owner 在 27-05 派发前选择基线门 | Applied 2026-12-01 — 新增诊断或基线条目消失都会让门失败；14 条记为 v1.3 之后的跟进任务（见 STATE.md Deferred Items） |
 
 ## Context（v1.2 shipped 2026-11-18）
 
@@ -230,4 +276,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-27 after the Phase 19 gap round（v1.2 已发布；Phase 19 re-verified passed，UAT 18/18，validation re-certified）*
+*Last updated: 2026-12-01 after Phase 27 complete（四臂证据门禁产出 `keep-default` / sufficient，默认值不变；UAT 36/36、验证 11/11 must-haves `passed`；v1.3 三个阶段全部完成，里程碑尚未 ship、未归档）*

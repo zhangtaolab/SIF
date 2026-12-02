@@ -1,0 +1,99 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-01T00:18:04.793Z",
+  "session_id": "3eecc3e7-8e68-44d1-aa01-fe4fa72885bd",
+  "role": null,
+  "role_id": null,
+  "phase": "27",
+  "phase_name": "Evidence Gate & Verdict",
+  "phase_dir": ".planning/phases/27-evidence-gate-verdict",
+  "plan": 0,
+  "task": 0,
+  "total_tasks": 11,
+  "status": "paused",
+  "completed_tasks": [],
+  "remaining_tasks": [
+    {
+      "id": 1,
+      "plan": "27-01",
+      "wave": 1,
+      "task_count": 2,
+      "autonomous": true,
+      "depends_on": [],
+      "status": "not_started",
+      "name": "27-01 (wave 1, 2 tasks, ready): evidence instrument tracer. New scripts/four_arm_eval.py takes the committed-track lex vs anchor primary pair from the frozen fixture to three same-source artifacts (bench/anchor-verdict.json, bench/four-arm-delta.csv, 27-VERDICT.md), then the hybrid, hybrid+anchor and vec+anchor diagnostic arms, Recall@10, per-leg, latency and cost."
+    },
+    {
+      "id": 2,
+      "plan": "27-02",
+      "wave": 2,
+      "task_count": 2,
+      "autonomous": true,
+      "depends_on": ["27-01"],
+      "status": "not_started",
+      "name": "27-02 (wave 2, 2 tasks): gate semantics and proofs for the instrument. Tuning adequacy pre-check (D-03), tuning filter and four-arm ranking (D-10), stage order, evaluation-side proof that the default arm is byte-identical (D-13), literal-mode arm construction for the personal track, and tests that pin gate boundaries, the precision contract and rerun determinism."
+    },
+    {
+      "id": 3,
+      "plan": "27-03",
+      "wave": 3,
+      "task_count": 2,
+      "autonomous": true,
+      "depends_on": ["27-02"],
+      "status": "not_started",
+      "name": "27-03 (wave 3, 2 tasks): second track. Personal track (stage plan on an isolated scratch DB, literal-mode replay, per-leg x per-language gate, optional LLM diagnostic arm), decide_anchor_default completed into a full two-track verdict, scripted insufficient path and merge guard. The instrument is final at the end of this plan."
+    },
+    {
+      "id": 4,
+      "plan": "27-06",
+      "wave": 4,
+      "task_count": 1,
+      "autonomous": true,
+      "depends_on": ["27-03"],
+      "status": "not_started",
+      "name": "27-06 (wave 4, 1 task): first formal committed-track evidence with the final instrument on the frozen fixture. Tuning adequacy pre-check (D-03), determinism shown by two independent runs to temp directories, the formal run writing bench/anchor-verdict.json, bench/four-arm-delta.csv and 27-VERDICT.md, then the contract-layer re-check (D-13) and commit."
+    },
+    {
+      "id": 5,
+      "plan": "27-04",
+      "wave": 5,
+      "task_count": 2,
+      "autonomous": false,
+      "depends_on": ["27-06"],
+      "status": "not_started",
+      "name": "27-04 (wave 5, 2 tasks, NOT autonomous): real run of the personal track, or an honest insufficient record. Hard human checkpoint: the operator provides an approved corpus root and a working embedder environment, or chooses insufficient; both outcomes are valid deliverables."
+    },
+    {
+      "id": 6,
+      "plan": "27-05",
+      "wave": 6,
+      "task_count": 2,
+      "autonomous": true,
+      "depends_on": ["27-04"],
+      "status": "not_started",
+      "name": "27-05 (wave 6, 2 tasks): verdict into user docs and project records plus the full gate set. docs/benchmarking.md evidence section, Evidence Table and reproduction commands; two-sentence tense revision in docs/search-algorithms.md; docs/changelog.md entry; .planning/PROJECT.md Key Decisions line; 27-VALIDATION.md manual-only results; then pytest, ruff, ty, docs-generate, MCP contract and frozen-path gates."
+    }
+  ],
+  "blockers": [],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {
+      "action": "At plan 27-04 (wave 5): provide an approved personal corpus root and a working embedder environment, or explicitly choose the insufficient outcome",
+      "context": "The 27-04 task is type=\"checkpoint:human-verify\" with gate=\"blocking-human\" (D-01, research finding A2). Auto mode does not approve it, and no answer is not consent. It is needed only when execution reaches wave 5; waves 1-4 do not depend on it.",
+      "blocking": false
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Call gsd-tools.cjs directly (node ~/.claude/gsd-core/bin/gsd-tools.cjs <verb> ...) instead of running the resolver/init shim embedded in the workflow files",
+      "rationale": "A session on 2026-11-30 saw the secret-read PreToolUse hook reject an init shim as too deeply nested. The direct call worked in this session for runtime-identity, query config-get, query init.execute-phase, query phase-plan-index, query verification.status, query planning.inspect, query current-timestamp and state sessions. The embedded shim itself was not exercised in this session.",
+      "phase": "27"
+    }
+  ],
+  "uncommitted_files": [
+    "?? .planning/.continue-here.md",
+    "?? .planning/HANDOFF.json"
+  ],
+  "next_action": "From a fresh context, run /gsd-execute-phase 27 (no flags). It starts at wave 1 with 27-01, the only ready plan. Nothing from the interrupted run needs restoring: it dispatched no executor and changed no repo file. Do not enter through /gsd-resume-work from a fresh session: it claims the stale Phase 7 .planning/HANDOFF.json as its own handoff. Read this file directly instead; /gsd-resume-work finds it only in the session that wrote it.",
+  "context_notes": "WHAT HAPPENED: the user ran /gsd-execute-phase 27 (no flags); the orchestrator read the global workflow (~/.claude/gsd-core/workflows/execute-phase.md, GSD 1.24.0; there is no project-local copy) and ran read-only initialisation (query init.execute-phase 27, config-get workflow.compact_content = false); the user interrupted before any executor was dispatched. No plan task was executed. HOW TO READ THIS FILE: plan and task are 0 because no plan was started; remaining_tasks lists the six plans in wave order (id = plan number, plan/wave/task_count are the real keys), and total_tasks is the sum of their task counts (2+2+2+1+2+2 = 11). UNCOMMITTED FILES: the two porcelain entries both pre-date this session. They are the stale Phase 7 handoffs from 2026-05-30 at the planning root, which the owner decided on 2026-11-30 to keep untracked (STATE.md decision log). No tracked file was modified by this session. INIT FACTS FROM THE INTERRUPTED RUN (re-derive on resume, do not trust blindly): executor_model sonnet, verifier_model sonnet, tdd_mode false, parallelization true, use_worktrees false (executors run sequentially on the main working tree), branching_strategy none (stays on the current branch dev), commit_docs true, mode yolo, auto_advance true, workflow._auto_chain_active false in config.json, context_window 200000, section_manifest includes regression-gate and excludes partial-wave and gap-closure-artifacts, threat_id_duplicate_count 0, phase_req_ids EVL-01..EVL-05. No plan has cross_ai or gap_closure set; agent_hint is null for all six. NOT RUN BEFORE THE INTERRUPTION: the wave-failure tally reset, config-set workflow._auto_chain_active, state.begin-phase, the safe-resume gate (evaluation-scope per plan), the execute:pre hooks. VERIFICATION STATUS READ DURING THIS PAUSE (query verification.status takes the phase directory path, not the number): phase 25 passed, phase 26 passed, phase 27 missing. Placeholder check: no SUMMARY holds placeholder content (phase 27 has no SUMMARY; the two grep hits in 25-01-SUMMARY.md and 25-02-SUMMARY.md are the sentence 'None - no hardcoded placeholders ...'). ENVIRONMENT, MEASURED 2026-12-01: .venv has no torch (ModuleNotFoundError), so make test, which the regression gate script resolves, does not run locally; STATE.md entries from 2026-11-30 record using the pytest branch fallback (3381 passed / 1 skipped). The sif MCP server from .mcp.json (sif mcp stdio) failed to connect at session start (CONNECTION_CLOSED), so mcp__sif__* tools were unavailable; not investigated; no phase 27 artifact references mcp__sif. sif on PATH is /Users/forrest/miniconda3/bin/sif version 1.2.5 (the PyPI release); the repo's dev entry point is .venv/bin/sif. PLANNING-RECORD TRAPS: (a) state sessions reports the legacy .planning/HANDOFF.json (no session id; Phase 7, 2026-05-30) as is_self true and paused true for any session that has no handoff of its own. Checked with a simulated unknown session id: a fresh session gets own_handoff HANDOFF.json, and this file shows as is_self false with continue_here_path null, so /gsd-resume-work would treat the Phase 7 handoff as its primary source. The human-readable half of this pause is .planning/phases/27-evidence-gate-verdict/.continue-here.md. (b) STATE.md 'Operator Next Steps' lags: it still lists /gsd-discuss-phase 27 (already planned) and /gsd-secure-phase 25 as open (25-SECURITY.md exists); the frontmatter stopped_at and 'Current Position' are the reliable parts. (c) 27-VALIDATION.md matrix rows are still pending with source 'TBD in PLAN.md', which is the expected state before execution; they were not checked against the plans. PLAN CHECK: the planning session recorded the check as passed after 4 rounds with 0 blocker / 0 warning / 3 info (STATE.md stopped_at at commit 76ee050d; this pause replaces that line). The 3 INFO items were not re-read in this session."
+}

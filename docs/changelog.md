@@ -35,6 +35,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - N/A
 
+## [1.3.0] - 2026-12-02
+
+### Added
+- Experimental anchor search arm (`anchor:` prefix and `sif search query --anchor`, off by default): zero-model rule anchors, optional local GGUF or remote generators, deterministic `llm_cache` reuse, and an independent `SIF_ANCHOR_VOCAB_GUARD` A/B
+- Four-arm anchor evidence runbook (`scripts/four_arm_eval.py`, committed-track `lex` / `anchor` / `hybrid` / `hybrid+anchor` plus the `vec:`+anchor diagnostic) and the Phase 27 verdict (`keep-default`; no default changed)
+
+### Changed
+- The release version is now `1.3.0`, still single-sourced in `src/sif/_version.py`.
+
+### Deprecated
+- N/A
+
+### Removed
+- Python 3.10 support. Python 3.10 reached end of life in October 2026, so `requires-python` is now `>=3.11`, the `3.10` trove classifier is gone, and installers refuse the package on Python 3.10. The CI matrix is six cells (Python 3.11–3.13 on `ubuntu-latest` and `macos-latest`) instead of eight; Phase 26 of v1.3 was verified on the eight-cell matrix before this change (GitHub Actions run 46144675032).
+
+### Fixed
+- N/A
+
+### Security
+- N/A
+
 ## [1.2.5] - 2026-11-27
 
 ### Changed
@@ -301,7 +322,8 @@ Thanks to all contributors who have helped shape SIF!
 
 ---
 
-[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.2.5...HEAD
+[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.0
 [1.2.5]: https://github.com/zhangtaolab/sif/releases/tag/v1.2.5
 [1.2.4]: https://github.com/zhangtaolab/sif/releases/tag/v1.2.4
 [0.1.0]: https://github.com/zhangtaolab/sif/releases

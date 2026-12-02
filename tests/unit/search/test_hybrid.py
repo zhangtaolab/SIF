@@ -3,7 +3,7 @@
 import logging
 import sqlite3
 from typing import ClassVar
-from unittest.mock import MagicMock, create_autospec
+from unittest.mock import MagicMock, create_autospec, patch
 
 import pytest
 
@@ -11,7 +11,7 @@ from sif.core.filters import parse_filter
 from sif.core.models import SearchOptions, SearchResult, SearchType
 from sif.embedding.identity import EmbedderIdentity
 from sif.search.bm25 import BM25Searcher
-from sif.search.hybrid import HybridSearcher, SearchPipeline
+from sif.search.hybrid import PREFIX_ROUTES, HybridSearcher, SearchPipeline
 from sif.search.rerank import _sort_and_build_results
 from sif.search.rrf import chunk_key, fuse_key_for
 from sif.search.snippets import SmartSnippetExtractor
@@ -210,6 +210,32 @@ class TestSearchPipelinePrefixRouting:
         query, search_type = pipeline._parse_query_prefix("python tutorial")
         assert query == "python tutorial"
         assert search_type == SearchType.HYBRID
+
+    def test_prefix_routes_shared_table_has_anchor(self) -> None:
+        """ANC-03: one module constant carries the anchor mapping."""
+        assert PREFIX_ROUTES["anchor:"] is SearchType.ANCHOR
+        assert set(PREFIX_ROUTES) == {"lex:", "vec:", "hyde:", "expand:", "anchor:"}
+
+    def test_anchor_prefix_routes_to_bm25_single_leg(self, mock_db: MagicMock) -> None:
+        """D-01/D-03: ``anchor:`` is a BM25 single leg and skips the identity check."""
+        pipeline = SearchPipeline(
+            mock_db,
+            identity_check=lambda _db: (_ for _ in ()).throw(
+                AssertionError("anchor route evaluated the identity check")
+            ),
+        )
+        pipeline.hybrid.bm25.search = MagicMock(return_value=[])
+        pipeline.hybrid.search = MagicMock(return_value=[])
+
+        parsed_query, search_type = pipeline._parse_query_prefix("anchor:q")
+        assert (parsed_query, search_type) == ("q", SearchType.ANCHOR)
+
+        pipeline.search("anchor:q")
+
+        pipeline.hybrid.bm25.search.assert_called_once()
+        pipeline.hybrid.search.assert_not_called()
+        assert pipeline.last_anchor_resolution is not None
+        assert pipeline.last_anchor_resolution.backend == "rules"
 
     def test_pipeline_prefix_lex_routes_to_bm25(
         self,
@@ -1019,6 +1045,82 @@ class TestHybridSC1PipelineGolden:
         assert k1[0]["document_id"] == "d3"
         assert k1[0]["scores"]["rrf_score"] == 1 / 2 + 1 / 3
         assert k60[0]["scores"]["rrf_score"] == 1 / 61 + 1 / 62
+
+    def test_anchor_terms_leave_vector_scores_unchanged(self) -> None:
+        """ANC-04: ``anchor_terms`` is composable and only touches the BM25 leg."""
+        conn = self._build_db()
+        try:
+            default = HybridSearcher(conn, embedder=_FakeEmbedder(), embedding_dim=2).search(
+                _FakeEmbedder.QUERY, SearchOptions()
+            )
+            anchored = HybridSearcher(conn, embedder=_FakeEmbedder(), embedding_dim=2).search(
+                _FakeEmbedder.QUERY, SearchOptions(anchor_terms=["quantum"])
+            )
+        finally:
+            conn.close()
+
+        default_vector = {
+            result.document_id: result.scores.get("vector_score") for result in default
+        }
+        assert anchored
+        for result in anchored:
+            if result.document_id in default_vector:
+                assert result.scores.get("vector_score") == default_vector[result.document_id]
+
+    def test_anchor_terms_reach_the_bm25_leg_in_hybrid_mode(self) -> None:
+        """ANC-04: the hybrid route fans ``anchor_terms`` into the BM25 MATCH.
+
+        A spy on ``_build_fts_query`` catches the fan-out point: if
+        ``dataclasses.replace`` dropped ``anchor_terms`` (or a leg ignored it),
+        the recorded argument would be ``None`` and the MATCH would equal the
+        default AND chain — vector-score-only assertions would miss that.
+        """
+        conn = self._build_db()
+        embedder = _FakeEmbedder()
+        embed_calls: list[str] = []
+        original_embed = embedder.embed
+        real_build = BM25Searcher._build_fts_query
+        recorded: list[tuple[BM25Searcher, str, list[str] | None]] = []
+
+        def _recording_embed(text: str) -> list[float]:
+            embed_calls.append(text)
+            return original_embed(text)
+
+        def _recording_build(
+            searcher: BM25Searcher,
+            query: str,
+            anchor_terms: list[str] | None = None,
+        ) -> str:
+            # A plain passthrough, deliberately not
+            # ``patch.object(..., autospec=True, wraps=real_build)``: on
+            # Python 3.10 that combination hands back a MagicMock instead of
+            # the wrapped function's return value, which sqlite3 then refuses
+            # to bind as the MATCH parameter (CI run 46143534219, both py3.10
+            # cells). A named function behaves identically on every supported
+            # version and still records the fan-out arguments.
+            recorded.append((searcher, query, anchor_terms))
+            return real_build(searcher, query, anchor_terms)
+
+        try:
+            pipeline = SearchPipeline(conn, embedder=embedder, embedding_dim=2)
+            with (
+                patch.object(embedder, "embed", side_effect=_recording_embed),
+                patch.object(BM25Searcher, "_build_fts_query", new=_recording_build),
+            ):
+                results = pipeline.search(
+                    _FakeEmbedder.QUERY, SearchOptions(anchor_terms=["quantum"])
+                )
+        finally:
+            conn.close()
+
+        calls = [entry for entry in recorded if entry[1] == _FakeEmbedder.QUERY]
+        assert calls
+        assert all(entry[2] == ["quantum"] for entry in calls)
+        match = real_build(*calls[0])
+        assert 'OR "quantum"*' in match
+        assert match != real_build(calls[0][0], _FakeEmbedder.QUERY, None)
+        assert results
+        assert embed_calls == [_FakeEmbedder.QUERY]
 
 
 # =============================================================================

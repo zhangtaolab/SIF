@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 2
+open_count: 0
 waived_count: 3
-fixed_count: 10
-total_count: 15
-last_updated: 2026-11-27T09:51:41.417Z
+fixed_count: 13
+total_count: 16
+last_updated: 2026-12-01T09:23:43.932Z
 ---
 
 # Broken Windows Ledger
@@ -28,8 +28,9 @@ last_updated: 2026-11-27T09:51:41.417Z
 | 11 | 17 | unmet-truth | .planning/phases/17-engineering-foundation-ci-matrix-hygiene-pypi/17-07-PLAN.md |  | Publish run 43562577065 is not green: Publish to TestPyPI returns invalid-publisher at OIDC token exchange on attempts 1-3, including after the pending publisher was deleted and re-created with exact fields; PyPI job skipped; release not shipped | fixed |  | 2026-11-14T05:50:50.007Z | 2026-11-14T09:32:00.013Z |
 | 12 | 17 | unrun-verify | .planning/phases/17-engineering-foundation-ci-matrix-hygiene-pypi/17-07-PLAN.md |  | Task 2 unrun pending publish: pypi-attestations verify, fresh-venv PyPI install proof, fresh-venv TestPyPI install proof | fixed |  | 2026-11-14T05:50:50.115Z | 2026-11-14T09:32:00.124Z |
 | 13 | 19 | unrun-verify | .planning/milestones/v1.2-phases/19-search-correctness/19-12-PLAN.md |  | Task 3 <human-check> not performed by the executor of plan 19-12: sif search query QUERY --min-score 0.3 --json, with and without --min-score, on an index with embedded chunks, then vsearch --min-score 0.3. It needs an embedded index and the operator's own reading, and this run was barred from loading an embedding model. Left for the end-of-phase verifier harvest (workflow.human_verify_mode: end-of-phase); the evidence artifact and TestHybridMinScoreLeg are the automated backstop. | fixed |  | 2026-11-26T03:13:38.540Z | 2026-11-26T03:37:26.139Z |
-| 14 | 19 | unrun-verify | .planning/milestones/v1.2-phases/19-search-correctness/19-13-PLAN.md |  | Task 3 <human-check> not performed by the executor of plan 19-13: on an isolated index, sif search search QUERY --min-score set to one row's --json score keeps that row with the same score and rank. Left for the end-of-phase verifier harvest (workflow.human_verify_mode: end-of-phase); the two CLI tests and bench/g19-8-exact-threshold.json are the automated backstop. | open |  | 2026-11-27T09:35:06.706Z |  |
-| 15 | 19 | unrun-verify | docs/mcp-server.md |  | Plan 19-14 Task 2 human check: read sif search query --help and sif search vsearch --help and judge whether a reader can tell that a hybrid row's Score is not what --min-score compares; the executor did not run it under end-of-phase harvest, with the two tests/test_docs.py tests as the automated backstop | open |  | 2026-11-27T09:51:41.417Z |  |
+| 14 | 19 | unrun-verify | .planning/milestones/v1.2-phases/19-search-correctness/19-13-PLAN.md |  | Task 3 <human-check> not performed by the executor of plan 19-13: on an isolated index, sif search search QUERY --min-score set to one row's --json score keeps that row with the same score and rank. Left for the end-of-phase verifier harvest (workflow.human_verify_mode: end-of-phase); the two CLI tests and bench/g19-8-exact-threshold.json are the automated backstop. | fixed |  | 2026-11-27T09:35:06.706Z | 2026-11-30T05:50:28.714Z |
+| 15 | 19 | unrun-verify | docs/mcp-server.md |  | Plan 19-14 Task 2 human check: read sif search query --help and sif search vsearch --help and judge whether a reader can tell that a hybrid row's Score is not what --min-score compares; the executor did not run it under end-of-phase harvest, with the two tests/test_docs.py tests as the automated backstop | fixed |  | 2026-11-27T09:51:41.417Z | 2026-11-30T05:50:28.762Z |
+| 16 | 27 | deviation | scripts/four_arm_eval.py |  | merge_personal drops the committed diagnostics.vec_anchor_gain_gap because build_artifact reads diagnostics from tracks.committed_fixture, which does not store it; fix merge and re-run committed plus re-merge the saved personal run | fixed |  | 2026-12-01T03:28:05.196Z | 2026-12-01T09:23:43.932Z |
 
 ````json
 [
@@ -205,10 +206,10 @@ last_updated: 2026-11-27T09:51:41.417Z
     "file": ".planning/milestones/v1.2-phases/19-search-correctness/19-13-PLAN.md",
     "line": null,
     "description": "Task 3 <human-check> not performed by the executor of plan 19-13: on an isolated index, sif search search QUERY --min-score set to one row's --json score keeps that row with the same score and rank. Left for the end-of-phase verifier harvest (workflow.human_verify_mode: end-of-phase); the two CLI tests and bench/g19-8-exact-threshold.json are the automated backstop.",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-11-27T09:35:06.706Z",
-    "resolved_at": null,
+    "resolved_at": "2026-11-30T05:50:28.714Z",
     "milestone": "v1.2"
   },
   {
@@ -218,11 +219,24 @@ last_updated: 2026-11-27T09:51:41.417Z
     "file": "docs/mcp-server.md",
     "line": null,
     "description": "Plan 19-14 Task 2 human check: read sif search query --help and sif search vsearch --help and judge whether a reader can tell that a hybrid row's Score is not what --min-score compares; the executor did not run it under end-of-phase harvest, with the two tests/test_docs.py tests as the automated backstop",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-11-27T09:51:41.417Z",
-    "resolved_at": null,
+    "resolved_at": "2026-11-30T05:50:28.762Z",
     "milestone": "v1.2"
+  },
+  {
+    "id": 16,
+    "kind": "deviation",
+    "phase": "27",
+    "file": "scripts/four_arm_eval.py",
+    "line": null,
+    "description": "merge_personal drops the committed diagnostics.vec_anchor_gain_gap because build_artifact reads diagnostics from tracks.committed_fixture, which does not store it; fix merge and re-run committed plus re-merge the saved personal run",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-12-01T03:28:05.196Z",
+    "resolved_at": "2026-12-01T09:23:43.932Z",
+    "milestone": "v1.3"
   }
 ]
 ````
