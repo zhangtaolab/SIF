@@ -184,6 +184,7 @@ class SearchType(Enum):
     HYBRID = "hybrid"   # Combined search
     HYDE = "hyde"       # Hypothetical document embedding
     EXPAND = "expand"   # Query expansion
+    ANCHOR = "anchor"       # Experimental anchor expansion
 ```
 
 ### SearchOptions (Dataclass)
@@ -215,6 +216,7 @@ class SearchOptions:
     rrf_k: int = 60
     bm25_weight: float = 1.0
     vector_weight: float = 1.0
+    anchor_terms: list[str] | None = None
 ```
 
 **Example:**
