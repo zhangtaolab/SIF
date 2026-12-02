@@ -19,11 +19,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MCP server with stdio and HTTP transports
 - CLI with rich formatting
 - Comprehensive documentation
+
+### Changed
+- N/A
+
+### Deprecated
+- N/A
+
+### Removed
+- N/A
+
+### Fixed
+- N/A
+
+### Security
+- N/A
+
+## [1.3.0] - 2026-12-02
+
+### Added
 - Experimental anchor search arm (`anchor:` prefix and `sif search query --anchor`, off by default): zero-model rule anchors, optional local GGUF or remote generators, deterministic `llm_cache` reuse, and an independent `SIF_ANCHOR_VOCAB_GUARD` A/B
 - Four-arm anchor evidence runbook (`scripts/four_arm_eval.py`, committed-track `lex` / `anchor` / `hybrid` / `hybrid+anchor` plus the `vec:`+anchor diagnostic) and the Phase 27 verdict (`keep-default`; no default changed)
 
 ### Changed
-- N/A
+- The release version is now `1.3.0`, still single-sourced in `src/sif/_version.py`.
 
 ### Deprecated
 - N/A
@@ -303,7 +322,8 @@ Thanks to all contributors who have helped shape SIF!
 
 ---
 
-[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.2.5...HEAD
+[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.0
 [1.2.5]: https://github.com/zhangtaolab/sif/releases/tag/v1.2.5
 [1.2.4]: https://github.com/zhangtaolab/sif/releases/tag/v1.2.4
 [0.1.0]: https://github.com/zhangtaolab/sif/releases
