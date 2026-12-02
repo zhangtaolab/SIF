@@ -892,6 +892,16 @@ def _classify_personal_value_error(exc: ValueError) -> str:
     return INSUFFICIENT_SAVED_RUN_INVALID
 
 
+def _llm_anchor_gguf_error(path: Path | None) -> str | None:
+    """Return the refusal line for an unusable ``--llm-anchor-gguf``, or ``None``."""
+    if path is None:
+        return None
+    candidate = Path(path)
+    if not candidate.is_absolute() or not candidate.is_file():
+        return f"--llm-anchor-gguf must be an existing absolute path: {candidate}"
+    return None
+
+
 def _existing_collection_path(db_path: Path, name: str) -> str | None:
     """Return a scratch collection's recorded root, or ``None`` when it is absent.
 
@@ -1007,11 +1017,10 @@ def _replay_saved_personal(  # noqa: PLR0913 - the replay's explicit inputs
     for key in PERSONAL_REMOVED_ENV:
         os.environ.pop(key, None)
     llm_resolver = None
-    if llm_anchor_gguf is not None:
-        llm_path = Path(llm_anchor_gguf)
-        if not llm_path.is_absolute() or not llm_path.is_file():
-            _emit_err(f"REFUSED: --llm-anchor-gguf must be an existing absolute path: {llm_path}")
-            return EXIT_REFUSED, {}
+    gguf_error = _llm_anchor_gguf_error(llm_anchor_gguf)
+    if gguf_error is not None:
+        _emit_err(f"REFUSED: {gguf_error}")
+        return EXIT_REFUSED, {}
     try:
         saved = load_saved_run(saved_run)
         with open_initialized_database(db_path, Database) as db_obj:
@@ -1125,6 +1134,14 @@ def run_personal_track(  # noqa: PLR0913 - the runbook's explicit CLI surface
         }
         sys.stdout.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
         return EXIT_OK, payload
+
+    # A mistyped GGUF path must refuse before the (up to 6h per stage) personal
+    # stage budget is spent; the replay repeats the check defensively.
+    if run_stages or saved_run is not None:
+        gguf_error = _llm_anchor_gguf_error(llm_anchor_gguf)
+        if gguf_error is not None:
+            _emit_err(f"REFUSED: {gguf_error}")
+            return EXIT_REFUSED, {}
 
     scratch_root.mkdir(parents=True, exist_ok=True)
     if insufficient_reason is not None:

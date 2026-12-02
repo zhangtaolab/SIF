@@ -1597,6 +1597,27 @@ def test_llm_anchor_gguf_must_be_an_existing_absolute_path(tmp_path, monkeypatch
         assert not (tmp_path / "anchor-verdict.json").exists()
 
 
+def test_llm_anchor_gguf_is_refused_before_the_stage_budget(tmp_path, monkeypatch, capsys):
+    """A bad --llm-anchor-gguf refuses before any personal stage runs (WR-07)."""
+    root = _seed_personal_corpus(tmp_path)
+
+    def boom(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("the GGUF refusal must not run a stage")
+
+    monkeypatch.setattr(harrier_eval, "run_command", boom)
+    code, artifact = four_arm_eval.run_personal_track(
+        out_dir=tmp_path,
+        scratch_root=tmp_path / "scratch",
+        corpus=(root,),
+        run_stages=True,
+        llm_anchor_gguf=tmp_path / "missing.gguf",
+    )
+
+    assert (code, artifact) == (2, {})
+    assert "--llm-anchor-gguf must be an existing absolute path" in capsys.readouterr().err
+    assert not (tmp_path / "scratch").exists()
+
+
 def test_unavailable_embedder_is_recorded_as_insufficient(
     tmp_path, monkeypatch, committed_artifact
 ):
