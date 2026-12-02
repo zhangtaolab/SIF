@@ -1644,6 +1644,22 @@ def test_insufficient_detail_redacts_home_roots_and_absolute_paths():
         four_arm_eval.insufficient_personal_block("bogus")
 
 
+def test_insufficient_detail_redacts_windows_absolute_and_unc_paths():
+    """Windows drive-letter and UNC paths are absolute and must be redacted too (WR-04)."""
+    detail = (
+        r"failed at C:\Users\Public\secret\note.md, D:\data\corpus\a.md "
+        r"and \\server\share\x.md; relative ok"
+    )
+    redacted = four_arm_eval.redact_paths(detail)
+
+    assert redacted == "failed at [abs-path] [abs-path] and [abs-path] relative ok"
+    assert redacted.count("[abs-path]") == 3
+    for leak in ("secret", "corpus", "server", "share"):
+        assert leak not in redacted
+    block = four_arm_eval.insufficient_personal_block("no_approved_corpus", detail)
+    assert block["detail"] == redacted
+
+
 def test_personal_track_refusals_exit_two(tmp_path, capsys):
     """Unknown reason, outside-scratch paths and missing modes are refused with exit 2."""
     code, artifact = four_arm_eval.run_personal_track(

@@ -768,6 +768,9 @@ def redact_paths(text: Any, roots: Sequence[Any] = ()) -> str:
     for root in roots:
         resolved = str(Path(root).resolve())
         result = result.replace(resolved, Path(root).name)
+    # Windows drive-letter paths and UNC shares are absolute too; the POSIX
+    # fallback below only knows the leading-slash form.
+    result = re.sub(r"""(?<![\w])(?:[A-Za-z]:[\\/]|\\\\)[^\s"']*""", "[abs-path]", result)
     return re.sub(r"""(?<![\w])/[^\s"']*""", "[abs-path]", result)
 
 
