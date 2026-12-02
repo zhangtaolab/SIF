@@ -653,6 +653,25 @@ def test_committed_rerun_has_identical_content_digest(committed_artifact):
     )
 
 
+def test_committed_artifact_matches_its_recorded_digest_limitation_and_csv():
+    """The on-disk authoritative artifact, its digest, limitation and CSV agree (WR-13).
+
+    The instrument hash is deliberately not re-asserted here: editing the script
+    legitimately stales it until the committed evidence is regenerated, and that
+    regeneration is a documented operator step, not a unit-test side effect.
+    """
+    assert four_arm_eval.ARTIFACT_PATH.is_file()
+    loaded = json.loads(four_arm_eval.ARTIFACT_PATH.read_text(encoding="utf-8"))
+    assert four_arm_eval.content_digest(loaded) == loaded["reproducibility"]["content_sha256"]
+
+    committed = loaded["tracks"]["committed_fixture"]
+    assert loaded["limitation"] == four_arm_eval.build_limitation(committed["queries"]["heldout"])
+    assert four_arm_eval.render_csv(committed["rows"]) == four_arm_eval.CSV_PATH.read_text(
+        encoding="utf-8"
+    )
+    assert loaded["limitation"] in four_arm_eval.REPORT_PATH.read_text(encoding="utf-8")
+
+
 def test_personal_latency_never_enters_the_content_digest(committed_artifact):
     """The nested personal latency is stripped before hashing (WR-01)."""
     with_latency = copy.deepcopy(committed_artifact)
