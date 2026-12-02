@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "explainer",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/forrest/GitHub/SIF/.archify/explainer-sif-progress-20261130-103955/candidate.archify.md",
+    "sha256": "0668272c5df4b32c852b2be40d3fa66bd5b34a2776cb66832f90d4df4900b526",
+    "bytes": 4948
+  },
+  "artifact": {
+    "path": "/Users/forrest/GitHub/SIF/.archify/explainer-sif-progress-20261130-103955/sif-progress.html",
+    "sha256": "fb8faef864ea48f0af029ad44b6683c32e908129deecbd25225117247469b107",
+    "bytes": 1098369
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "not-run"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/forrest/GitHub/SIF/.archify/explainer-sif-progress-20261130-103955/sif-progress.finalize.json",
+    "summaryReceipt": "/Users/forrest/GitHub/SIF/.archify/explainer-sif-progress-20261130-103955/sif-progress.finalize-summary.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.2",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-28T04:44:26.123Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 865,
+  "browserCheck": {
+    "requested": false,
+    "ran": false
+  }
+}
