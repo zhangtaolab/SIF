@@ -15,6 +15,7 @@ import importlib.util
 import inspect
 import json
 import math
+import sqlite3
 import sys
 import uuid
 from dataclasses import replace
@@ -784,6 +785,81 @@ def test_personal_stage_commands_save_the_run_with_min_heldout_101(tmp_path, mon
             assert key not in command.env
         assert command.env["SIF_RRF_K"] == "60"
         assert "SIF_CACHE_DIR" not in command.env
+
+
+def _seed_collections(db_path: Path, rows: dict[str, str]) -> None:
+    """Create a minimal scratch collections table with the given name -> path rows."""
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("CREATE TABLE collections (name TEXT UNIQUE NOT NULL, path TEXT NOT NULL)")
+        conn.executemany(
+            "INSERT INTO collections (name, path) VALUES (?, ?)", list(rows.items())
+        )
+
+
+def test_personal_collection_probe_reads_the_scratch_index(tmp_path):
+    """The resume probe reads a scratch collection's root, or reports it absent (WR-05)."""
+    db_path = tmp_path / "personal.db"
+    assert four_arm_eval._existing_collection_path(db_path, "phase27-1") is None
+
+    _seed_collections(db_path, {"phase27-1": "/corpus/one"})
+    assert four_arm_eval._existing_collection_path(db_path, "phase27-1") == "/corpus/one"
+    assert four_arm_eval._existing_collection_path(db_path, "phase27-2") is None
+
+
+def test_resumed_personal_stages_skip_an_existing_collection(
+    tmp_path, monkeypatch, committed_artifact
+):
+    """A reused scratch DB resumes: an add for the same root is skipped (WR-05)."""
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    root = _seed_personal_corpus(tmp_path)
+    scratch = tmp_path / "scratch"
+    _seed_collections(scratch / "personal.db", {"phase27-1": str(root.resolve())})
+    stages: list[str] = []
+
+    def runner(command: Any, timeout: int) -> Any:
+        assert timeout > 0
+        stages.append(command.stage)
+        return SimpleNamespace(returncode=0, stderr="", stdout="{}")
+
+    monkeypatch.setattr(harrier_eval, "run_command", runner)
+    code, artifact = four_arm_eval.run_personal_track(
+        out_dir=tmp_path,
+        scratch_root=scratch,
+        corpus=(root,),
+        run_stages=True,
+    )
+
+    assert code == 3
+    assert stages == ["index_update", "index_embed", "eval"]
+    assert artifact["tracks"]["personal_corpus"]["reason"] == "stage_failed"
+
+
+def test_resumed_personal_stages_refuse_a_collection_bound_to_another_root(
+    tmp_path, monkeypatch, committed_artifact
+):
+    """A reused collection name bound to a different root is refused, not indexed (WR-05)."""
+    four_arm_eval.write_committed_artifact(committed_artifact, out_dir=tmp_path)
+    root = _seed_personal_corpus(tmp_path)
+    scratch = tmp_path / "scratch"
+    _seed_collections(scratch / "personal.db", {"phase27-1": "/some/other/corpus"})
+
+    def boom(_command: Any, timeout: int) -> Any:
+        raise AssertionError("a conflicting collection must refuse before any stage runs")
+
+    monkeypatch.setattr(harrier_eval, "run_command", boom)
+    code, artifact = four_arm_eval.run_personal_track(
+        out_dir=tmp_path,
+        scratch_root=scratch,
+        corpus=(root,),
+        run_stages=True,
+    )
+
+    assert code == 3
+    personal = artifact["tracks"]["personal_corpus"]
+    assert personal["reason"] == "stage_failed"
+    assert "different root" in personal["detail"]
+    assert "fresh --scratch-root" in personal["detail"]
 
 
 def test_personal_replay_grades_by_document_id():

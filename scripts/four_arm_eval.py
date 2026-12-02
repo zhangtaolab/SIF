@@ -892,6 +892,27 @@ def _classify_personal_value_error(exc: ValueError) -> str:
     return INSUFFICIENT_SAVED_RUN_INVALID
 
 
+def _existing_collection_path(db_path: Path, name: str) -> str | None:
+    """Return a scratch collection's recorded root, or ``None`` when it is absent.
+
+    ``sif collection add`` refuses a duplicate name, so a resumed stage table
+    probes the scratch index read-only and skips an add that already exists.
+    A missing or uninitialized database reads as absent.
+    """
+    try:
+        uri = f"file:{Path(db_path).resolve().as_posix()}?mode=ro"
+        conn = sqlite3.connect(uri, uri=True)
+    except sqlite3.Error:
+        return None
+    try:
+        row = conn.execute("SELECT path FROM collections WHERE name = ?", (name,)).fetchone()
+    except sqlite3.Error:
+        return None
+    finally:
+        conn.close()
+    return str(row[0]) if row is not None else None
+
+
 def _run_personal_stages(  # noqa: PLR0913 - the stage runner's explicit inputs
     *,
     out_dir: Path | None,
@@ -909,6 +930,25 @@ def _run_personal_stages(  # noqa: PLR0913 - the stage runner's explicit inputs
     )
     saved_path: Any = None
     for command in commands:
+        if command.stage.startswith("collection_add_"):
+            index = int(command.stage.rpartition("_")[2])
+            root = roots[index - 1]
+            name = f"{COLLECTION_PREFIX}-{index}"
+            existing_root = _existing_collection_path(db_path, name)
+            if existing_root is not None:
+                if Path(existing_root).resolve() != Path(root).resolve():
+                    detail = {
+                        "stage": command.stage,
+                        "error": (
+                            f"collection {name!r} already records a different root; "
+                            "use a fresh --scratch-root"
+                        ),
+                    }
+                    block = insufficient_personal_block(
+                        INSUFFICIENT_STAGE_FAILED, detail, roots=roots
+                    )
+                    return merge_personal(out_dir=out_dir, personal=block, force=force)
+                continue
         try:
             proc = harrier_eval.run_command(command, timeout=STAGE_TIMEOUT_SECONDS)
             if proc.returncode != 0:
@@ -1414,7 +1454,11 @@ def build_personal_commands(
 
     The final eval saves its run (no ``--no-save``) so the replay has a saved
     run to grade; ``--min-heldout 101`` makes the 0.01 gate admissible. The
-    embed stage omits ``--force`` so a resumed run continues incrementally.
+    collection stages are idempotent: a reused scratch DB whose collection
+    already records the same root skips the add (``collection add`` refuses a
+    duplicate name), so a resumed run continues incrementally; a reused name
+    bound to a different root is refused as ``stage_failed``. The embed stage
+    omits ``--force`` so that resumed run keeps its existing embeddings.
     """
     base = [python, "-m", "sif.cli.main", "-q", "--index", str(db_path)]
     env = personal_env(os.environ)
