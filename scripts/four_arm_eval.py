@@ -2508,13 +2508,20 @@ def render_report(  # noqa: C901, PLR0912, PLR0915 - one straight-line renderer 
 
 
 def artifact_identity(artifact: Mapping[str, Any]) -> tuple[Any, ...]:
-    """Return the identity a rerun must match to overwrite an existing artifact."""
+    """Return the identity a rerun must match to overwrite an existing artifact.
+
+    A personal run on the same corpus fingerprint but a different saved run or
+    query set is not comparable, so both are part of the identity the overwrite
+    guard enforces.
+    """
     tracks = artifact.get("tracks", {})
     committed = tracks.get("committed_fixture", {}) if isinstance(tracks, Mapping) else {}
     personal = tracks.get("personal_corpus", {}) if isinstance(tracks, Mapping) else {}
     fixture = committed.get("fixture", {}) if isinstance(committed, Mapping) else {}
     corpus = personal.get("corpus") if isinstance(personal, Mapping) else None
     fingerprint = corpus.get("fingerprint") if isinstance(corpus, Mapping) else None
+    saved_run = personal.get("saved_run_sha256") if isinstance(personal, Mapping) else None
+    query_set = personal.get("query_set_fingerprint") if isinstance(personal, Mapping) else None
     return (
         artifact.get("decision"),
         artifact.get("evidence_status"),
@@ -2522,6 +2529,8 @@ def artifact_identity(artifact: Mapping[str, Any]) -> tuple[Any, ...]:
         personal.get("status") if isinstance(personal, Mapping) else None,
         personal.get("reason") if isinstance(personal, Mapping) else None,
         fingerprint,
+        saved_run,
+        query_set,
     )
 
 

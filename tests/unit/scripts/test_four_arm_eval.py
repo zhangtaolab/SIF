@@ -262,6 +262,16 @@ def test_overwrite_guard_refuses_different_track(tmp_path, monkeypatch, committe
     four_arm_eval.write_committed_artifact(ran1, out_dir=tmp_path)
     four_arm_eval.write_committed_artifact(copy.deepcopy(ran1), out_dir=tmp_path)
 
+    rerun_saved = copy.deepcopy(ran1)
+    rerun_saved["tracks"]["personal_corpus"]["saved_run_sha256"] = "a" * 64
+    with pytest.raises(RuntimeError, match="--force"):
+        four_arm_eval.write_committed_artifact(rerun_saved, out_dir=tmp_path)
+
+    rerun_qset = copy.deepcopy(ran1)
+    rerun_qset["tracks"]["personal_corpus"]["query_set_fingerprint"] = "qs2"
+    with pytest.raises(RuntimeError, match="--force"):
+        four_arm_eval.write_committed_artifact(rerun_qset, out_dir=tmp_path)
+
     ran2 = copy.deepcopy(ran1)
     ran2["tracks"]["personal_corpus"]["corpus"]["fingerprint"] = "fp2"
     with pytest.raises(RuntimeError, match="--force"):
