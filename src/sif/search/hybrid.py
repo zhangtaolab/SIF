@@ -65,6 +65,17 @@ def search_dimension_error(
     return IdentityDimensionError(stored_dim, check.current.dimension, SEARCH_DIMENSION_REMEDY)
 
 
+def _tag_route(results: list[SearchResult], route: str) -> None:
+    """Attribute every row to the response route that produced it (issue #9).
+
+    Tagging lives in the response-shape owners (``HybridSearcher.search``,
+    ``SearchPipeline.search``, ``_sort_and_build_results``), never inside the
+    searchers, so direct ``search``/``vsearch`` rows stay unattributed.
+    """
+    for result in results:
+        result.route = route
+
+
 def _paginate(results: list[SearchResult], options: SearchOptions) -> list[SearchResult]:
     """Apply the one offset slice and global rank numbering for a query path.
 
@@ -167,6 +178,8 @@ class HybridSearcher:
             k=options.rrf_k,
             key=fuse_key_for(options.per_chunk),
         )
+        # Issue #9: tag after fusion so ``rrf.py`` need not know the route.
+        _tag_route(fused_results, "hybrid")
 
         # Re-fetch content and highlights if needed
         if options.include_content or options.include_highlights:

@@ -1909,6 +1909,33 @@ class TestSearchOutputBranches:
         assert payload["scores"]["rrf_score"] == pytest.approx(0.033)
         assert pipeline.search.call_args.args[0] == "知识 检索"
 
+    @pytest.mark.parametrize(
+        ("route", "scores"),
+        [
+            (
+                "hybrid",
+                {"bm25_score": 1.25e-06, "vector_score": 0.75, "rrf_score": 0.0325},
+            ),
+            ("bm25_only", {"bm25_score": 0.42}),
+            ("vector_only", {"vector_score": 0.75}),
+        ],
+    )
+    def test_query_json_carries_the_route_and_its_leg_scores(
+        self,
+        route: str,
+        scores: dict[str, float],
+        tmp_path: Path,
+    ) -> None:
+        """Issue #9: --json rows name their producing route and score scale."""
+        row = self._result(route=route, scores=scores)
+
+        result, _ = self._invoke_query(tmp_path, ["query", "--json"], results=[row])
+
+        assert result.exit_code == 0
+        payload = json.loads(result.output)[0]
+        assert payload["route"] == route
+        assert payload["scores"] == scores
+
     @pytest.mark.parametrize("command", ["search", "query"])
     def test_csv_escapes_content_fields(self, command: str, tmp_path: Path) -> None:
         if command == "search":

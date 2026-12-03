@@ -318,6 +318,12 @@ class SearchResult:
     chunk_id: str | None = None
     sequence: int | None = None
     chunk_matches: int = 0
+    # Response-route attribution (issue #9): the path that produced the row —
+    # "hybrid" for an RRF-fused page, "bm25_only"/"vector_only" for a
+    # single-leg page — or None when the path cannot attribute one (direct
+    # search/vsearch, MCP). Defaulted so every constructor stays valid; it
+    # rides to_dict() into query --json output.
+    route: str | None = None
     # Citation line window (Phase 22 D-11): MCP-only fields assigned by the
     # snippet stage and consumed by the MCP boundary. Deliberately NOT in
     # to_dict() — CLI JSON output stays byte-identical.
@@ -342,6 +348,7 @@ class SearchResult:
             "chunk_id": self.chunk_id,
             "sequence": self.sequence,
             "chunk_matches": self.chunk_matches,
+            "route": self.route,
         }
 
 

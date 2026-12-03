@@ -856,6 +856,10 @@ class TestHybridSC1PipelineGolden:
     and only copies the BM25 score. The two values were regenerated from
     code, not derived by subtracting the old ones from 1, which loses digits
     and does not reproduce them.
+
+    Route attribution (issue #9, 2026-12-03): every fused row additionally
+    carries ``route="hybrid"``; the field rides ``to_dict()`` into
+    ``query --json`` output and leaves every score value untouched.
     """
 
     SNAPSHOT: ClassVar[list[dict[str, object]]] = [
@@ -879,6 +883,7 @@ class TestHybridSC1PipelineGolden:
             "chunk_id": "chunk-d3",
             "sequence": 0,
             "chunk_matches": 1,
+            "route": "hybrid",
         },
         {
             "document_id": "d1",
@@ -900,6 +905,7 @@ class TestHybridSC1PipelineGolden:
             "chunk_id": "chunk-d1",
             "sequence": 0,
             "chunk_matches": 1,
+            "route": "hybrid",
         },
         {
             "document_id": "d2",
@@ -920,6 +926,7 @@ class TestHybridSC1PipelineGolden:
             "chunk_id": "chunk-d2",
             "sequence": 0,
             "chunk_matches": 1,
+            "route": "hybrid",
         },
         {
             "document_id": "d4",
@@ -940,6 +947,7 @@ class TestHybridSC1PipelineGolden:
             "chunk_id": "chunk-d4",
             "sequence": 0,
             "chunk_matches": 1,
+            "route": "hybrid",
         },
     ]
 
