@@ -13,8 +13,10 @@ intentionally retired.
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
+import logging
 import os
 import sqlite3
 from pathlib import Path
@@ -647,7 +649,9 @@ class TestIncrementalIndexer:
         indexer, db, coll = _open_indexer(db_path)
         try:
             indexer._vector_purger = purger
-            result = indexer.update_collection(coll)
+            # Deleting the collection's only file is an intentional removal:
+            # the empty-scan guard needs the explicit opt-in.
+            result = indexer.update_collection(coll, allow_empty_scan=True)
         finally:
             db.close()
 
@@ -725,7 +729,7 @@ class TestIncrementalIndexer:
         assert stored.document_count == 2
         assert stored.last_indexed_at is not None
 
-    def test_empty_scan_reports_zero_counts(self, tmp_path, monkeypatch) -> None:
+    def test_empty_scan_reports_zero_counts(self, tmp_path, monkeypatch, caplog) -> None:
         """A collection whose directory has no matching files reports all zeros."""
         _delenv_settings_vars(monkeypatch)
         db_path = tmp_path / "incr.db"
@@ -737,12 +741,232 @@ class TestIncrementalIndexer:
         indexer, db, coll = _open_indexer(db_path)
         try:
             events: list[str] = []
-            result = indexer.update_collection(coll, progress=events.append)
+            with caplog.at_level(logging.WARNING, logger="sif.indexing.incremental"):
+                result = indexer.update_collection(coll, progress=events.append)
         finally:
             db.close()
 
         assert result == IncrementalResult(0, 0, 0)
         assert events[0] == "scan 0"
+        # Nothing is stored, so the empty-scan guard has nothing to protect.
+        assert not any(event.startswith("empty-scan") for event in events)
+        assert caplog.records == []
+
+
+def _patch_scandir_errors(monkeypatch, failing: dict[Path, OSError]) -> None:
+    """Patch the scanner's ``scandir`` name to raise for the given directories."""
+    real_scandir = os.scandir
+
+    def fake_scandir(directory):
+        path = Path(directory)
+        if path in failing:
+            raise failing[path]
+        return real_scandir(directory)
+
+    monkeypatch.setattr("sif.indexing.scanner.scandir", fake_scandir)
+
+
+def _last_indexed_at(db_path: Path):
+    """Read the persisted ``last_indexed_at`` through a fresh connection."""
+    db = Database(db_path)
+    try:
+        coll = CollectionRepository(db.connection).get_by_name("notes")
+    finally:
+        db.close()
+    assert coll is not None
+    return coll.last_indexed_at
+
+
+class TestScanGuards:
+    """An unreadable or empty scan must never be read as mass deletion."""
+
+    def test_unreadable_root_preserves_every_stored_document_and_reports_incomplete_pass(
+        self, tmp_path, monkeypatch, caplog
+    ) -> None:
+        """An unlistable root removes nothing and reports an incomplete pass."""
+        _delenv_settings_vars(monkeypatch)
+        db_path = tmp_path / "incr.db"
+        notes = tmp_path / "notes"
+        notes.mkdir()
+        (notes / "a.md").write_text(BODY_ALPHA, encoding="utf-8")
+        (notes / "b.md").write_text(BODY_BETA, encoding="utf-8")
+        coll_id = _seed_collection(db_path, notes)
+        root = notes.resolve()
+
+        indexer, db, coll = _open_indexer(db_path)
+        try:
+            assert indexer.update_collection(coll) == IncrementalResult(2, 0, 0)
+        finally:
+            db.close()
+        _downgrade_to_legacy(db_path, coll_id, str(root / "a.md"))
+        _patch_scandir_errors(monkeypatch, {root: PermissionError(errno.EACCES, "denied")})
+
+        indexer, db, coll = _open_indexer(db_path)
+        events: list[str] = []
+        try:
+            with caplog.at_level(logging.WARNING, logger="sif.indexing.incremental"):
+                result = indexer.update_collection(coll, progress=events.append)
+        finally:
+            db.close()
+
+        assert result == IncrementalResult()
+        assert _doc_paths(db_path) == {str(root / "a.md"), str(root / "b.md")}
+        assert events[0] == "scan 0"
+        assert events.index("unreadable .") == 1
+        assert any(
+            "unreadable" in record.message and "incomplete" in record.message
+            for record in caplog.records
+        )
+        assert _marker(db_path, coll_id) is None
+
+    def test_unreadable_subdirectory_preserves_its_documents_while_readable_deletions_sweep(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        """Only genuinely deleted readable files are swept; the locked tree survives."""
+        _delenv_settings_vars(monkeypatch)
+        db_path = tmp_path / "incr.db"
+        notes = tmp_path / "notes"
+        locked = notes / "locked"
+        gone = notes / "gone"
+        locked.mkdir(parents=True)
+        gone.mkdir()
+        (notes / "keep.md").write_text(BODY_ALPHA, encoding="utf-8")
+        (locked / "inside.md").write_text(BODY_BETA, encoding="utf-8")
+        (gone / "x.md").write_text(BODY_ALPHA, encoding="utf-8")
+        _seed_collection(db_path, notes)
+        root = notes.resolve()
+
+        indexer, db, coll = _open_indexer(db_path)
+        try:
+            assert indexer.update_collection(coll) == IncrementalResult(3, 0, 0)
+        finally:
+            db.close()
+
+        (root / "gone" / "x.md").unlink()
+        _patch_scandir_errors(
+            monkeypatch, {root / "locked": PermissionError(errno.EACCES, "denied")}
+        )
+
+        indexer, db, coll = _open_indexer(db_path)
+        events: list[str] = []
+        try:
+            result = indexer.update_collection(coll, progress=events.append)
+        finally:
+            db.close()
+
+        assert result == IncrementalResult(0, 0, 1)
+        assert _doc_paths(db_path) == {
+            str(root / "keep.md"),
+            str(root / "locked" / "inside.md"),
+        }
+        assert "unreadable locked" in events
+
+    def test_empty_scan_with_stored_documents_skips_sweep_and_warns(
+        self, tmp_path, monkeypatch, caplog
+    ) -> None:
+        """No files while documents are stored: keep them and say why."""
+        _delenv_settings_vars(monkeypatch)
+        db_path = tmp_path / "incr.db"
+        notes = tmp_path / "notes"
+        notes.mkdir()
+        (notes / "a.md").write_text(BODY_ALPHA, encoding="utf-8")
+        _seed_collection(db_path, notes)
+        root = notes.resolve()
+
+        indexer, db, coll = _open_indexer(db_path)
+        try:
+            assert indexer.update_collection(coll) == IncrementalResult(1, 0, 0)
+        finally:
+            db.close()
+        last_indexed = _last_indexed_at(db_path)
+        (root / "a.md").unlink()
+
+        indexer, db, coll = _open_indexer(db_path)
+        events: list[str] = []
+        try:
+            with caplog.at_level(logging.WARNING, logger="sif.indexing.incremental"):
+                result = indexer.update_collection(coll, progress=events.append)
+        finally:
+            db.close()
+
+        assert result == IncrementalResult()
+        assert _doc_paths(db_path) == {str(root / "a.md")}
+        assert "empty-scan 1" in events
+        assert any(
+            "skipping the removal sweep" in record.message
+            and "--allow-empty-scan" in record.message
+            for record in caplog.records
+        )
+        assert _last_indexed_at(db_path) == last_indexed
+
+    def test_empty_scan_is_swept_only_with_allow_empty_scan(self, tmp_path, monkeypatch) -> None:
+        """The explicit opt-in lets an intentionally emptied collection sweep."""
+        _delenv_settings_vars(monkeypatch)
+        db_path = tmp_path / "incr.db"
+        notes = tmp_path / "notes"
+        notes.mkdir()
+        (notes / "a.md").write_text(BODY_ALPHA, encoding="utf-8")
+        _seed_collection(db_path, notes)
+        root = notes.resolve()
+
+        indexer, db, coll = _open_indexer(db_path)
+        try:
+            assert indexer.update_collection(coll) == IncrementalResult(1, 0, 0)
+        finally:
+            db.close()
+        (root / "a.md").unlink()
+
+        indexer, db, coll = _open_indexer(db_path)
+        events: list[str] = []
+        try:
+            result = indexer.update_collection(coll, allow_empty_scan=True, progress=events.append)
+        finally:
+            db.close()
+
+        assert result == IncrementalResult(0, 0, 1)
+        assert _doc_paths(db_path) == set()
+        assert not any(event.startswith("empty-scan") for event in events)
+
+    def test_convention_marker_stays_unwritten_while_documents_are_preserved(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        """A guard that leaves stored documents unprocessed blocks the D-09 marker."""
+        _delenv_settings_vars(monkeypatch)
+        db_path = tmp_path / "incr.db"
+        notes = tmp_path / "notes"
+        locked = notes / "locked"
+        locked.mkdir(parents=True)
+        (locked / "a.md").write_text(BODY_ALPHA, encoding="utf-8")
+        coll_id = _seed_collection(db_path, notes)
+        root = notes.resolve()
+
+        indexer, db, coll = _open_indexer(db_path)
+        try:
+            assert indexer.update_collection(coll) == IncrementalResult(1, 0, 0)
+        finally:
+            db.close()
+        _downgrade_to_legacy(db_path, coll_id, str(root / "locked" / "a.md"))
+        _patch_scandir_errors(
+            monkeypatch, {root / "locked": PermissionError(errno.EACCES, "denied")}
+        )
+
+        indexer, db, coll = _open_indexer(db_path)
+        try:
+            result = indexer.update_collection(coll)
+        finally:
+            db.close()
+        assert result == IncrementalResult()
+        assert _marker(db_path, coll_id) is None
+
+        # Once the directory is readable again the pass completes and writes it.
+        monkeypatch.setattr("sif.indexing.scanner.scandir", os.scandir)
+        indexer, db, coll = _open_indexer(db_path)
+        try:
+            result = indexer.update_collection(coll)
+        finally:
+            db.close()
+        assert result == IncrementalResult(0, 1, 0)
+        assert _marker(db_path, coll_id) == str(CONVENTION_VERSION)
 
 
 class TestUpdatePathsReplay:

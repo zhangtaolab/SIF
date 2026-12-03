@@ -7,7 +7,10 @@ the CLI search trio only (D-01: the check lives in the command layer so
 - ``detect_drift`` stat-walks the requested collections via ``FileScanner``
   (the ONE membership predicate) and compares each file's ``st_mtime``
   against the ``documents`` table — read-only, lock-free, no writes when
-  clean (D-02: stateless, every invocation; SC2).
+  clean (D-02: stateless, every invocation; SC2). A collection whose root is
+  missing, or whose scan left any directory unreadable, skips the
+  deleted-file inference for that walk (the 12-D11 phantom-delete mirror);
+  new and changed files in the readable part are still reported.
 - ``refresh_drifted`` wraps ``IncrementalIndexer.update_paths`` — the same
   per-path seam the watcher uses — inside ONE ``index_lock`` window
   (wait-then-run, 11-D02/12-D04). BM25-only by construction: the embedder
@@ -39,6 +42,30 @@ from sif.utils.logging import get_logger
 
 logger = get_logger(__name__)
 
+_UNREADABLE_LISTING_LIMIT = 10
+
+
+def _format_unreadable_dirs(directories: list[Path]) -> str:
+    """Join at most ten absolute directory paths, noting how many were omitted."""
+    shown = ", ".join(str(directory) for directory in directories[:_UNREADABLE_LISTING_LIMIT])
+    omitted = len(directories) - _UNREADABLE_LISTING_LIMIT
+    if omitted > 0:
+        shown = f"{shown}, ... and {omitted} more"
+    return shown
+
+
+def _warn_unreadable(collection: Collection, unreadable_dirs: list[Path]) -> None:
+    """Warn once about an incomplete scan; a fully readable scan is a no-op."""
+    if not unreadable_dirs:
+        return
+    logger.warning(
+        "Collection %s has %d unreadable director(y/ies); skipping deleted-file drift "
+        "for it (documents preserved): %s",
+        collection.path,
+        len(unreadable_dirs),
+        _format_unreadable_dirs(unreadable_dirs),
+    )
+
 
 @dataclass
 class DriftReport:
@@ -64,7 +91,12 @@ def detect_drift(conn: sqlite3.Connection, collections: list[Collection]) -> Dri
     Never writes and never touches the index lock (SC2: a clean search pays
     one read-only walk). A collection whose root is missing is skipped with
     a warning instead of reporting every stored document as deleted drift
-    (the 12-D11 phantom-mass-delete guard, applied in the walk).
+    (the 12-D11 phantom-mass-delete guard, applied in the walk). An
+    unreadable scan is the same mirror one level down: when the scan reports
+    unreadable directories, the stored-but-unseen loop is skipped for that
+    collection only (a stored path absent from the readable part may simply
+    be under an unreadable directory), while new and changed files in the
+    readable part are still reported.
 
     Walk paths are resolved before comparing because stored ``documents``
     .path`` values are resolved — an unresolved compare mismatches on
@@ -93,6 +125,8 @@ def detect_drift(conn: sqlite3.Connection, collections: list[Collection]) -> Dri
             pattern=collection.pattern,
             ignore_patterns=collection.ignore_patterns,
         )
+        unreadable_dirs = scan_result.unreadable_dirs
+        _warn_unreadable(collection, unreadable_dirs)
         stored = doc_repo.list_stat_by_collection(collection.id)
         seen: set[str] = set()
 
@@ -110,6 +144,11 @@ def detect_drift(conn: sqlite3.Connection, collections: list[Collection]) -> Dri
             if stored.get(key) != mtime:
                 report.paths_by_collection.setdefault(collection.id, set()).add(file_path)
 
+        if unreadable_dirs:
+            # Incomplete scan: a stored path absent from ``seen`` may simply
+            # live under an unreadable directory, so no deleted-file
+            # inference for this collection (the missing-root guard's mirror).
+            continue
         for key in stored:
             if key not in seen:
                 report.paths_by_collection.setdefault(collection.id, set()).add(Path(key))

@@ -515,9 +515,10 @@ class TestRemovalPurgesEmbeddings:
         assert emb1 == chunks1
         assert emb1 > 0
 
-        # Delete the file from disk and re-run update
+        # Delete the file from disk and re-run update. Deleting the only file
+        # is an intentional removal, so the empty-scan guard needs the opt-in.
         doc_file.unlink()
-        result = _invoke_update(db_path, settings, [])
+        result = _invoke_update(db_path, settings, ["--allow-empty-scan"])
         assert result.exit_code == 0
         assert "Removed: 1" in result.output
 
