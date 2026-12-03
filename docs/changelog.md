@@ -35,11 +35,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - N/A
 
-## [1.3.0] - 2026-12-02
+## [1.3.0] - 2026-12-03
 
 ### Added
 - Experimental anchor search arm (`anchor:` prefix and `sif search query --anchor`, off by default): zero-model rule anchors, optional local GGUF or remote generators, deterministic `llm_cache` reuse, and an independent `SIF_ANCHOR_VOCAB_GUARD` A/B
 - Four-arm anchor evidence runbook (`scripts/four_arm_eval.py`, committed-track `lex` / `anchor` / `hybrid` / `hybrid+anchor` plus the `vec:`+anchor diagnostic) and the Phase 27 verdict (`keep-default`; no default changed)
+- `sif search query --json` results now carry a `route` field (`hybrid`, `bm25_only`, or `vector_only`) naming the score scale each result follows; a page produced by a single leg also fills `scores` with that leg's breakdown (`bm25_score` or `vector_score`, equal to `score`), so an attributed row never has an empty `scores`. The fused `score`, ranking, and non-JSON output are unchanged.
 
 ### Changed
 - The release version is now `1.3.0`, still single-sourced in `src/sif/_version.py`.
@@ -51,7 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python 3.10 support. Python 3.10 reached end of life in October 2026, so `requires-python` is now `>=3.11`, the `3.10` trove classifier is gone, and installers refuse the package on Python 3.10. The CI matrix is six cells (Python 3.11–3.13 on `ubuntu-latest` and `macos-latest`) instead of eight; Phase 26 of v1.3 was verified on the eight-cell matrix before this change (GitHub Actions run 46144675032).
 
 ### Fixed
-- N/A
+- `sif index update`, the drift check `sif search` runs before searching, and the watch hosts no longer treat files they cannot read as deleted. `FileScanner.scan` reports directories it cannot list in `ScanResult.unreadable_dirs` and the documents under them are kept; when a scan finds no files at all while documents are still stored, SIF removes nothing and prints a notice instead of asking for confirmation. A genuinely emptied collection can still be propagated explicitly with `sif index update --allow-empty-scan`.
 
 ### Security
 - N/A
