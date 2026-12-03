@@ -142,6 +142,11 @@ Each result carries `doc_id`, `path`, `title`, `score`, `snippet`,
 (including `vectors_stale`). `suggestions` carries display-only did-you-mean
 rewrites on a zero-result query.
 
+A result's `score` is on the scale of the route that produced it — the BM25
+display score, the vector similarity, or the fused RRF score — so scores are
+not comparable across routes. `min_score` still filters each leg on that leg's
+own scale and is never compared with the fused score.
+
 ### get
 
 Retrieve one document by path or docid, optionally limited to a line range.
