@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "b0e123ad-16d2-4983-b007-32dfb94997d3",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "/Users/forrest/GitHub/SIF/.archify/explainer-sif-progress-20261130-103955/candidate.archify.md",
+  "output": "/Users/forrest/GitHub/SIF/.archify/explainer-sif-progress-20261130-103955/sif-progress.html",
+  "specification": {
+    "sha256": "0668272c5df4b32c852b2be40d3fa66bd5b34a2776cb66832f90d4df4900b526",
+    "bytes": 4948
+  },
+  "artifact": {
+    "sha256": "fb8faef864ea48f0af029ad44b6683c32e908129deecbd25225117247469b107",
+    "bytes": 1098369
+  },
+  "explainer": {
+    "preparedSha256": "a01f1fb59de60c2820d37a4c827e466bb5923e932d8266a968ce40dfee71ba80",
+    "dependencies": [
+      {
+        "kind": "repository",
+        "id": "version",
+        "path": "src/sif/_version.py",
+        "revision": "f9a7c89bea4087a0bbc9f951523408cda487a668",
+        "sha256": "4f1c7dc98f5412fdb25369d3671a8d525673238174d8ad82b0e2bd41f4b9ec0d",
+        "bytes": 58
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "releases",
+        "inline": true,
+        "sha256": "133e6d069b9425fd49bb57531610817d897becc25269e0aa044c4ccd4ccdd62a",
+        "bytes": 1255
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "v12-capabilities",
+        "inline": true,
+        "sha256": "9223fe01aa7208a3e629b9eb16e47fe8404797ccd618c81d0ec67f384d7ac57f",
+        "bytes": 1361
+      }
+    ]
+  }
+}

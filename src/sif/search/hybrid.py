@@ -65,6 +65,36 @@ def search_dimension_error(
     return IdentityDimensionError(stored_dim, check.current.dimension, SEARCH_DIMENSION_REMEDY)
 
 
+def _tag_route(results: list[SearchResult], route: str) -> None:
+    """Attribute every row to the response route that produced it (issue #9).
+
+    Tagging lives in the response-shape owners (``HybridSearcher.search``,
+    ``SearchPipeline.search``, ``_sort_and_build_results``), never inside the
+    searchers, so direct ``search``/``vsearch`` rows stay unattributed.
+    """
+    for result in results:
+        result.route = route
+
+
+_SINGLE_LEG_SCORE_KEYS: dict[str, str] = {
+    "bm25_only": "bm25_score",
+    "vector_only": "vector_score",
+}
+
+
+def _tag_single_leg(results: list[SearchResult], route: str) -> None:
+    """Attribute a single-leg page and fill its score on that leg's scale.
+
+    ``score`` is untouched: a BM25 row keeps the display score and a vector
+    row keeps the similarity, and the same value is recorded under the leg's
+    score key so an attributed single-leg row never has an empty ``scores``.
+    """
+    score_key = _SINGLE_LEG_SCORE_KEYS[route]
+    for result in results:
+        result.route = route
+        result.scores[score_key] = result.score
+
+
 def _paginate(results: list[SearchResult], options: SearchOptions) -> list[SearchResult]:
     """Apply the one offset slice and global rank numbering for a query path.
 
@@ -151,8 +181,10 @@ class HybridSearcher:
         # If only one method returned results, paginate that leg's window too
         # (its searcher already fetched limit+offset rows at offset 0).
         if not vector_results:
+            _tag_single_leg(bm25_results, "bm25_only")
             return _paginate(bm25_results, options)
         if not bm25_results:
+            _tag_single_leg(vector_results, "vector_only")
             return _paginate(vector_results, options)
 
         # Fuse results using RRF (Phase 15: per-query weights/k ride options —
@@ -167,6 +199,8 @@ class HybridSearcher:
             k=options.rrf_k,
             key=fuse_key_for(options.per_chunk),
         )
+        # Issue #9: tag after fusion so ``rrf.py`` need not know the route.
+        _tag_route(fused_results, "hybrid")
 
         # Re-fetch content and highlights if needed
         if options.include_content or options.include_highlights:
@@ -380,6 +414,7 @@ class SearchPipeline:
             # BM25-only: the identity check is never evaluated (no vectors are
             # touched, so there is nothing to distrust) and nothing is marked.
             results = self.hybrid.bm25.search(parsed_query, options)
+            _tag_single_leg(results, "bm25_only")
             return enrich_results(self.db, self._apply_snippets(results, parsed_query))
         if search_type == SearchType.ANCHOR:
             # Anchor arm (Phase 26, D-01): a pure BM25 single leg, the same
@@ -391,6 +426,7 @@ class SearchPipeline:
             anchor_options = replace(options, anchor_terms=resolution.terms or None)
             results = self.hybrid.bm25.search(parsed_query, anchor_options)
             self.last_anchor_resolution = resolution
+            _tag_single_leg(results, "bm25_only")
             return enrich_results(self.db, self._apply_snippets(results, parsed_query))
         if search_type == SearchType.VECTOR:
             embedder = self.hybrid.embedder
@@ -402,6 +438,7 @@ class SearchPipeline:
             untrusted = self._mark_untrusted(check)
             query_embedding = embed_query(embedder, parsed_query)
             results = self.hybrid.vector.search(query_embedding, options)
+            _tag_single_leg(results, "vector_only")
             return self._enrich(self._apply_snippets(results, parsed_query), untrusted)
         if search_type == SearchType.HYDE:
             embedder = self.hybrid.embedder
@@ -414,6 +451,7 @@ class SearchPipeline:
             hyde_doc = self._generate_hypothetical_document(parsed_query)
             hyde_embedding = embed_query(embedder, hyde_doc)
             results = self.hybrid.vector.search(hyde_embedding, options)
+            _tag_single_leg(results, "vector_only")
             return self._enrich(self._apply_snippets(results, parsed_query), untrusted)
 
         # Default: hybrid search with optional expansion
@@ -480,6 +518,10 @@ class SearchPipeline:
         # If only one query or no expansion, return results
         if len(all_results) <= 1:
             results = all_results[0] if all_results else []
+            if vector_blocked:
+                # Degraded single BM25 variant: ``HybridSearcher.search`` never
+                # ran here, so this exit owns its route and leg score.
+                _tag_single_leg(results, "bm25_only")
         else:
             # Fuse results from multiple queries (cross-query VARIANT fusion —
             # not source fusion: k rides options, weights are meaningless here
@@ -492,6 +534,7 @@ class SearchPipeline:
                 k=options.rrf_k,
                 key=fuse_key_for(fetch_options.per_chunk),
             )
+            _tag_route(results, "hybrid")
 
         # Apply the pre-rerank candidate window, then rerank to the window
         # depth. offset=0 keeps exactly candidate_limit (Phase 16 cap and the

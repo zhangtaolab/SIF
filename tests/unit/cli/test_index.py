@@ -13,7 +13,7 @@ from unittest.mock import MagicMock, patch
 from click.testing import CliRunner
 from rich.console import Console
 
-from sif.cli.commands.index import embed_cmd, index_group
+from sif.cli.commands.index import embed_cmd, index_group, update_cmd
 from sif.config.constants import DEFAULT_CHUNK_OVERLAP, DEFAULT_CHUNK_SIZE
 from sif.config.settings import Settings
 from sif.core.models import Collection, Document
@@ -846,6 +846,115 @@ class TestRenderIndexEvent:
         assert "3" in lines[0]
         assert "[yellow]" not in lines[0]
         progress.advance.assert_called_once()
+
+    def test_empty_scan_event_renders_one_visible_line_and_advances(self) -> None:
+        """The empty-scan guard notice names the opt-in and stays one plain line."""
+        from sif.cli.commands.index import _render_index_event
+
+        console, buffer = self._console()
+        progress = MagicMock()
+        on_event = _render_index_event(console, progress, 0)
+
+        on_event("empty-scan 3")
+
+        lines = buffer.getvalue().strip().splitlines()
+        assert len(lines) == 1
+        assert "nothing was removed" in lines[0]
+        assert "--allow-empty-scan" in lines[0]
+        assert "[yellow]" not in lines[0]
+        progress.advance.assert_called_once()
+
+    def test_unreadable_event_escapes_path_and_advances(self) -> None:
+        """A bracketed unreadable payload stays literal; the progress still advances."""
+        from sif.cli.commands.index import _render_index_event
+
+        console, buffer = self._console()
+        progress = MagicMock()
+        on_event = _render_index_event(console, progress, 0)
+
+        on_event("unreadable report[v2].md")
+
+        assert "report[v2].md" in buffer.getvalue()
+        assert "Cannot read directory" in buffer.getvalue()
+        progress.advance.assert_called_once()
+
+
+class TestEmptyScanGuardCli:
+    """The empty-scan guard: a visible notice by default, a sweep on explicit opt-in."""
+
+    @staticmethod
+    def _settings() -> Settings:
+        return Settings(embedding_dim=DIM, model_name="test", cache_embeddings=False)
+
+    @staticmethod
+    def _seed(db_path: Path, notes: Path) -> None:
+        """Init the schema and store one Document row for an empty tree."""
+        notes.mkdir(parents=True)
+        settings = TestEmptyScanGuardCli._settings()
+        db = Database(db_path)
+        with patch("sif.config.settings.get_settings", return_value=settings):
+            db.init_schema()
+            with db.connection:
+                coll_repo = CollectionRepository(db.connection)
+                coll = Collection(name="notes", path=str(notes))
+                coll_repo.create(coll)
+                DocumentRepository(db.connection).create(
+                    Document(
+                        path=str(notes / "a.md"),
+                        collection_id=coll.id,
+                        content="# Stored\n\nA stored document row.",
+                    )
+                )
+        db.close()
+
+    @staticmethod
+    def _document_count(db_path: Path) -> int:
+        conn = sqlite3.connect(str(db_path))
+        try:
+            row = conn.execute("SELECT COUNT(*) FROM documents").fetchone()
+            return int(row[0])
+        finally:
+            conn.close()
+
+    @staticmethod
+    def _delenv(monkeypatch) -> None:
+        for var in ("SIF_EMBEDDING_DIM", "SIF_MODEL_TYPE", "SIF_MODEL_NAME"):
+            monkeypatch.delenv(var, raising=False)
+
+    def test_update_cmd_keeps_documents_on_empty_scan_and_renders_notice(
+        self, tmp_path: Path, monkeypatch
+    ) -> None:
+        """No flag: the stored row survives and the notice explains the opt-in."""
+        self._delenv(monkeypatch)
+        db_path = tmp_path / "cli.db"
+        notes = tmp_path / "notes"
+        self._seed(db_path, notes)
+
+        with patch("sif.config.settings.get_settings", return_value=self._settings()):
+            result = CliRunner().invoke(update_cmd, [], obj={"index_path": db_path})
+
+        assert result.exit_code == 0, result.output
+        assert "nothing was removed" in result.output
+        assert "--allow-empty-scan" in result.output
+        assert self._document_count(db_path) == 1
+
+    def test_update_cmd_allow_empty_scan_flag_sweeps_documents(
+        self, tmp_path: Path, monkeypatch
+    ) -> None:
+        """`--allow-empty-scan`: the intentional removal runs and is counted."""
+        self._delenv(monkeypatch)
+        db_path = tmp_path / "cli.db"
+        notes = tmp_path / "notes"
+        self._seed(db_path, notes)
+
+        with patch("sif.config.settings.get_settings", return_value=self._settings()):
+            result = CliRunner().invoke(
+                update_cmd, ["--allow-empty-scan"], obj={"index_path": db_path}
+            )
+
+        assert result.exit_code == 0, result.output
+        assert "Removed: 1" in result.output
+        assert self._document_count(db_path) == 0
 
 
 class TestStreamingEmbed:

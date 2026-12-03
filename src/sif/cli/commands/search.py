@@ -1149,7 +1149,15 @@ def vsearch_cmd(  # noqa: C901, PLR0912, PLR0913, PLR0915
     help="Return one row per matched chunk instead of one row per document",
 )
 @click.option("--line-numbers", is_flag=True, help="Show line numbers in content")
-@click.option("--json", "output_json", is_flag=True, help="Output as JSON")
+@click.option(
+    "--json",
+    "output_json",
+    is_flag=True,
+    help=(
+        "Output as JSON; each result's route (hybrid, bm25_only, vector_only) "
+        "names the scale its score follows"
+    ),
+)
 @click.option("--csv", "output_csv", is_flag=True, help="Output as CSV")
 @click.option("--md", "output_md", is_flag=True, help="Output as Markdown")
 @click.option("--xml", "output_xml", is_flag=True, help="Output as XML")

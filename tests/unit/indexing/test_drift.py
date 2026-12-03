@@ -8,6 +8,8 @@ latency (11-D08/D-09, 12-D15 culture).
 
 from __future__ import annotations
 
+import errno
+import logging
 import os
 import shutil
 import sqlite3
@@ -89,6 +91,19 @@ def _doc_content(db_path: Path, path: str) -> str | None:
         return row[0] if row else None
     finally:
         conn.close()
+
+
+def _patch_scandir_errors(monkeypatch, failing: dict[Path, OSError]) -> None:
+    """Patch the scanner's ``scandir`` name to raise for the given directories."""
+    real_scandir = os.scandir
+
+    def fake_scandir(directory):
+        path = Path(directory)
+        if path in failing:
+            raise failing[path]
+        return real_scandir(directory)
+
+    monkeypatch.setattr("sif.indexing.scanner.scandir", fake_scandir)
 
 
 class TestDetectDrift:
@@ -231,6 +246,60 @@ class TestDetectDrift:
 
         assert report.total_count == 1
         assert not Path(str(db_path) + ".lock").exists()
+
+    def test_unreadable_root_reports_no_phantom_deletions(
+        self, tmp_path, monkeypatch, caplog
+    ) -> None:
+        """An unlistable root yields no deleted drift and one warning."""
+        _delenv_settings_vars(monkeypatch)
+        db_path = tmp_path / "drift.db"
+        notes = tmp_path / "notes"
+        notes.mkdir()
+        (notes / "a.md").write_text(BODY_ALPHA, encoding="utf-8")
+        _seed_and_index(db_path, notes)
+        root = notes.resolve()
+        _patch_scandir_errors(monkeypatch, {root: PermissionError(errno.EACCES, "denied")})
+
+        db, coll = _open(db_path)
+        try:
+            with caplog.at_level(logging.WARNING, logger="sif.indexing.drift"):
+                report = detect_drift(db.connection, [coll])
+        finally:
+            db.close()
+
+        assert report.paths_by_collection == {}
+        assert report.total_count == 0
+        assert any("skipping deleted-file drift" in record.message for record in caplog.records)
+
+    def test_unreadable_subdirectory_skips_deleted_inference_but_keeps_new_file_drift(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        """Deleted-file inference is off for the walk; new files are still drift."""
+        _delenv_settings_vars(monkeypatch)
+        db_path = tmp_path / "drift.db"
+        notes = tmp_path / "notes"
+        locked = notes / "locked"
+        locked.mkdir(parents=True)
+        (locked / "a.md").write_text(BODY_ALPHA, encoding="utf-8")
+        (notes / "deleted.md").write_text(BODY_BETA, encoding="utf-8")
+        _seed_and_index(db_path, notes)
+        root = notes.resolve()
+
+        (root / "deleted.md").unlink()
+        new_file = root / "new.md"
+        new_file.write_text(BODY_ALPHA, encoding="utf-8")
+        _patch_scandir_errors(
+            monkeypatch, {root / "locked": PermissionError(errno.EACCES, "denied")}
+        )
+
+        db, coll = _open(db_path)
+        try:
+            report = detect_drift(db.connection, [coll])
+        finally:
+            db.close()
+
+        assert {str(path) for path in report.paths_by_collection[coll.id]} == {str(new_file)}
+        assert report.total_count == 1
 
 
 class TestRefreshDrifted:

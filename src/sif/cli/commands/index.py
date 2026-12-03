@@ -63,8 +63,16 @@ def index_group() -> None:
 @index_group.command("update")
 @click.option("--collection", "-c", help="Update specific collection only")
 @click.option("--force", "-f", is_flag=True, help="Force re-index all documents")
+@click.option(
+    "--allow-empty-scan",
+    is_flag=True,
+    help="Treat an empty scan as a real deletion: remove stored documents when the scan "
+    "finds no files (skipped by default)",
+)
 @click.pass_context
-def update_cmd(ctx: click.Context, collection: str | None, force: bool) -> None:
+def update_cmd(
+    ctx: click.Context, collection: str | None, force: bool, allow_empty_scan: bool
+) -> None:
     """Update the index by scanning collections."""
     index_path = ctx.obj["index_path"]
 
@@ -119,6 +127,7 @@ def update_cmd(ctx: click.Context, collection: str | None, force: bool) -> None:
                     result = indexer.update_collection(
                         coll,
                         force=force,
+                        allow_empty_scan=allow_empty_scan,
                         progress=_render_index_event(console, progress, task),
                     )
 
@@ -187,6 +196,16 @@ def _render_index_event(
             console.print(
                 f"  [yellow]Upgrading index format: reindexing {escape(payload)} "
                 "documents once[/yellow]"
+            )
+        elif code == "empty-scan":
+            console.print(
+                f"  [yellow]Scan found no files but {escape(payload)} document(s) are stored; "
+                "nothing was removed. Re-run with --allow-empty-scan to remove them.[/yellow]"
+            )
+        elif code == "unreadable":
+            console.print(
+                f"  [yellow]Cannot read directory {escape(payload)}; documents under it were "
+                "kept and nothing under it was removed.[/yellow]"
             )
         elif code == "unchanged":
             console.print(f"  [dim]Unchanged: {escape(payload)}[/dim]")

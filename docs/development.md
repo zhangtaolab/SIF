@@ -92,9 +92,10 @@ sif/
 │   ├── fixtures/bench/    # Benchmark corpus and query fixtures
 │   ├── support/           # Shared bench and eval helpers
 │   ├── conftest.py        # Shared fixtures and autouse hermeticity fixtures
-│   ├── test_docs.py       # Documentation code-block validation
+│   ├── test_docs.py                 # Documentation code-block validation
 │   ├── test_ci_workflows.py         # CI workflow and packaging regression guards
 │   ├── test_hygiene.py              # Removed-layer and dead-reference guards
+│   ├── test_packaging_assets.py     # Guards against shipping/committing GGUF weights
 │   ├── test_release_metadata.py     # Version, changelog, and publish-workflow guards
 │   ├── test_sif_complete.py         # Core-module smoke checks
 │   ├── test_version_identity.py     # Single-sourced version identity guards
@@ -291,22 +292,22 @@ tests/
 ├── e2e/                  # End-to-end tests (placeholder — only __init__.py)
 ├── fixtures/bench/       # Benchmark corpus and query fixtures
 ├── support/              # Shared bench and eval helpers
-├── test_docs.py          # Documentation code-block validation
+├── test_docs.py                 # Documentation code-block validation
 ├── test_ci_workflows.py         # CI workflow and packaging regression guards
 ├── test_hygiene.py              # Removed-layer and dead-reference guards
+├── test_packaging_assets.py     # Guards against shipping/committing GGUF weights
 ├── test_release_metadata.py     # Version, changelog, and publish-workflow guards
 ├── test_sif_complete.py         # Core-module smoke checks
 ├── test_version_identity.py     # Single-sourced version identity guards
 └── test_windows_smoke_script.py # Windows smoke matcher tests
 ```
 
-The suite currently holds 122 `test_*.py` modules: 103 under `tests/unit/`, 12 under
-`tests/integration/`, and 7 at the `tests/` root. `pytest --collect-only -q --no-cov`
-reports the current collection total (3,181 tests collected in a `dev`-only virtualenv at the
-time of writing; four modules under `tests/unit/mcp/` import
-`fastapi.testclient.TestClient`, which needs `httpx`, so a full `dev` + `embed` environment
-collects slightly more); see
-[Testing](testing.md) for the tier-by-tier breakdown. There is no shared factories module;
+The suite currently holds 133 `test_*.py` modules: 113 under `tests/unit/`, 12 under
+`tests/integration/`, and 8 at the `tests/` root. `pytest --collect-only -q --no-cov`
+reports the current collection total (3,497 tests collected in an environment with all optional
+extras installed at the time of writing; a `dev`-only virtualenv collects fewer — for example,
+four modules under `tests/unit/mcp/` import `fastapi.testclient.TestClient`, which needs `httpx`);
+see [Testing](testing.md) for the tier-by-tier breakdown. There is no shared factories module;
 build related objects with the shared `sample_*` fixtures or a fixture local to the test module.
 
 ### Writing Tests

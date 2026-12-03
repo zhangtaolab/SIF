@@ -6,10 +6,10 @@ current_phase: 27
 current_phase_name: Evidence Gate & Verdict
 status: completed
 stopped_at: "Phase 27 code-review fix round 3: all 9 warning findings fixed in 0808f59d..6120a261 (11 new tests; full suite 3496 passed / 1 skipped / 95.16%), fix report a6929d3b, disposition d6427e08. The instrument changed, so the committed evidence's instrument_sha256 (artifact records 261fb0575682…, script is now 8bf3874120ce…) and 27-VERIFICATION.md (stale on scripts/four_arm_eval.py and its test) must be regenerated and re-verified before /gsd-complete-milestone v1.3. Next: regenerate the evidence trio, re-merge the saved personal run by replay, then /gsd-execute-phase 27 and stop after the verifier. Nothing after 7a43183d is pushed."
-last_updated: "2026-12-02T01:52:56.125Z"
-last_activity: 2026-12-02
-last_activity_desc: Phase 27 review fix round 3 (9 warnings); evidence and verification need regeneration
-state_head: d6427e08ee4400105c584381cf3d8965546cf539
+last_updated: "2026-12-03T01:38:45.946Z"
+last_activity: 2026-12-03
+last_activity_desc: Quick tasks 261203-bkr (issue 8 scan guards) and 261203-d01 (issue 9 query route/scores) completed; Phase 27 evidence still needs regeneration
+state_head: d26e063e076192821aad84d09f7687e290093558
 progress:
   total_phases: 3
   completed_phases: 3
@@ -33,7 +33,7 @@ progress:
 Phase: 27 (Evidence Gate & Verdict)
 Plan: 6 of 6 complete — this is the last phase of v1.3
 Status: All phases of v1.3 complete, but Phase 27 is stale again after code-review fix round 3: all 9 warning findings were fixed (`0808f59d..6120a261`, 11 new tests, full suite 3496 passed / 1 skipped at 95.16%, `a6929d3b` fix report, `d6427e08` disposition). The instrument changed, so the committed artifact's `instrument_sha256` and `27-VERIFICATION.md` must be regenerated and re-verified before `/gsd-complete-milestone v1.3`; 6 Info-tier findings remain open by scope. Nothing after `7a43183d` is pushed.
-Last activity: 2026-12-02 - `/gsd-code-review 27 --fix`: all 9 warning findings fixed atomically (`0808f59d` WR-04 … `6120a261` WR-13; 11 new tests), scoped battery 70 passed, full suite 3496 passed / 1 skipped / 95.16%, ruff/format clean; fix report `a6929d3b`, disposition reconciled to 6 open (Info only) in `d6427e08`. The instrument digest moved `261fb0575682…` → `8bf3874120ce…`, so the committed evidence and `27-VERIFICATION.md` are stale and need the documented regeneration (committed track + personal replay) and a verifier re-run. Before that, 2026-12-02 - `/gsd-execute-phase 27` re-verified Phase 27 `passed` 12/12 (`7567801e`). 2026-12-01 - `/gsd-verify-work 27`: Claude-run UAT (36/36), verification canonicalized to `passed`, Phase 27 marked complete in ROADMAP.md.
+Last activity: 2026-12-03 - Completed quick task 261203-d01: Fix GitHub issue #9 (query `--json` exposes a per-result `route` and fills `scores` on single-leg routes; `score` values unchanged) and quick task 261203-bkr: Fix GitHub issue #8: never treat an unreadable or empty collection scan as mass deletion (scanner reports unreadable dirs, empty-scan guard, drift parity, `--allow-empty-scan`). Before that, 2026-12-02 - `/gsd-code-review 27 --fix`: all 9 warning findings fixed atomically (`0808f59d` WR-04 … `6120a261` WR-13; 11 new tests), scoped battery 70 passed, full suite 3496 passed / 1 skipped / 95.16%, ruff/format clean; fix report `a6929d3b`, disposition reconciled to 6 open (Info only) in `d6427e08`. The instrument digest moved `261fb0575682…` → `8bf3874120ce…`, so the committed evidence and `27-VERIFICATION.md` are stale and need the documented regeneration (committed track + personal replay) and a verifier re-run. Before that, 2026-12-02 - `/gsd-execute-phase 27` re-verified Phase 27 `passed` 12/12 (`7567801e`). 2026-12-01 - `/gsd-verify-work 27`: Claude-run UAT (36/36), verification canonicalized to `passed`, Phase 27 marked complete in ROADMAP.md.
 
 
 ## Performance Metrics
@@ -491,6 +491,8 @@ Recent (v1.2 scoping, locked 2026-11-13):
 | 261201-gag | Fix the Phase 27 personal merge so it carries the committed diagnostics block, regenerate the evidence with it, and close WINDOWS entry 16 | 2026-12-01 | 1c2e2208 | [261201-gag-phase-27-fix-requested-by-the-operator-o](./quick/261201-gag-phase-27-fix-requested-by-the-operator-o/) |
 | 261201-sf4 | Fix five code-review findings from 27-REVIEW.md (CR-01, CR-02, WR-01, WR-03, WR-09) with a failing test first for every code change, then regenerate the Phase 27 evidence with the changed instrument. | 2026-12-01 | 3f594c9c | [261201-sf4-phase-27-review-fix-for-cr-01-cr-02-wr-0](./quick/261201-sf4-phase-27-review-fix-for-cr-01-cr-02-wr-0/) |
 | 261201-x11 | Phase 27 review fix round 2 (WR-02, IN-03): committed-track-only limitation wording, three failing held-out conditions in the docs, digest prefixes, evidence regeneration | 2026-12-02 | 969f7c07 | [261201-x11-phase-27-review-fix-round-2-wr-02-in-03-](./quick/261201-x11-phase-27-review-fix-round-2-wr-02-in-03-/) |
+| 261203-bkr | Fix GitHub issue #8: never treat an unreadable or empty collection scan as mass deletion (scanner reports unreadable dirs, empty-scan guard, drift parity, --allow-empty-scan) | 2026-12-03 | 35d4c37c | [261203-bkr-fix-index-update-wiping-documents-on-an-](./quick/261203-bkr-fix-index-update-wiping-documents-on-an-/) |
+| 261203-d01 | Fix GitHub issue #9: query --json exposes a per-result route and fills scores on single-leg results, keeping score values backward compatible | 2026-12-03 | d26e063e | [261203-d01-fix-search-query-json-score-scale-and-em](./quick/261203-d01-fix-search-query-json-score-scale-and-em/) |
 
 ### Roadmap Evolution
 

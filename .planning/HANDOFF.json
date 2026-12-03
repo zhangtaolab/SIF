@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-02T15:25:05.888Z",
+  "phase": "27",
+  "phase_name": "evidence-gate-verdict",
+  "phase_dir": ".planning/phases/27-evidence-gate-verdict",
+  "plan": 6,
+  "task": 5,
+  "total_tasks": 7,
+  "status": "paused",
+  "task_numbering_note": "task numbers count close-out steps, not plan tasks; all 6 Phase 27 plans have SUMMARY files and are complete",
+  "completed_tasks": [
+    {"id": 1, "name": "quick task 261201-x11: WR-02 and IN-03 fix round 2", "status": "done", "commit": "969f7c07"},
+    {"id": 2, "name": "Phase 26 re-verification (passed 7/7)", "status": "done", "commit": "8b564f85"},
+    {"id": 3, "name": "Phase 27 code-review fix round 3: all 9 warning findings, 11 new tests, full suite 3496 passed / 1 skipped at 95.16%", "status": "done", "commit": "6120a261"},
+    {"id": 4, "name": "docs-update: all docs fact-checked (up to 1505 claims, zero failures), anchor enum and anchor_terms gap fixed", "status": "done", "commit": "6f1751fc"}
+  ],
+  "remaining_tasks": [
+    {"id": 5, "name": "regenerate evidence trio with current instrument (shasum 8bf3874120ce…) and re-merge saved personal run by replay", "status": "not_started"},
+    {"id": 6, "name": "/gsd-secure-phase 27, /gsd-validate-phase 27, then /gsd-execute-phase 27 — stop after verifier report is committed", "status": "not_started"},
+    {"id": 7, "name": "owner: push/ship and /gsd-complete-milestone v1.3; do not run transition again", "status": "not_started"}
+  ],
+  "blockers": [
+    {"description": "Committed evidence and 27-VERIFICATION.md are stale: instrument changed in fix round 3 (artifact records 261fb0575682…, script now 8bf3874120ce…)", "type": "technical", "workaround": "Regenerate the evidence trio by runbook and re-merge the saved personal run by replay before the gates run; never hand-edit the numbers."},
+    {"description": "Milestone close is the owner's decision; nothing after 7a43183d is pushed", "type": "human_action", "workaround": "Do not archive until owner chooses push/ship vs direct archive."}
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {"action": "Decide how to close v1.3 (push/ship then archive, or archive directly)", "context": "/gsd-complete-milestone v1.3 is irreversible and is the owner's call", "blocking": true},
+    {"action": "Confirm UAT tests 1 and 2 used the intended corpus root and interpreter", "context": "Closed by Claude from a recorded owner decision: corpus root ScholarCopilot-Dev, interpreter SIF/.venv/bin/python; if wrong, reopen and Phase 27 completion is void", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "Map canonical docs-update types onto existing lowercase MkDocs filenames instead of creating UPPERCASE duplicates", "rationale": "mkdocs.yml nav references the lowercase files; duplicates would break the nav", "phase": "27"},
+    {"decision": "Handle docs/configuration.md in supplement mode; appended five required sections without touching original text", "rationale": "User chose supplement for the hand-written file; original prose preserved", "phase": "27"},
+    {"decision": "No new VERIFY markers in docs/*.md; rewrote two infrastructure notes as plain prose", "rationale": "tests/test_hygiene.py::test_bandit_verify_marker_retained requires exactly one VERIFY line in docs, containing 'bandit'", "phase": "27"},
+    {"decision": "Stop after the verifier; do not run update_roadmap, phase.complete or transition.md", "rationale": "STATE already reads all phases complete; the transition is irreversible in auto mode", "phase": "27"}
+  ],
+  "uncommitted_files": [
+    "?? .archify/explainer-sif-progress-20261130-103955/"
+  ],
+  "next_action": "Read .planning/phases/27-evidence-gate-verdict/.continue-here.md and the stopped_at line of .planning/STATE.md directly; regenerate the evidence trio with the current instrument and re-merge the saved personal run by replay; then run /gsd-secure-phase 27, /gsd-validate-phase 27 and /gsd-execute-phase 27, stopping as soon as the verifier report is committed.",
+  "context_notes": "Phase 27 code-review fix round 3 (9 warnings, 11 new tests) landed in 0808f59d..6120a261, with fix report a6929d3b and disposition d6427e08 (6 Info-tier findings open). The instrument digest moved, so evidence + verification need regeneration. This session was spent on /gsd-docs-update runs: all 19 docs verify clean, two real gaps in docs/models.md were fixed in 6f1751fc, and 38 doc/hygiene tests pass. No code or product behavior was changed."
+}

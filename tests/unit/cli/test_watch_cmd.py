@@ -354,6 +354,20 @@ class TestEventRenderingEscapesMarkup:
 
         assert "notes[v1]: indexed 3" in out
 
+    def test_scan_guard_payloads_stay_visible_and_escaped(self, monkeypatch) -> None:
+        """Scan-guard notices print without --verbose and keep bracketed payloads."""
+        out = self._captured_output(
+            monkeypatch,
+            lambda: [
+                watch_mod._render_watch_event("empty-scan 2", verbose=False),
+                watch_mod._render_watch_event("unreadable locked[v2]", verbose=False),
+            ],
+        )
+
+        assert "nothing was removed" in out
+        assert "documents under it were kept" in out
+        assert "locked[v2]" in out
+
 
 class TestDaemonFlagGuards:
     """13-02 Tests 4-5: lifecycle-flag guards, help surface, D-07 log path."""

@@ -312,6 +312,22 @@ def test_renderers_log_only_and_never_touch_stdout(caplog, capsys) -> None:
     assert any("notes" in message for message in messages)
 
 
+def test_scan_guard_events_log_at_warning_and_never_touch_stdout(caplog, capsys) -> None:
+    """Scan-guard notices are warnings on the logger and nothing on stdout (Pitfall 1)."""
+    with caplog.at_level(logging.WARNING, logger=watch_host.logger.name):
+        watch_host._render_event("empty-scan 2")
+        watch_host._render_event("unreadable locked[v2]")
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    messages = [record.getMessage() for record in caplog.records]
+    assert any("empty scan" in message and "2" in message for message in messages)
+    assert any(
+        "unreadable directory" in message and "locked[v2]" in message for message in messages
+    )
+    assert all(record.levelno >= logging.WARNING for record in caplog.records)
+
+
 def test_stop_embedded_watch_is_none_safe() -> None:
     """Tolerates None so callers can stop unconditionally."""
     stop_embedded_watch(None)

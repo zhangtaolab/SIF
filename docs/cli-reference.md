@@ -456,6 +456,7 @@ sif index update [OPTIONS]
 |--------|-------|------|---------|-------------|
 | `--collection` | `-c` | text | — | Update specific collection only |
 | `--force` | `-f` | flag | `false` | Force re-index all documents |
+| `--allow-empty-scan` | `—` | flag | `false` | Treat an empty scan as a real deletion: remove stored documents when the scan finds no files (skipped by default) |
 
 ### `index vacuum`
 
@@ -504,7 +505,7 @@ sif search query [OPTIONS]
 | `--vector-weight` | `—` | float range | — | Vector fusion weight (default: SIF_VECTOR_WEIGHT or 1.0) |
 | `--per-chunk` | `—` | flag | `false` | Return one row per matched chunk instead of one row per document |
 | `--line-numbers` | `—` | flag | `false` | Show line numbers in content |
-| `--json` | `—` | flag | `false` | Output as JSON |
+| `--json` | `—` | flag | `false` | Output as JSON; each result's route (hybrid, bm25_only, vector_only) names the scale its score follows |
 | `--csv` | `—` | flag | `false` | Output as CSV |
 | `--md` | `—` | flag | `false` | Output as Markdown |
 | `--xml` | `—` | flag | `false` | Output as XML |

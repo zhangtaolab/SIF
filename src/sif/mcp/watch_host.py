@@ -67,14 +67,24 @@ def _render_event(event: str) -> None:
     """Render one watch progress event to the module logger (Pitfall 1).
 
     stdout is the stdio JSON-RPC channel — the logger's stderr handlers are
-    the only safe output. Errors and missing roots stay at warning+; routine
-    progress goes to debug so a busy watcher cannot flood the log.
+    the only safe output. Errors, missing roots and scan-guard notices (an
+    unreadable directory, an empty scan of a populated collection) stay at
+    warning+; routine progress goes to debug so a busy watcher cannot flood
+    the log.
     """
     code, _, payload = event.partition(" ")
     if code == "error":
         logger.error("mcp watch: %s", payload)
     elif code == "missing":
         logger.warning("mcp watch: collection root missing: %s (documents preserved)", payload)
+    elif code == "empty-scan":
+        logger.warning(
+            "mcp watch: empty scan with %s stored document(s); removal sweep skipped "
+            "(documents preserved)",
+            payload,
+        )
+    elif code == "unreadable":
+        logger.warning("mcp watch: unreadable directory %s (documents under it preserved)", payload)
     else:
         logger.debug("mcp watch: %s %s", code, payload)
 

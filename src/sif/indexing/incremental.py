@@ -14,6 +14,7 @@ loop is BM25-only; embedding work stays in ``embed_cmd`` (Phase 03 lock).
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -29,7 +30,7 @@ from sif.database.repositories import (
     IndexMetaRepository,
 )
 from sif.indexing.parser import CONVENTION_VERSION, TextParser, create_parser
-from sif.indexing.scanner import FileScanner
+from sif.indexing.scanner import FileScanner, ScanResult
 from sif.utils.logging import get_logger
 
 
@@ -41,6 +42,117 @@ logger = get_logger(__name__)
 
 # D-09: one namespaced key per collection; the value is CONVENTION_VERSION.
 _CONVENTION_KEY_PREFIX = "convention:"
+
+# Bounded warning listing: an unreadable tree could name thousands of
+# directories, and a log line must stay readable.
+_UNREADABLE_LISTING_LIMIT = 10
+
+
+def _format_unreadable_dirs(directories: list[Path]) -> str:
+    """Join at most ten absolute directory paths, noting how many were omitted."""
+    shown = ", ".join(str(directory) for directory in directories[:_UNREADABLE_LISTING_LIMIT])
+    omitted = len(directories) - _UNREADABLE_LISTING_LIMIT
+    if omitted > 0:
+        shown = f"{shown}, ... and {omitted} more"
+    return shown
+
+
+def _relative_unreadable(root: str, directory: Path) -> str:
+    """Render one unreadable directory relative to the resolved collection root."""
+    try:
+        return str(directory.relative_to(Path(root).resolve()))
+    except ValueError:
+        return str(directory)
+
+
+def _is_under(normalized_path: str, normalized_dir: str) -> bool:
+    """True when a normcased path is the normcased directory or below it."""
+    directory = normalized_dir.rstrip(os.sep)
+    if normalized_path == directory:
+        return True
+    return normalized_path.startswith(directory + os.sep)
+
+
+def _protected_paths(existing_paths: Iterable[str], unreadable_dirs: list[Path]) -> set[str]:
+    """Stored paths equal to or located under one of the unreadable directories."""
+    protected: set[str] = set()
+    normalized_dirs = [os.path.normcase(str(directory)) for directory in unreadable_dirs]
+    for path in existing_paths:
+        normalized_path = os.path.normcase(path)
+        if any(_is_under(normalized_path, directory) for directory in normalized_dirs):
+            protected.add(path)
+    return protected
+
+
+def _report_unreadable(
+    collection: Collection,
+    unreadable_dirs: list[Path],
+    existing_docs: dict[str, Document],
+    progress: Callable[[str], None] | None,
+) -> set[str]:
+    """Report an incomplete scan and return the stored paths it protects.
+
+    Logs one bounded warning, emits one ``unreadable <dir>`` event per
+    directory in traversal order, and counts the stored documents below them.
+    A clean scan is a no-op.
+    """
+    if not unreadable_dirs:
+        return set()
+    logger.warning(
+        "Collection %s has %d unreadable director(y/ies); documents under them are "
+        "preserved and the update pass is incomplete: %s",
+        collection.path,
+        len(unreadable_dirs),
+        _format_unreadable_dirs(unreadable_dirs),
+    )
+    for directory in unreadable_dirs:
+        if progress is not None:
+            progress(f"unreadable {_relative_unreadable(collection.path, directory)}")
+    protected = _protected_paths(existing_docs, unreadable_dirs)
+    if protected:
+        logger.warning(
+            "Collection %s: %d stored document(s) under unreadable directories were "
+            "left unprocessed",
+            collection.path,
+            len(protected),
+        )
+    return protected
+
+
+def _empty_scan_guard(
+    collection: Collection,
+    scan_result: ScanResult,
+    existing_docs: dict[str, Document],
+    allow_empty_scan: bool,
+    progress: Callable[[str], None] | None,
+) -> bool:
+    """Warn and return True when an empty scan of a populated collection is guarded."""
+    if scan_result.file_count != 0 or not existing_docs or allow_empty_scan:
+        return False
+    logger.warning(
+        "Scan of collection %s found no files but %d document(s) are stored; skipping "
+        "the removal sweep (pass allow_empty_scan=True, or --allow-empty-scan on the "
+        "CLI, to remove them)",
+        collection.path,
+        len(existing_docs),
+    )
+    if progress is not None:
+        progress(f"empty-scan {len(existing_docs)}")
+    return True
+
+
+def _write_convention_marker(
+    conn: sqlite3.Connection,
+    meta_repo: IndexMetaRepository,
+    key: str,
+    migrating: bool,
+    blocked: bool,
+) -> None:
+    """Write the D-09 convention marker unless this pass was incomplete."""
+    if not migrating or blocked:
+        return
+    with conn:
+        meta_repo.set(key, str(CONVENTION_VERSION))
 
 
 @dataclass
@@ -98,6 +210,7 @@ class IncrementalIndexer:
         collection: Collection,
         *,
         force: bool = False,
+        allow_empty_scan: bool = False,
         progress: Callable[[str], None] | None = None,
     ) -> IncrementalResult:
         """Incrementally update one collection from its directory tree.
@@ -105,10 +218,19 @@ class IncrementalIndexer:
         Args:
             collection: The collection to scan and update.
             force: Re-index files whose stored checksum already matches.
+            allow_empty_scan: Treat a scan that found no files as real
+                deletion. By default an empty scan of a collection that still
+                stores documents skips the removal sweep: it is far more
+                likely a permissions problem or a vanished mount than a
+                deliberate mass deletion.
             progress: Optional presentation callback. Invoked with short
                 ``"code payload"`` events (single-space separator) so hosts
                 render without the core importing any UI library:
                 ``"scan <n>"`` (scan finished with n files),
+                ``"unreadable <dir>"`` (one directory could not be listed;
+                documents under it are preserved and the pass is incomplete),
+                ``"empty-scan <n>"`` (the scan found no files while n
+                documents are stored; the removal sweep was skipped),
                 ``"migrate <n>"`` (one forced re-parse pass over n scanned
                 files; emitted once per collection when the stored
                 parser/checksum convention is missing or old),
@@ -146,6 +268,22 @@ class IncrementalIndexer:
         # writer at a time, so this exposure is no worse than pre-extraction.
         existing_docs = {d.path: d for d in self._doc_repo.list_by_collection(collection.id)}
         scanned_paths: set[str] = set()
+
+        # Unreadable-directory guard: an unlistable directory is an
+        # incomplete scan, never "these files were deleted". Its stored
+        # documents are protected from the sweep and the pass is reported as
+        # incomplete so the convention marker stays retryable.
+        protected = _report_unreadable(
+            collection, scan_result.unreadable_dirs, existing_docs, progress
+        )
+
+        # Empty-scan guard: no files at all while documents are stored is a
+        # suspicious pass (permissions, an unmounted volume), so the sweep is
+        # skipped unless the caller explicitly opts in. Same early-return
+        # shape as the missing-root guard: no per-file work, no sweep, no
+        # convention marker, no collection-stats update.
+        if _empty_scan_guard(collection, scan_result, existing_docs, allow_empty_scan, progress):
+            return IncrementalResult()
 
         # D-09: a missing/old per-collection convention marker forces exactly
         # one re-parse pass. The marker is read here but written only after a
@@ -199,17 +337,20 @@ class IncrementalIndexer:
                 if str(file_path) in existing_docs:
                     failed_stored += 1
 
-        removed = self._sweep_removed(existing_docs, scanned_paths)
+        removed = self._sweep_removed(existing_docs, scanned_paths, protected=protected)
 
-        # Marker write — after the per-file loop and removal sweep, and only
-        # when no file with a STORED document failed. Never written before the
-        # pass completes: a failure on stored data must leave it absent so
-        # old-convention data is never silently presented as migrated (D-09).
-        # Failures on never-stored scanned files stay reported in
-        # ``result.failed`` but cannot strand the migration (WR-01).
-        if migrating and failed_stored == 0:
-            with self._conn:
-                self._meta_repo.set(convention_key, str(CONVENTION_VERSION))
+        # D-09 marker write — after the per-file loop and removal sweep, and
+        # only when no stored document was left unprocessed by this pass: no
+        # STORED file failed, and no guard preserved a stored document that the
+        # scan never reached. Never written before the pass completes: a
+        # failure on stored data must leave it absent so old-convention data is
+        # never silently presented as migrated (D-09). Failures on never-stored
+        # scanned files stay reported in ``result.failed`` but cannot strand
+        # the migration (WR-01); the empty-scan guard already returned before
+        # this point.
+        preserved_unscanned = len(protected - scanned_paths)
+        blocked = failed_stored > 0 or preserved_unscanned > 0
+        _write_convention_marker(self._conn, self._meta_repo, convention_key, migrating, blocked)
 
         # Update collection stats — its own short transaction.
         with self._conn:
@@ -507,13 +648,22 @@ class IncrementalIndexer:
         self,
         existing_docs: dict[str, Document],
         scanned_paths: set[str],
+        *,
+        protected: set[str] | None = None,
     ) -> int:
-        """Remove stored documents whose files vanished."""
+        """Remove stored documents whose files vanished.
+
+        ``protected`` paths (stored below a directory the scan could not
+        list) are never removed: an incomplete scan must not delete data.
+        """
         removed = 0
         for path, doc in existing_docs.items():
-            if path not in scanned_paths:
-                self._remove_document(doc)
-                removed += 1
+            if path in scanned_paths:
+                continue
+            if protected is not None and path in protected:
+                continue
+            self._remove_document(doc)
+            removed += 1
         return removed
 
     def _remove_document(self, doc: Document) -> None:
