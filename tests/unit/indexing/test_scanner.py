@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
+import errno
+import os
+from collections.abc import Iterator
 from pathlib import Path
 
+import pytest
+
+from sif.indexing import scanner as scanner_module
 from sif.indexing.scanner import FileScanner, ScanResult
+from tests.support.scanner_rglob_parity import build_tree, compare
 
 
 class TestFileScanner:
@@ -160,3 +167,186 @@ class TestSharedPredicate:
         assert set(scanner.scan(root).files) == {keep}
         assert scanner.matches(root, hidden) is False
         assert scanner.matches(root, keep) is True
+
+
+class _ExplodingEntry:
+    """A directory entry whose stat calls always raise the given OSError."""
+
+    def __init__(self, path: Path, error: OSError) -> None:
+        self.path = str(path)
+        self.name = path.name
+        self._error = error
+
+    def is_dir(self, *, follow_symlinks: bool = True) -> bool:  # noqa: ARG002
+        """Always fail like a permission-denied stat."""
+        raise self._error
+
+    def is_symlink(self) -> bool:
+        """Always fail like a permission-denied stat."""
+        raise self._error
+
+
+class _FakeScandir:
+    """Minimal scandir iterator double: a context manager over fixed entries."""
+
+    def __init__(self, entries: list[_ExplodingEntry]) -> None:
+        self._entries = entries
+
+    def __enter__(self) -> Iterator[_ExplodingEntry]:
+        """Yield an iterator over the fixed entries."""
+        return iter(self._entries)
+
+    def __exit__(self, *exc_info: object) -> bool:
+        """Close without suppressing exceptions."""
+        return False
+
+
+def _patch_scandir_errors(
+    monkeypatch: pytest.MonkeyPatch,
+    failing: dict[Path, OSError],
+) -> None:
+    """Patch the scanner's ``scandir`` name to raise for the given directories."""
+    real_scandir = os.scandir
+
+    def fake_scandir(directory: os.PathLike[str] | str) -> object:
+        path = Path(directory)
+        if path in failing:
+            raise failing[path]
+        return real_scandir(directory)
+
+    monkeypatch.setattr("sif.indexing.scanner.scandir", fake_scandir)
+
+
+class TestUnreadableAwareScan:
+    """An unlistable directory is data, never a silent gap or a raised error."""
+
+    def test_unreadable_subdirectory_is_counted_and_readable_files_still_returned(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """PermissionError on one subdirectory keeps the rest of the tree."""
+        root = (tmp_path / "tree").resolve()
+        locked = root / "locked"
+        locked.mkdir(parents=True)
+        (locked / "inside.md").write_text("hidden", encoding="utf-8")
+        visible = root / "visible.md"
+        visible.write_text("visible", encoding="utf-8")
+        _patch_scandir_errors(monkeypatch, {locked: PermissionError(errno.EACCES, "denied")})
+
+        result = FileScanner().scan(root)
+
+        assert result.files == [visible]
+        assert result.unreadable_dirs == [locked]
+        assert result.scanned_dirs == {root}
+
+    def test_unreadable_root_is_counted_and_yields_no_files(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """An unreadable root yields zero files but names the root as unreadable."""
+        root = (tmp_path / "tree").resolve()
+        root.mkdir()
+        (root / "a.md").write_text("body", encoding="utf-8")
+        _patch_scandir_errors(monkeypatch, {root: PermissionError(errno.EACCES, "denied")})
+
+        result = FileScanner().scan(root)
+
+        assert result.files == []
+        assert result.unreadable_dirs == [root]
+        assert result.scanned_dirs == {root}
+
+    def test_non_permission_oserror_during_traversal_is_counted_not_raised(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A generic OSError (EIO) is recorded instead of escaping the scan."""
+        root = (tmp_path / "tree").resolve()
+        locked = root / "locked"
+        locked.mkdir(parents=True)
+        (locked / "hidden.md").write_text("hidden", encoding="utf-8")
+        visible = root / "visible.md"
+        visible.write_text("visible", encoding="utf-8")
+        _patch_scandir_errors(monkeypatch, {locked: OSError(errno.EIO, "I/O error")})
+
+        result = FileScanner().scan(root)
+
+        assert result.files == [visible]
+        assert result.unreadable_dirs == [locked]
+
+    def test_entry_stat_oserror_is_counted_and_entry_skipped(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A non-ignored OSError from entry stat calls records the entry and skips it."""
+        root = (tmp_path / "tree").resolve()
+        root.mkdir()
+        ghost = root / "ghost.md"
+        error = OSError(errno.EACCES, "denied")
+        real_scandir = os.scandir
+
+        def fake_scandir(directory: os.PathLike[str] | str) -> object:
+            if Path(directory) == root:
+                return _FakeScandir([_ExplodingEntry(ghost, error)])
+            return real_scandir(directory)
+
+        monkeypatch.setattr("sif.indexing.scanner.scandir", fake_scandir)
+
+        result = FileScanner().scan(root)
+
+        assert result.files == []
+        assert result.unreadable_dirs == [ghost]
+
+    def test_scan_lists_each_real_directory_exactly_once(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Default pattern: one scandir call per real directory (symlinks excluded)."""
+        root = (tmp_path / "tree").resolve()
+        build_tree(root)
+        real_scandir = os.scandir
+        calls: list[Path] = []
+
+        def counting_scandir(directory: os.PathLike[str] | str) -> object:
+            calls.append(Path(directory))
+            return real_scandir(directory)
+
+        monkeypatch.setattr("sif.indexing.scanner.scandir", counting_scandir)
+
+        result = FileScanner().scan(root, ignore_patterns=[])
+
+        expected_dirs = {Path(directory) for directory, _dirnames, _filenames in os.walk(root)}
+        assert len(calls) == len(expected_dirs)
+        assert set(calls) == expected_dirs
+        assert result.unreadable_dirs == []
+
+    def test_scan_matches_rglob_over_pattern_matrix(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Membership, pinned pre-order and 3.11 exact order all match the oracle."""
+        from sif.config.settings import Settings
+
+        for key in [k for k in os.environ if k.startswith("SIF_")]:
+            monkeypatch.delenv(key, raising=False)
+        monkeypatch.setattr(
+            "sif.config.settings.get_settings",
+            lambda: Settings(watch_ignore_patterns=[]),
+        )
+        root = (tmp_path / "tree").resolve()
+        build_tree(root)
+
+        failures = compare(scanner_module, root)
+
+        assert failures == [], "\n".join(failures)
+
+    def test_edge_patterns_are_pinned(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Absolute raises; trailing-separator, empty and ``..`` patterns match nothing."""
+        root = (tmp_path / "tree").resolve()
+        root.mkdir()
+        (root / "visible.md").write_text("visible", encoding="utf-8")
+        _patch_scandir_errors(monkeypatch, {root: PermissionError(errno.EACCES, "denied")})
+        scanner = FileScanner()
+
+        with pytest.raises(NotImplementedError, match="Non-relative patterns are unsupported"):
+            scanner.scan(root, pattern="/abs/*.md")
+
+        for pattern in ("**/*.md/", "*.md/", "sub1/", "", ".", "../*.md", "sub1/../a.md"):
+            result = scanner.scan(root, pattern=pattern)
+            assert result.files == [], pattern
+            assert result.unreadable_dirs == [root], pattern
