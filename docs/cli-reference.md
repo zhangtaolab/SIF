@@ -456,6 +456,7 @@ sif index update [OPTIONS]
 |--------|-------|------|---------|-------------|
 | `--collection` | `-c` | text | — | Update specific collection only |
 | `--force` | `-f` | flag | `false` | Force re-index all documents |
+| `--allow-empty-scan` | `—` | flag | `false` | Treat an empty scan as a real deletion: remove stored documents when the scan finds no files (skipped by default) |
 
 ### `index vacuum`
 

@@ -267,11 +267,12 @@ def _effective_depth(*, embed: bool, no_embed: bool, settings: Settings) -> str:
 def _render_watch_event(event: str, *, verbose: bool) -> None:
     """Render live progress events during watching (D-13).
 
-    Failures and missing roots always stay visible. Per-file lines print
-    only under ``--verbose``; the default is the per-batch summary.
-    Payloads are user data (file names, collection names) and routinely
-    contain brackets, so they are escaped — Rich would otherwise consume
-    the ``[v2]`` in ``report[v2].md`` as a style tag (IN-01).
+    Failures, missing roots and scan-guard notices (an unreadable directory,
+    an empty scan of a populated collection) always stay visible. Per-file
+    lines print only under ``--verbose``; the default is the per-batch
+    summary. Payloads are user data (file names, collection names) and
+    routinely contain brackets, so they are escaped — Rich would otherwise
+    consume the ``[v2]`` in ``report[v2].md`` as a style tag (IN-01).
     """
     code, _, payload = event.partition(" ")
     safe_payload = escape(payload)
@@ -281,6 +282,16 @@ def _render_watch_event(event: str, *, verbose: bool) -> None:
         console.print(
             f"  [yellow]Collection root missing: {safe_payload} — "
             "skipped, documents preserved[/yellow]"
+        )
+    elif code == "empty-scan":
+        console.print(
+            f"  [yellow]Scan found no files but {safe_payload} document(s) are stored; "
+            "nothing was removed[/yellow]"
+        )
+    elif code == "unreadable":
+        console.print(
+            f"  [yellow]Cannot read directory: {safe_payload}; documents under it were kept"
+            "[/yellow]"
         )
     elif verbose:
         if code == "scan":

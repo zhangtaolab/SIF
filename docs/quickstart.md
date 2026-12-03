@@ -173,6 +173,21 @@ To force a full reindex:
 sif index update --collection my-notes --force
 ```
 
+SIF never treats files it cannot read as deleted. A directory that cannot be
+listed (for example because of a permissions problem) is reported with a
+warning, and the documents under it are kept. When a scan finds no files at
+all while documents are still stored, SIF removes nothing and prints a notice
+instead of asking for confirmation. The same protection applies to the drift
+check `sif search` runs before searching.
+
+If a collection really was emptied and you want its stored documents removed,
+opt in explicitly:
+
+```bash
+# Only for a collection whose files were genuinely deleted
+sif index update --collection my-notes --allow-empty-scan
+```
+
 ## Searching
 
 ### Basic Search
