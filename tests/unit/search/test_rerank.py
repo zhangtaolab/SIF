@@ -287,6 +287,16 @@ class TestRebuildChunkIdentity:
             ("bm25-last", None, None, 0),
         ]
 
+    def test_rebuild_preserves_route(self) -> None:
+        """Issue #9: a reranked row keeps the route its pre-rerank row carried."""
+        row = self._result("hybrid-doc", "chunk-hybrid", 2, 1)
+        row.route = "hybrid"
+
+        ranked = _sort_and_build_results([row], [0.9], 10)
+
+        assert ranked[0].route == "hybrid"
+        assert ranked[0].scores["reranker_score"] == pytest.approx(0.9)
+
     def test_cross_encoder_rerank_keeps_chunk_identity_of_survivors(self) -> None:
         """Survivors of the threshold and the top_k cut keep their own chunk identity."""
         model = MagicMock()

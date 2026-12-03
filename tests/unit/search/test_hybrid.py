@@ -1131,6 +1131,88 @@ class TestHybridSC1PipelineGolden:
         assert embed_calls == [_FakeEmbedder.QUERY]
 
 
+class TestPipelineRouteContract:
+    """Issue #9: every pipeline exit attributes its route and single-leg scores."""
+
+    @staticmethod
+    def _pipeline(conn: sqlite3.Connection) -> SearchPipeline:
+        return SearchPipeline(conn, embedder=_FakeEmbedder(), embedding_dim=2)
+
+    def test_default_fused_page_tags_every_row_hybrid(self) -> None:
+        """Every row of the fused page is ``hybrid`` and keeps the RRF score."""
+        conn = TestHybridSC1PipelineGolden._build_db()
+        try:
+            results = self._pipeline(conn).search(_FakeEmbedder.QUERY, SearchOptions())
+        finally:
+            conn.close()
+
+        assert results
+        for result in results:
+            assert result.route == "hybrid"
+            assert result.score == result.scores["rrf_score"]
+        dual_leg_ids = {result.document_id for result in results} & {"d1", "d3"}
+        assert dual_leg_ids
+        for result in results:
+            if result.document_id in dual_leg_ids:
+                assert {"bm25_score", "vector_score", "rrf_score"} <= set(result.scores)
+
+    def test_empty_vector_leg_tags_bm25_only_and_fills_scores(self) -> None:
+        """A BM25-only page carries ``bm25_only`` and the display score."""
+        conn = TestHybridSC1PipelineGolden._build_db()
+        try:
+            pipeline = self._pipeline(conn)
+            with patch.object(pipeline.hybrid.vector, "search", return_value=[]):
+                results = pipeline.search(_FakeEmbedder.QUERY, SearchOptions())
+        finally:
+            conn.close()
+
+        assert results
+        for result in results:
+            assert result.route == "bm25_only"
+            assert result.scores == {"bm25_score": result.score}
+
+    def test_empty_bm25_leg_tags_vector_only_and_fills_scores(self) -> None:
+        """A vector-only page carries ``vector_only`` and the similarity."""
+        conn = TestHybridSC1PipelineGolden._build_db()
+        try:
+            pipeline = self._pipeline(conn)
+            with patch.object(pipeline.hybrid.bm25, "search", return_value=[]):
+                results = pipeline.search(_FakeEmbedder.QUERY, SearchOptions())
+        finally:
+            conn.close()
+
+        assert results
+        for result in results:
+            assert result.route == "vector_only"
+            assert result.scores == {"vector_score": result.score}
+
+    @pytest.mark.parametrize(
+        ("query", "route", "score_key"),
+        [
+            ("lex: apple", "bm25_only", "bm25_score"),
+            ("anchor: apple", "bm25_only", "bm25_score"),
+            ("vec: apple", "vector_only", "vector_score"),
+        ],
+    )
+    def test_explicit_prefix_routes_carry_their_route(
+        self,
+        query: str,
+        route: str,
+        score_key: str,
+    ) -> None:
+        """``lex:``/``anchor:``/``vec:`` exits each name their own route."""
+        conn = TestHybridSC1PipelineGolden._build_db()
+        try:
+            results = self._pipeline(conn).search(query, SearchOptions())
+        finally:
+            conn.close()
+
+        assert results
+        for result in results:
+            assert result.route == route
+            assert result.scores == {score_key: result.score}
+
+
 # =============================================================================
 # Candidate fetch tests (Phase 16, D-10 — the cap must actually bind)
 # =============================================================================

@@ -68,6 +68,9 @@ def _sort_and_build_results(
                 chunk_id=result.chunk_id,
                 sequence=result.sequence,
                 chunk_matches=result.chunk_matches,
+                # Issue #9: a rebuild must not drop the route attribution the
+                # pre-rerank row carried, so a reranked page keeps its scale.
+                route=result.route,
             ),
         )
     return reranked
