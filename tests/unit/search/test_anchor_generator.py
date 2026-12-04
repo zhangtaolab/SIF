@@ -207,6 +207,7 @@ def test_local_generator_renders_template_with_greedy_params(
 
     llama = FakeLlama.instances[-1]
     assert llama.kwargs["embedding"] is False
+    assert llama.kwargs["n_gpu_layers"] == 0
     assert llama.kwargs["model_path"] == str(model)
     assert llama.completion_kwargs is not None
     kwargs = llama.completion_kwargs
@@ -239,6 +240,17 @@ def test_local_generator_drops_empty_stop_sequences(
 
     assert generator.generate("hello") == "alpha\nbeta"
     assert FakeLlama.instances[-1].completion_kwargs["stop"] == ["</s>"]
+
+
+def test_local_generator_forwards_gpu_layers(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    _install_fake_llama(monkeypatch)
+    generator = LocalGGUFGenerator(_gguf_file(tmp_path), n_gpu_layers=-1)
+
+    assert generator.generate("hello") == "alpha\nbeta"
+    assert FakeLlama.instances[-1].kwargs["n_gpu_layers"] == -1
 
 
 def test_local_generator_without_template_uses_raw_prompt(

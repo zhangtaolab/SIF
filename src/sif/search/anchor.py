@@ -472,6 +472,7 @@ class LocalGGUFGenerator:
         *,
         max_tokens: int = _DEFAULT_MAX_TOKENS,
         timeout_ms: int = _DEFAULT_TIMEOUT_MS,
+        n_gpu_layers: int = 0,
     ) -> None:
         """Validate the explicit absolute ``.gguf`` path without loading it."""
         path = Path(model_path)
@@ -485,6 +486,7 @@ class LocalGGUFGenerator:
         self.model_path = path
         self.max_tokens = max_tokens
         self.timeout_ms = timeout_ms
+        self.n_gpu_layers = n_gpu_layers
         self._llm: Any = None
         self._formatter: Any = None
 
@@ -505,6 +507,7 @@ class LocalGGUFGenerator:
                 model_path=str(self.model_path),
                 n_ctx=2048,
                 embedding=False,
+                n_gpu_layers=self.n_gpu_layers,
                 verbose=False,
             )
             metadata = getattr(llm, "metadata", None)
@@ -707,6 +710,7 @@ class AnchorResolver:
                 model_path,
                 max_tokens=_setting_int(self.settings, "anchor_max_tokens", _DEFAULT_MAX_TOKENS),
                 timeout_ms=_setting_int(self.settings, "anchor_timeout_ms", _DEFAULT_TIMEOUT_MS),
+                n_gpu_layers=_setting_int(self.settings, "anchor_gpu_layers", 0),
             )
             return self._generator
         if self.backend == "openai":

@@ -268,6 +268,12 @@ class Settings(BaseSettings):
         description="Drop anchor terms that match no indexed document "
         "(an independent opt-in A/B; off by default, matching the paper baseline)",
     )
+    anchor_gpu_layers: int = Field(
+        default=0,
+        ge=-1,
+        description="Layers of the gguf anchor model to offload to the GPU; "
+        "0 keeps CPU inference, -1 offloads every layer",
+    )
 
     # Chunking settings
     chunk_size: int = Field(
