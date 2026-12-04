@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "c6b7ddb7-e75a-46b9-bdee-1dc5ec94e320",
+  "status": "current",
+  "command": "deliver",
+  "type": "tree",
+  "input": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/candidate.json",
+  "output": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/sif-features.html",
+  "specification": {
+    "sha256": "accda028d01d1e6a88b2c07b6e2c18484771e48c4ebc4c2540675a054bcbfe51",
+    "bytes": 7592
+  },
+  "artifact": {
+    "sha256": "b45fa6fe6bba70df3a8bf352b61bbd1cdcc9688f91592184d46a28bc7d208dba",
+    "bytes": 980124
+  }
+}

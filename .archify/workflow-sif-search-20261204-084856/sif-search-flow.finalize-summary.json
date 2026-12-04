@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/forrest/GitHub/SIF/.archify/workflow-sif-search-20261204-084856/candidate.json",
+    "sha256": "1bc273ddb5554370e98220e8ef4a7821531b01a764f97395e6eab8c0a82034c4",
+    "bytes": 7432
+  },
+  "artifact": {
+    "path": "/Users/forrest/GitHub/SIF/.archify/workflow-sif-search-20261204-084856/sif-search-flow.html",
+    "sha256": "9ae51810349f8dd609010d9fc88c268cd90c5cc90bffabfcd73da9860cc7a30e",
+    "bytes": 962826
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/forrest/GitHub/SIF/.archify/workflow-sif-search-20261204-084856/sif-search-flow.finalize.json",
+    "summaryReceipt": "/Users/forrest/GitHub/SIF/.archify/workflow-sif-search-20261204-084856/sif-search-flow.finalize-summary.json",
+    "browserCheckReceipt": "/Users/forrest/GitHub/SIF/.archify/workflow-sif-search-20261204-084856/sif-search-flow.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "924c4899977be9abb11a19802cabd652213665a5",
+    "count": 19
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.4",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.4",
+    "severity": "normal",
+    "summary": "Defaults Explainer to lightweight offer mode with opt-in proactive and opt-out on-demand, and links contributor card replies to archify.si.",
+    "checkedAt": "2026-12-04T00:50:03.352Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.3.2 → 3.3.4. A previous check at 2026-12-04T00:50:03.352Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.4. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:5fe3dc8ea44ba520fb85bdd7ab7f0ceff6ee8c8957eef91d6540dc947d8c5f99"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1973,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

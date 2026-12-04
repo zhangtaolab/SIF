@@ -1,0 +1,125 @@
+{
+  "version": 2,
+  "title": "How a SIF query is answered",
+  "intro": "Follow one query from a CLI or MCP client to ranked results.",
+  "outro": "The default path fuses BM25 and vectors; the anchor path is a pure BM25 single leg.",
+  "scenes": [
+    {
+      "title": "Request enters",
+      "points": [
+        {
+          "anchor": "client",
+          "title": "CLI or MCP client",
+          "text": "A user or assistant sends query text with options such as limit, filters, and output format.",
+          "caption": "The request starts outside the engine."
+        },
+        {
+          "anchor": "cmd",
+          "via": "client-cmd",
+          "action": "trace",
+          "title": "Search command",
+          "text": "The CLI command or MCP query tool resolves settings and builds SearchOptions before touching the index.",
+          "caption": "Options are validated first."
+        },
+        {
+          "anchor": "dbrefresh",
+          "via": "cmd-refresh",
+          "action": "trace",
+          "title": "Open index and refresh",
+          "text": "The command opens the SQLite index and runs a pre-search drift walk unless explicitly disabled.",
+          "caption": "Stale files are refreshed before search."
+        },
+        {
+          "anchor": "router",
+          "via": "refresh-router",
+          "action": "trace",
+          "title": "Prefix router",
+          "text": "The pipeline parses lex:, vec:, anchor:, or no prefix to pick the route; no prefix means hybrid.",
+          "caption": "The prefix decides the legs."
+        }
+      ]
+    },
+    {
+      "title": "Default hybrid path",
+      "points": [
+        {
+          "anchor": "fusion",
+          "via": "router-fusion",
+          "action": "trace",
+          "title": "Hybrid and RRF fusion",
+          "text": "BM25 and vector results are fetched with one offset window and fused by weighted RRF.",
+          "caption": "Expansion is optional; fusion is the default."
+        },
+        {
+          "anchor": "rerank",
+          "via": "fusion-rerank",
+          "action": "trace",
+          "title": "Rerank",
+          "text": "Only when requested does a cross-encoder or GGUF reranker reorder a bounded candidate window.",
+          "caption": "Reranking is off by default."
+        },
+        {
+          "anchor": "enrich",
+          "via": "rerank-enrich",
+          "action": "trace",
+          "title": "Snippets and enrichment",
+          "text": "The page is sliced once, then snippets, path contexts, and derived staleness are attached exactly once.",
+          "caption": "One slice, one enrichment pass."
+        },
+        {
+          "anchor": "results",
+          "via": "enrich-results",
+          "action": "trace",
+          "title": "Results",
+          "text": "Ranked rows return as a CLI table, JSON, or an MCP tool result with citation fields.",
+          "caption": "The reader sees the same ranking."
+        }
+      ]
+    },
+    {
+      "title": "Routes and anchors",
+      "points": [
+        {
+          "anchor": "guard",
+          "via": "router-guard",
+          "action": "trace",
+          "title": "Anchor and rerank guard",
+          "text": "On the anchor route, a reranking request is rejected before any model is constructed.",
+          "caption": "Unsupported combinations fail fast."
+        },
+        {
+          "anchor": "resolver",
+          "via": "guard-resolver",
+          "action": "trace",
+          "title": "Anchor resolver",
+          "text": "Anchors come from deterministic rules, a local GGUF generator, or an explicitly opted-in OpenAI-compatible endpoint.",
+          "caption": "LLM generators are opt-in."
+        },
+        {
+          "anchor": "bm25",
+          "via": "resolver-bm25",
+          "action": "trace",
+          "title": "BM25 leg",
+          "text": "Anchor terms enter only as OR alternatives to the FTS MATCH; snippets still use the original query.",
+          "caption": "A pure BM25 single leg."
+        },
+        {
+          "anchor": "reject",
+          "via": "guard-reject",
+          "action": "trace",
+          "title": "UsageError",
+          "text": "If reranking is requested with the anchor route, the command exits with a clear usage error.",
+          "caption": "No unused model is loaded."
+        },
+        {
+          "anchor": "vector",
+          "via": "router-vector",
+          "action": "trace",
+          "title": "Vector leg",
+          "text": "The vec: prefix runs a single vector leg after the embedder identity check; no BM25 leg is involved.",
+          "caption": "A dedicated single route."
+        }
+      ]
+    }
+  ]
+}

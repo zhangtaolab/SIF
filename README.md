@@ -27,6 +27,22 @@ SIF is a local hybrid search engine for personal knowledge bases. It indexes Mar
 - **Local-First**: All data stays on your machine
 - **Multiple Backends**: sentence-transformers, llama-cpp-python (GGUF), OpenAI-compatible API, ModelScope
 
+## Visual Overview
+
+Both diagrams below are animated SVGs. Interactive HTML versions: [feature map](.archify/tree-sif-features-20261204-084856/sif-features.html) and [search request flow](.archify/workflow-sif-search-20261204-084856/sif-search-flow.html).
+
+### Feature map
+
+![SIF feature map](.archify/tree-sif-features-20261204-084856/sif-features.svg)
+
+SIF exposes one local engine through a CLI and an MCP server. Search combines BM25, vector retrieval, and RRF hybrid fusion; the experimental anchor arm adds opt-in LLM expansion (deterministic rules by default, local GGUF or OpenAI-compatible generators on request). Indexes, embeddings, and LLM caches are SQLite files on the machine.
+
+### Search request flow
+
+![SIF search request flow](.archify/workflow-sif-search-20261204-084856/sif-search-flow.svg)
+
+A query is routed by prefix to BM25, vector, anchor, or hybrid. The default hybrid path fuses both legs with RRF and applies reranking only when requested; the anchor route stays a pure BM25 single leg and falls back to rule anchors when a generator is unavailable.
+
 ## Installation
 
 SIF is distributed on PyPI as `docsif`; the installed command is `sif`. Python 3.11 or newer is required, and the recommended installer is [uv](https://docs.astral.sh/uv/) 0.9.19 or newer. See the [Installation Guide](docs/installation.md) for llama-cpp backend wheels, the full degradation matrix, and client configuration.
@@ -530,7 +546,7 @@ The MCP `query` tool accepts the same `anchor:` prefix in the query string; no M
 - **`gguf`**: `SIF_ANCHOR_BACKEND=gguf` plus `SIF_ANCHOR_MODEL_PATH`, an absolute path to a local `.gguf` file. Requires `llama-cpp-python` (the `all` extra); the generator applies the model's own chat template explicitly. No model is downloaded automatically.
 - **`openai`**: `SIF_ANCHOR_BACKEND=openai` plus `SIF_ANCHOR_API_BASE` and `SIF_ANCHOR_API_MODEL`, optionally `SIF_ANCHOR_API_KEY`. This is an explicit opt-in: query text is sent to that endpoint and a one-time disclosure is printed on stderr.
 
-**Cost, cache, and failure:** generated anchors are cached in the main database's `llm_cache` table under `anchor::<backend>::<model_id>`, so a repeated query makes zero generator calls. `SIF_ANCHOR_CACHE_TTL` defaults to 30 days (`0` keeps rows indefinitely) and `sif cleanup` removes expired rows; rule anchors are never cached. `SIF_ANCHOR_MAX_CALLS` (default 100; `0` disables) caps generator calls per resolver, `SIF_ANCHOR_TIMEOUT_MS` (default 5000) bounds one attempt, and `SIF_ANCHOR_MAX_TOKENS` (default 64) caps output. A timeout or generator failure fails open: the search falls back to the original query, warns once on stderr, does not retry, and records the reason in `--explain` (`fallback=...`). `SIF_ANCHOR_VOCAB_GUARD` (off by default) drops anchor terms absent from the FTS vocabulary; it is an independent A/B switch.
+**Cost, cache, and failure:** generated anchors are cached in the main database's `llm_cache` table under `anchor::<backend>::<model_id>`, so a repeated query makes zero generator calls. `SIF_ANCHOR_CACHE_TTL` defaults to 30 days (`0` keeps rows indefinitely) and `sif cleanup` removes expired rows; rule anchors are never cached. `SIF_ANCHOR_MAX_CALLS` (default 100; `0` disables) caps generator calls per resolver, `SIF_ANCHOR_TIMEOUT_MS` (default 5000) bounds one attempt, and `SIF_ANCHOR_MAX_TOKENS` (default 64) caps output. A timeout or generator failure fails open: an unavailable backend falls back to rule anchors, while a failed generation attempt yields no anchor terms; the resolver warns once on stderr, does not retry, and records the reason in `--explain` (`fallback=...`). `SIF_ANCHOR_VOCAB_GUARD` (off by default) drops anchor terms absent from the FTS vocabulary; it is an independent A/B switch.
 
 **Evidence and status:** the Phase 27 four-arm gate returned `keep-default` — defaults, dependencies and fixtures are unchanged. On the committed track's held-out main pair (n=20) the mean paired gain was +0.0417, below the 0.05 noise floor; on the personal track (n=114) the main pair moved by 0.000000. See [Benchmarking](docs/benchmarking.md#anchor-four-arm-evidence-gate-phase-27) for the full numbers and [Search Algorithms](docs/search-algorithms.md#anchor-expansion-experimental-opt-in) for details.
 

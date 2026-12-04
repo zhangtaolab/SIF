@@ -1,0 +1,107 @@
+{
+  "version": 2,
+  "title": "SIF capabilities",
+  "intro": "One local engine: CLI and MCP, hybrid search, and SQLite-backed state.",
+  "outro": "The anchor branch is experimental; rules are the default and LLM generators are explicit opt-ins.",
+  "scenes": [
+    {
+      "title": "One local engine",
+      "points": [
+        {
+          "anchor": "sif",
+          "title": "SIF",
+          "text": "SIF indexes Markdown notes and documents, then serves BM25, vector, and hybrid search from the same process.",
+          "caption": "All state stays in local SQLite files."
+        },
+        {
+          "anchor": "interfaces",
+          "title": "Interfaces",
+          "text": "The CLI and MCP server are two entry points over the same search pipeline.",
+          "caption": "Two front doors, one engine."
+        },
+        {
+          "anchor": "search",
+          "title": "Search",
+          "text": "The pipeline parses a route prefix, runs the selected retrieval legs, fuses results, and enriches the page.",
+          "caption": "Routing happens before retrieval."
+        },
+        {
+          "anchor": "bm25",
+          "title": "BM25 leg",
+          "text": "SQLite FTS5 scores lexical matches; this leg works on a base install without embeddings.",
+          "caption": "Keywords stay local and fast."
+        },
+        {
+          "anchor": "vector",
+          "title": "Vector leg",
+          "text": "sqlite-vec searches chunk embeddings produced by a configurable embedder.",
+          "caption": "Semantic recall needs indexed vectors."
+        },
+        {
+          "anchor": "hybrid",
+          "title": "Hybrid and RRF",
+          "text": "Weighted reciprocal rank fusion combines BM25 and vector rankings into one result list.",
+          "caption": "The default query mode."
+        },
+        {
+          "anchor": "rerank",
+          "title": "Reranking",
+          "text": "An opt-in cross-encoder or GGUF reranker reorders a bounded candidate window.",
+          "caption": "Off unless requested."
+        }
+      ]
+    },
+    {
+      "title": "Experimental LLM anchors",
+      "points": [
+        {
+          "anchor": "anchor",
+          "title": "Anchor expansion",
+          "text": "The anchor arm adds a few related terms as OR alternatives to the BM25 MATCH, widening recall without changing defaults.",
+          "caption": "Opt-in via the anchor: prefix or --anchor."
+        },
+        {
+          "anchor": "rules_backend",
+          "title": "Rules backend",
+          "text": "The default backend derives deterministic anchors from a checked-in table and loads no model.",
+          "caption": "Zero model, zero download."
+        },
+        {
+          "anchor": "gguf_llm",
+          "title": "Local GGUF LLM",
+          "text": "An explicit generator can load a local .gguf model and render its chat template for anchor terms.",
+          "caption": "Opt-in, local model only."
+        },
+        {
+          "anchor": "openai_llm",
+          "title": "OpenAI-compatible LLM",
+          "text": "An OpenAI-compatible endpoint is an explicit opt-in that sends query text off the machine and warns once.",
+          "caption": "Egress is disclosed on stderr."
+        }
+      ]
+    },
+    {
+      "title": "State and evidence",
+      "points": [
+        {
+          "anchor": "storage",
+          "title": "Local storage",
+          "text": "Indexes, embeddings, and generated anchors live in SQLite files on the machine.",
+          "caption": "No cloud index."
+        },
+        {
+          "anchor": "llm_cache",
+          "title": "LLM cache",
+          "text": "Generated anchors are cached with a 30-day TTL; rule anchors are never cached.",
+          "caption": "Repeated queries make no generator calls."
+        },
+        {
+          "anchor": "bench_eval",
+          "title": "bench and eval",
+          "text": "bench scores fixtures; eval measures quality on a personal corpus with paired deltas.",
+          "caption": "Evidence before defaults change."
+        }
+      ]
+    }
+  ]
+}
