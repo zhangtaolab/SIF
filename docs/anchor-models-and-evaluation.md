@@ -81,6 +81,29 @@ The local run details, commands, and the two defects found (an empty
 chat-template stop and `<think>` markup tokens) are in
 [Anchor Generator Validation](anchor-generator-validation.md).
 
+## Downloading the GGUF models
+
+The repository ships a small downloader that resumes partial files and verifies
+the SHA-256 of each artifact:
+
+```bash
+# Both models into ~/models
+scripts/download_anchor_models.sh all ~/models
+
+# Only QMD (Hugging Face: tobil/qmd-query-expansion-1.7B-gguf)
+scripts/download_anchor_models.sh qmd ~/models
+
+# Only LFM3 (ModelScope: LiquidAI/LFM3-1.7B-GGUF)
+scripts/download_anchor_models.sh lfm3 ~/models
+```
+
+QMD has no ModelScope mirror at the time of writing; the script downloads it
+from Hugging Face. LFM3 is downloaded from ModelScope's
+`LiquidAI/LFM3-1.7B-GGUF` repository. Both URLs support HTTP range requests, so
+an interrupted transfer resumes with `curl -C -`. After downloading, point
+`SIF_ANCHOR_MODEL_PATH` at the chosen file; add
+`SIF_ANCHOR_GPU_LAYERS=-1` only with a CUDA-enabled `llama-cpp-python` build.
+
 ## How to choose
 
 ```
