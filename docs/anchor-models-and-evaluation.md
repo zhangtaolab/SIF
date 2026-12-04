@@ -65,6 +65,11 @@ and [Benchmarking](benchmarking.md#anchor-four-arm-evidence-gate-phase-27).
 QMD and LFM3 occupy the same `SIF_ANCHOR_MODEL_PATH` slot: one process loads one
 model, and there is no ensemble or per-query model routing.
 
+**Recommended anchor model:** QMD query-expansion 1.7B. Set
+`SIF_ANCHOR_BACKEND=gguf` and point `SIF_ANCHOR_MODEL_PATH` at the QMD file;
+keep `rules` as the default for general use. See
+[Accelerators](accelerators.md) for CUDA/Metal/NPU support.
+
 ### QMD vs LFM3
 
 | Dimension | QMD query-expansion 1.7B | LFM3-1.7B |

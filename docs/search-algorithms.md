@@ -323,7 +323,9 @@ load or download a model.
   anchors are sent to that base URL, and enabling it prints a one-time
   disclosure on stderr.
 
-See [Anchor Models and Evaluation](anchor-models-and-evaluation.md) for the
+QMD query-expansion 1.7B is the recommended generator. See
+[Accelerators](accelerators.md) for CUDA/Metal/NPU support, and
+[Anchor Models and Evaluation](anchor-models-and-evaluation.md) for the
 rule-vs-anchor numbers and how to choose a generator, and
 [Anchor Generator Validation](anchor-generator-validation.md) for a real
 local GGUF run (`llama-cpp-python` 0.3.38 with a 1.7B query-expansion model),

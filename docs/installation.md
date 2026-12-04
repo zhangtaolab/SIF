@@ -199,6 +199,23 @@ CMAKE_ARGS="-DGGML_METAL=on" pip install llama-cpp-python --no-binary llama-cpp-
 CMAKE_ARGS="-DGGML_CUDA=on" pip install llama-cpp-python --no-binary llama-cpp-python
 ```
 
+### Anchor model (QMD) and accelerators
+
+QMD query-expansion 1.7B is the recommended optional anchor model. Download it
+and point SIF at it:
+
+```bash
+scripts/download_anchor_models.sh qmd ~/Models
+export SIF_ANCHOR_BACKEND=gguf
+export SIF_ANCHOR_MODEL_PATH="$HOME/Models/qmd-query-expansion-1.7B/qmd-query-expansion-1.7B-q4_k_m.gguf"
+```
+
+For GPU offload, use a CUDA or Metal `llama-cpp-python` build and set
+`SIF_ANCHOR_GPU_LAYERS=-1`. Intel XPU and other NPUs are not supported for the
+GGUF anchor path; they can still accelerate torch embeddings/reranker when
+torch itself provides the backend. See [Accelerators](accelerators.md) for the
+full CUDA / MPS / NPU matrix and tested status.
+
 ### The `all` extra and the Python 3.12 safe path
 
 Official llama-cpp-python wheels list Python 3.11–3.12 among SIF's supported versions. On Python 3.13 the

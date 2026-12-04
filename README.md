@@ -498,6 +498,7 @@ See [docs/architecture.md](docs/architecture.md) for detailed architecture docum
 - [Architecture](docs/architecture.md) - System architecture
 - [MCP Server](docs/mcp-server.md) - MCP server documentation
 - [Search Algorithms](docs/search-algorithms.md) - Search algorithm details
+- [Accelerators](docs/accelerators.md) - CUDA, Metal/MPS, and NPU/XPU support
 - [Anchor Models and Evaluation](docs/anchor-models-and-evaluation.md) - Rule-vs-anchor evidence and generator selection
 - [Anchor Generator Validation](docs/anchor-generator-validation.md) - Real GGUF anchor-generator run and limitations
 - [Benchmarking](docs/benchmarking.md) - Search quality evaluation and fusion sweeps
@@ -551,8 +552,18 @@ The MCP `query` tool accepts the same `anchor:` prefix in the query string; no M
 **Backends:**
 
 - **`rules` (default)**: deterministic anchors derived from the query with a checked-in rule table. It loads and downloads no model, so the anchor arm works on a base install with zero latency.
-- **`gguf`**: `SIF_ANCHOR_BACKEND=gguf` plus `SIF_ANCHOR_MODEL_PATH`, an absolute path to a local `.gguf` file. Requires `llama-cpp-python` (the `all` extra); the generator applies the model's own chat template explicitly. No model is downloaded automatically. A real local run is documented in [Anchor Generator Validation](docs/anchor-generator-validation.md); LFM3 GGUFs need `llama-cpp-python >= 0.3.37`. With a CUDA build, set `SIF_ANCHOR_GPU_LAYERS=-1` to offload every layer. The repository ships `scripts/download_anchor_models.sh` to fetch and checksum the QMD (Hugging Face) and LFM3 (ModelScope) GGUFs into per-model subdirectories.
+- **`gguf`**: `SIF_ANCHOR_BACKEND=gguf` plus `SIF_ANCHOR_MODEL_PATH`, an absolute path to a local `.gguf` file. Requires `llama-cpp-python` (the `all` extra); the generator applies the model's own chat template explicitly. No model is downloaded automatically. QMD query-expansion 1.7B is the recommended model. A real local run is documented in [Anchor Generator Validation](docs/anchor-generator-validation.md); LFM3 GGUFs need `llama-cpp-python >= 0.3.37`. With a CUDA or Metal build, set `SIF_ANCHOR_GPU_LAYERS=-1` to offload every layer; see [Accelerators](docs/accelerators.md) for the NPU/XPU limits. The repository ships `scripts/download_anchor_models.sh` to fetch and checksum the QMD (Hugging Face) and LFM3 (ModelScope) GGUFs into per-model subdirectories.
 - **`openai`**: `SIF_ANCHOR_BACKEND=openai` plus `SIF_ANCHOR_API_BASE` and `SIF_ANCHOR_API_MODEL`, optionally `SIF_ANCHOR_API_KEY`. This is an explicit opt-in: query text is sent to that endpoint and a one-time disclosure is printed on stderr.
+
+**Recommended anchor setup (opt-in):**
+
+```bash
+scripts/download_anchor_models.sh qmd ~/Models
+export SIF_ANCHOR_BACKEND=gguf
+export SIF_ANCHOR_MODEL_PATH="$HOME/Models/qmd-query-expansion-1.7B/qmd-query-expansion-1.7B-q4_k_m.gguf"
+```
+
+
 
 **Cost, cache, and failure:** generated anchors are cached in the main database's `llm_cache` table under `anchor::<backend>::<model_id>`, so a repeated query makes zero generator calls. `SIF_ANCHOR_CACHE_TTL` defaults to 30 days (`0` keeps rows indefinitely) and `sif cleanup` removes expired rows; rule anchors are never cached. `SIF_ANCHOR_MAX_CALLS` (default 100; `0` disables) caps generator calls per resolver, `SIF_ANCHOR_TIMEOUT_MS` (default 5000) bounds one attempt, and `SIF_ANCHOR_MAX_TOKENS` (default 64) caps output. A timeout or generator failure fails open: an unavailable backend falls back to rule anchors, while a failed generation attempt yields no anchor terms; the resolver warns once on stderr, does not retry, and records the reason in `--explain` (`fallback=...`). `SIF_ANCHOR_VOCAB_GUARD` (off by default) drops anchor terms absent from the FTS vocabulary; it is an independent A/B switch.
 

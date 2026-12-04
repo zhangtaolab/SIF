@@ -70,10 +70,11 @@ SIF exposes no device setting — each embedding backend picks its compute devic
 | Backend | Device behavior |
 |---------|-----------------|
 | `modelscope` (default), `sentence_transformers` | Device auto-detected at model load via torch: CUDA GPU if available, else Intel XPU if available, else Apple Metal (MPS) on arm64 macOS, else CPU. No configuration needed. |
-| `gguf` | CPU only by default. `SIF_N_GPU_LAYERS` defaults to `0` (all layers on CPU); values greater than `0` offload that many layers via llama.cpp's GPU support (Metal on Apple Silicon — llama.cpp's own path, not torch MPS). |
+| `gguf` | CPU only by default. `SIF_N_GPU_LAYERS` defaults to `0` (all layers on CPU); values greater than `0` offload that many layers via llama.cpp's GPU support (CUDA or Metal on Apple Silicon — llama.cpp's own path, not torch MPS). |
+| anchor `gguf` (QMD / LFM3) | CPU by default. `SIF_ANCHOR_GPU_LAYERS` > 0 (or `-1` for all layers) offloads via llama.cpp CUDA or Metal. Intel XPU and other NPUs are not supported for this path. |
 | `openai` | Embeddings are computed by the remote API; local hardware is unused. |
 
-BM25/FTS5 keyword search and sqlite-vec vector search always run on CPU regardless of backend. MPS support ships in the torch wheel installed by the `embed` extra (`pip install "docsif[embed]"`); Intel XPU requires an XPU-enabled torch build (the standard wheel does not provide it). Apple's Neural Engine (ANE/NPU) is not used by any backend.
+BM25/FTS5 keyword search and sqlite-vec vector search always run on CPU regardless of backend. MPS support ships in the torch wheel installed by the `embed` extra (`pip install "docsif[embed]"`); Intel XPU requires an XPU-enabled torch build (the standard wheel does not provide it). Apple's Neural Engine (ANE/NPU) is not used by any backend. See [Accelerators](accelerators.md) for the CUDA/MPS/NPU matrix, including the QMD anchor model.
 
 ### API Settings
 
@@ -130,7 +131,7 @@ BM25/FTS5 keyword search and sqlite-vec vector search always run on CPU regardle
 | `SIF_ANCHOR_MAX_TOKENS` | int | `64` | Maximum tokens the anchor generator may emit per call |
 | `SIF_ANCHOR_CACHE_TTL` | int | `2592000` | Seconds an anchor cache row stays valid in llm_cache (default 30 days); 0 keeps rows until an explicit cleanup |
 | `SIF_ANCHOR_VOCAB_GUARD` | bool | `False` | Drop anchor terms that match no indexed document (an independent opt-in A/B; off by default, matching the paper baseline) |
-| `SIF_ANCHOR_GPU_LAYERS` | int | `0` | Layers of the gguf anchor model to offload to the GPU; 0 keeps CPU inference, -1 offloads every layer (requires a CUDA-enabled llama-cpp-python build) |
+| `SIF_ANCHOR_GPU_LAYERS` | int | `0` | Layers of the gguf anchor model to offload to the GPU; 0 keeps CPU inference, -1 offloads every layer (requires a GPU-enabled llama.cpp build: CUDA on NVIDIA, Metal on Apple Silicon; NPU/XPU is not supported) |
 
 ### Watch Settings
 
