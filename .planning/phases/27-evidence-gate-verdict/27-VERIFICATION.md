@@ -1,9 +1,11 @@
 ---
 phase: 27-evidence-gate-verdict
-verified: 2026-12-02T01:33:35Z
-status: passed
-score: 12/12 must-haves verified
+verified: 2026-12-04T13:31:58Z
+status: gaps_found
+score: 11/13 must-haves verified
 covered_files:
+  - ".planning/PROJECT.md"
+  - ".planning/STATE.md"
   - ".planning/phases/27-evidence-gate-verdict/27-01-PLAN.md"
   - ".planning/phases/27-evidence-gate-verdict/27-01-SUMMARY.md"
   - ".planning/phases/27-evidence-gate-verdict/27-02-PLAN.md"
@@ -16,6 +18,10 @@ covered_files:
   - ".planning/phases/27-evidence-gate-verdict/27-05-SUMMARY.md"
   - ".planning/phases/27-evidence-gate-verdict/27-06-PLAN.md"
   - ".planning/phases/27-evidence-gate-verdict/27-06-SUMMARY.md"
+  - ".planning/phases/27-evidence-gate-verdict/27-REVIEW-FIX.md"
+  - ".planning/phases/27-evidence-gate-verdict/27-SECURITY.md"
+  - ".planning/phases/27-evidence-gate-verdict/27-UAT.md"
+  - ".planning/phases/27-evidence-gate-verdict/27-VALIDATION.md"
   - ".planning/phases/27-evidence-gate-verdict/27-VERDICT.md"
   - ".planning/phases/27-evidence-gate-verdict/bench/anchor-verdict.json"
   - ".planning/phases/27-evidence-gate-verdict/bench/four-arm-delta.csv"
@@ -24,23 +30,51 @@ covered_files:
   - "docs/search-algorithms.md"
   - "scripts/four_arm_eval.py"
   - "tests/unit/scripts/test_four_arm_eval.py"
-covered_digest: "v4:sha256:95c39bfbcd4c57f4a97aa2eb3494160ed7a755f08b4c8892c33d7cad057d8970"
+covered_digest: "v4:sha256:7c7637b3982a59dd531036f04460cb54cbabf8ba7dfb1cc7075f41932c397bb1"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
   previous_status: passed
-  previous_score: 11/11
+  previous_score: 12/12
   gaps_closed: []
-  gaps_remaining: []
-  regressions: []
+  gaps_remaining:
+    - "零改动证明中「src/ 自 8babd7a1 起零 diff」这一条在 HEAD 上不成立"
+    - "27-04-SUMMARY.md / 27-05-SUMMARY.md 仍以 2026-12-01 的 personal 数字叙述"
+  regressions:
+    - "docs/benchmarking.md:457、.planning/PROJECT.md:145 与 :234 的「src/ 零改动」句子在 2026-12-03 合并 v1.3.0 之后变为不成立"
+gaps:
+  - truth: "零改动证明：`pyproject.toml`、`uv.lock` 与 `src/` 自 `8babd7a1` 起零 diff（27-05 must_have 第 9 条、27-06 Task 4 的契约层证据），且该结论被 docs 与 PROJECT.md 复述为事实"
+    status: failed
+    reason: "逐字运行 `git diff --exit-code 8babd7a1..HEAD -- pyproject.toml uv.lock src` 现在退出 1：`src/` 自 `8babd7a1` 起有 17 个文件、+613/−76 行改动，来自 16 个提交，全部是 Phase 27 之后的 v1.3.0–v1.3.4 与 quick task 工作（`51529ce6` … `bb46b5f1`），没有一个带 27 前缀；`pyproject.toml` 与 `uv.lock` 仍零 diff。Phase 27 自身的提交确实不改 `src/`，但记录与文档里的绝对陈述现在与事实相反。"
+    artifacts:
+      - path: "docs/benchmarking.md"
+        issue: ":457 的「with `src/` zero-diff since that commit」在 HEAD 上为假"
+      - path: ".planning/PROJECT.md"
+        issue: ":145（`src/` … 零改动）与 :234（`src/` 自 `8babd7a1` 起零改动）在 HEAD 上为假"
+      - path: ".planning/phases/27-evidence-gate-verdict/27-05-SUMMARY.md"
+        issue: ":163 的 Gate Results 行把一个现在退出 1 的命令记为 exit 0，且无时间范围限定"
+      - path: ".planning/phases/27-evidence-gate-verdict/27-06-SUMMARY.md"
+        issue: ":16/:69/:76 以同一命令作为契约层证据"
+    missing:
+      - "把零改动证明的基线从 `8babd7a1` 改为 Phase 27 自身的提交区间（例如 `383cf8a6^..HEAD`），或在四处陈述里写明 `src/` 只被 Phase 27 之后的 v1.3.0–1.3.4 发布工作改动、Phase 27 本身零改动"
+  - truth: "阶段记录与权威 artifact 一致：personal 数字、语料指纹与内容摘要不得与 `bench/anchor-verdict.json` 冲突"
+    status: partial
+    reason: "27-04-SUMMARY.md 与 27-05-SUMMARY.md 仍把 2026-12-01 的 personal 块当作当前状态叙述（held-out N=114、指纹 `ac774aa32bb394d2`、held-out delta 0.000000、tuning N=83 / -0.007695、`content_sha256` 前缀 `a672bc864453`），且没有 supersession 注记；当前 artifact 是 N=105 / `3a54adb528b4d8bc` / -0.003665 / `e23c048e6863`。docs/benchmarking.md、PROJECT.md、STATE.md、27-UAT.md、27-SECURITY.md、27-VALIDATION.md 已同步或带注记，只有这两份 SUMMARY 未处理。"
+    artifacts:
+      - path: ".planning/phases/27-evidence-gate-verdict/27-04-SUMMARY.md"
+        issue: ":14、:38、:92、:107-109 以旧数字描述已合并的 personal 块"
+      - path: ".planning/phases/27-evidence-gate-verdict/27-05-SUMMARY.md"
+        issue: ":41、:127、:178 以 N=114 / 旧指纹 / 旧 digest 前缀描述 docs 小节"
+    missing:
+      - "在这两份 SUMMARY 顶部加一条与 27-UAT.md 同款的 supersession 注记（2026-12-04 用当前仪器重生成，personal 块为 N=105 / 3a54adb528b4d8bc，旧数字仅为本轮执行时的测量），或按新证据重写相关段落"
 ---
 
-# Phase 27: Evidence Gate & Verdict Verification Report
+# Phase 27: Evidence Gate & Verdict 验证报告
 
 **Phase Goal:** 用四臂评测 + 配对 bootstrap + held-out 门禁产出 adopt/keep-default verdict；`keep-default` 是有效交付。
-**Verified:** 2026-12-02T01:33:35Z
-**Status:** passed
-**Re-verification:** Yes — regeneration after covered-file drift. The prior 27-VERIFICATION.md was routed `stale` because quick task 261201-x11 (`969f7c07`, review findings WR-02 + IN-03) changed five covered files (`27-04-SUMMARY.md`, `27-06-SUMMARY.md`, `docs/benchmarking.md`, `scripts/four_arm_eval.py`, `tests/unit/scripts/test_four_arm_eval.py`) and regenerated the evidence after the prior verifier ran. There were no gaps to close; every truth was re-checked against the current tree.
+**Verified:** 2026-12-04T13:31:58Z
+**Status:** gaps_found
+**Re-verification:** 前一份 27-VERIFICATION.md（2026-12-02，`passed` 12/12）没有 `gaps:` 段，因此本轮按初始模式重新确立 must-have（ROADMAP SC1–SC4 + 六份 PLAN 的 `must_haves`），不沿用旧结论；旧报告的 `261fb0575682…` / `bbb3f31b6328…` / N=114 已被 2026-12-04 的重生成取代。
 
 ## Goal Achievement
 
@@ -48,134 +82,148 @@ re_verification:
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | `lex` / `anchor` / `hybrid` / `hybrid+anchor` plus the `vec+anchor` diagnostic arm are evaluated by one evaluator on the same frozen fixture via `search_fn` injection; only `SearchOptions`/prefixes differ, and the personal track's literal mode is equivalent to the shipped prefix route (EVL-01; ROADMAP SC1) | ✓ VERIFIED | `scripts/four_arm_eval.py:338-377` hoists one `SearchPipeline` per arm and injects five closures; `evaluate_arm` (`:312-322`) uses `SearchEvaluator.evaluate_per_query`; anchors enter only via `replace(options, anchor_terms=...)`. Artifact `tracks.committed_fixture.arms.{tuning,heldout}` has exactly the five arms. `test_committed_four_arms_evaluate_on_frozen_fixture` and `test_anchor_route_equals_literal_anchor_terms` pass in the 59-test file. |
-| 2 | Every arm/split reports nDCG@10, Recall@10 and Hit@10; Recall@10's denominator counts only grades > 0 (EVL-02; SC1) | ✓ VERIFIED | `build_rows`/`arm_summary` (`:1138-1198`) compute `total_relevant = sum(1 for grade in item.grades.values() if grade > 0)` and `recall_at_k(...)`. Artifact held-out means: nDCG@10 lex 0.75 / anchor 0.791699562 / hybrid 0.812015899 / hybrid+anchor 0.848562362 / vec+anchor 0.664290155; Recall@10 0.75 / 0.8 / 0.825 / 0.875 / 0.725; Hit@10 0.75 / 0.8 / 0.85 / 0.9 / 0.85. `test_recall_at_10_uses_positive_grade_denominator` passes. |
-| 3 | The `vec+anchor` gain gap (absolute, relative, paired gate) is reported per split, marked diagnostic, enters no decision, and the arm is inert on the vector leg (EVL-02; SC1 / ANC-02) | ✓ VERIFIED | `_gain_gap` (`:1245+`) emits `absolute`, `relative`, `gate`, `hybrid_to_hybrid_anchor_delta`, `role=diagnostic`, `enters_decision=false`. Artifact `diagnostics.vec_anchor_gain_gap`: tuning absolute 0.142253864, held-out absolute 0.184272207, relative 0.184753 / 0.277397, gate mean_delta 0.18427215. The 27-04 merge-path defect that had dropped this block is fixed (`merge_personal` carries the top-level diagnostics through, `:867-874`; `test_personal_merge_carries_the_committed_diagnostics_unchanged` passes). `test_diagnostic_arm_gain_gap` passes. |
-| 4 | Paired delta, 10,000 seed-0 bootstrap 95% CI, N, `1/N` noise floor and helped/hurt/unchanged all come from the shipped `noise_gate`, with no rewritten gate arithmetic (EVL-03; SC2) | ✓ VERIFIED | `gate()` (`:380-389`) returns `noise_gate(...).to_dict()`; `BOOTSTRAP_RESAMPLES=10_000`, `BOOTSTRAP_SEED=0` (`:77-78`). Artifact committed held-out main pair: n=20, mean_delta 0.04169955, CI [0.0, 0.12509865], floor 0.05, helped 1 / hurt 0 / unchanged 19, winner false. `test_gate_boundaries_at_n_100_and_n_101` passes. |
-| 5 | Per-leg × per-language, p50/p95 latency, generator calls and cache-hit rate are reported; weak groups are named rather than zeroed and absent data is not invented (EVL-04; SC2) | ✓ VERIFIED | Committed `per_leg` groups by `category` (four gates, held-out N=5, all `sufficient=false`); committed `per_language.status=insufficient` ("fixture has no language field"); personal `per_leg` title/body, `per_language` en, `per_leg_language` title/body × en, `groups` and `insufficient_groups` naming `leg=body/language=en/length=medium`. Top-level `latency` is `reproducible=false` with per-arm p50/p95/samples/cold-start. Costs for every rules arm: `backend=rules`, `generator_calls=0`, `cache_hits=0`, `cache_hit_rate=None`. `test_per_language_is_insufficient_and_costs_are_zero`, `test_latency_fields_are_present_and_non_negative`, `test_small_per_leg_group_is_named_in_insufficient_groups` pass. |
-| 6 | Tuning adequacy runs first and tuning-only; tuning ranking uses the strict 6-place epsilon boundary and only screens; held-out decides; the committed track can never adopt; gate boundaries are reproducible (EVL-03/04/05; SC2/SC3) | ✓ VERIFIED | `run_committed_track` (`:1863-1869`) enforces fixture hash → DB → `tuning_adequacy` → four arms; `tuning_adequacy` (`:427+`) builds only the tuning evaluator. Fresh preflight: exit 0, `passed=true`, n=36, mean_delta 0.1272458611111111, helped 6 / hurt 0 / unchanged 30, `heldout_read=false`, Phase 25 reference 0.130203 recorded as a different mechanism. Artifact `tuning_ranking`: hybrid+anchor first (tie group only it), candidate `anchor` rank 2 among all arms / rank 1 among promotable, screen passed. Committed block `admissible_for_adopt=false`, `diagnostic_only=true`. `test_tuning_adequacy_matches_the_phase_26_signal`, `test_tuning_preflight_never_evaluates_heldout`, `test_tuning_rank_tie_rule_is_strict_at_epsilon`, `test_committed_track_can_never_adopt` pass. |
-| 7 | The default hybrid arm reproduces `tests/fixtures/bench/heldout_defaults.json` at 1e-9, and a mismatch fails the run rather than continuing (D-13; SC3) | ✓ VERIFIED | `default_proof` (`:1292+`); `run_committed_track` raises `ValueError` when `matches` is false (`:1877-1882`). Artifact `default_proof.matches=true`, hybrid held-out nDCG@10 0.812015899, Hit@10 0.85, baseline path the snapshot; a fresh committed run reproduced the same block. `test_default_hybrid_arm_reproduces_snapshot` and `test_default_arm_snapshot_mismatch_fails_the_run` pass. |
-| 8 | The verdict is `keep-default` / evidence `sufficient`, `adopt` requires every condition (adequacy, personal ran, N≥101, gate sufficient, tuning screen, CI excludes 0, mean delta ≥0.01, strictly above 1/N, committed direction positive), reasons are named, and `defaults_changed=false` (EVL-05; SC3) | ✓ VERIFIED | `decide_anchor_default` (`:648-752`) implements the nine conditions and never reads a committed winner. Artifact: decision `keep-default`, evidence_status `sufficient`, defaults_changed false, reasons `[personal_tuning_screen_failed, heldout_ci_includes_zero, heldout_mean_delta_below_epsilon, heldout_not_strictly_above_noise_floor]`; the condition block records exactly those four false conditions. `test_adopt_requires_every_condition`, `test_two_track_direction_disagreement_never_adopts`, `test_committed_heldout_positive_is_the_recorded_condition` pass. |
-| 9 | The personal verdict track ran (option A) at held-out N=114; the insufficient path exists and absent evidence never becomes a verdict; personal blocks are aggregate-only and the optional LLM arm never enters the decision (EVL-01/05; D-01/D-04/D-05) | ✓ VERIFIED | Artifact `tracks.personal_corpus.status=ran`, label `ScholarCopilot-Dev`, fingerprint `ac774aa32bb394d2`, documents 5341, queries tuning 83 / heldout 114, verdict keep-default / sufficient; `llm_generator_arm.status=not_run`, `enters_decision=false`. `insufficient_personal_block` and `--insufficient-reason` exist; `test_absent_personal_corpus_is_insufficient`, `test_personal_replay_grades_by_document_id`, `test_personal_replay_refuses_a_corpus_fingerprint_mismatch`, `test_personal_replay_is_aggregate_only`, `test_personal_llm_diagnostic_arm_is_labelled_and_isolated` pass. An absolute-path scan over all three artifacts finds no `/Users/` or `/home/`. |
-| 10 | Three same-source artifacts exist (JSON authoritative, CSV/report derived), reruns share `content_sha256` and CSV bytes, `instrument_sha256` equals the current script, default locations are honored, and the overwrite/merge guards protect recorded personal evidence (EVL-01/03/05; D-14) | ✓ VERIFIED | `write_committed_artifact` (`:2492-2515`) writes the JSON atomically, then the CSV from `artifact["tracks"]["committed_fixture"]["rows"]`, then the report from the same artifact; `artifact_paths` (`:2050`) is the single resolver (default: JSON+CSV under `bench/`, report at `<phase dir>/27-VERDICT.md`; no `bench/27-VERDICT.md`). Two fresh `--out-dir` runs: exit 3/3, identical `content_sha256 f613c5f2b514…`, byte-identical CSV, and their `tracks.committed_fixture` + `diagnostics` blocks equal the committed artifact's; the committed CSV is byte-identical. The committed artifact's `instrument_sha256` `261fb0575682…` equals `sha256(scripts/four_arm_eval.py)`, and recomputing `content_digest` over the committed artifact equals its recorded `content_sha256 bbb3f31b6328…`. `merge_personal` (`:828-879`) requires the same instrument hash. `test_artifact_and_csv_are_same_source`, `test_overwrite_guard_refuses_different_track`, `test_committed_rerun_never_clobbers_personal_block`, `test_personal_merge_requires_matching_instrument`, `test_personal_latency_never_enters_the_content_digest`, `test_committed_rerun_has_identical_content_digest` pass. |
-| 11 | Docs state the paper numbers are not transferable and record the LFM Open License v1.0 constraint; every documented number traces to the artifact; Evidence Table, reproduction commands, search-algorithms status, changelog, PROJECT.md Key Decision and validation records are updated (EVL-01..05; SC4) | ✓ VERIFIED | `docs/benchmarking.md:365-505` has the `Anchor Four-Arm Evidence Gate (Phase 27)` section: decision + four verbatim reasons (`:367`), four-arm/gate/gain-gap/per-leg/per-language/costs/latency/tuning/default-proof/personal tables, limitation, the verbatim non-transferable paper-numbers sentence (`:491`), LFM License §5 USD 10m + NOTICE sentence (`:493`), artifact `content_sha256` prefix `bbb3f31b6328` and instrument `261fb0575682` (`:497`), reproduction block (`:500-508`); Evidence Table row (`:565`). `docs/search-algorithms.md:359-363` states `keep-default` / `sufficient` and points at `docs/benchmarking.md`; the future-tense phrase is gone (0 matches). `docs/changelog.md:23` has the runbook/verdict entry. `.planning/PROJECT.md` has exactly one `Phase 27 verdict` Key Decision row (`:233`). `pytest tests/test_docs.py` 23 passed; the docs section cites the current digest and the IN-03 sentence correctly names the three failing held-out conditions. |
-| 12 | No product/default change: `src/`, `pyproject.toml`, `uv.lock` zero-diff; bench fixtures zero-diff; 9 MCP frozen paths zero-diff; default path still does not import the anchor module; the full quality gate is green (SC3; EVL-05) | ✓ VERIFIED | `git diff --exit-code 8babd7a1..HEAD -- pyproject.toml uv.lock src` → 0; `7e11372e..HEAD -- tests/fixtures/bench` → 0; the 9 MCP frozen paths vs `v1.2.5` → 0; `git status --porcelain -- src pyproject.toml uv.lock tests/fixtures scripts tests/unit/scripts docs` empty. `tests/unit/search/test_anchor_injection.py` 14 passed. MCP contract tests + docs + bench snapshot: 51 passed (13 MCP contract tests inside). Orchestrator's full-suite run this session: 3485 passed, 1 skipped, 95.16% coverage. |
+| 1 | `lex` / `anchor` / `hybrid` / `hybrid+anchor` 加 `vec+anchor` 诊断臂由同一 evaluator 在同一冻结 fixture 上经 `search_fn` 注入评测，只有 `SearchOptions` 与前缀不同（EVL-01；SC1） | ✓ VERIFIED | `scripts/four_arm_eval.py:343-377` 每个臂一个 hoisted `SearchPipeline` 闭包，锚点只经 `replace(options, anchor_terms=derive_rule_anchors(query))`；`:317-327` 用 `SearchEvaluator.evaluate_per_query`；fixture 由 `FIXTURE_SHA256=90a3b065…` 守卫。artifact 的 `tracks.committed_fixture.arms.{tuning,heldout}` 与 `tracks.personal_corpus.arms` 都含五臂。`test_committed_four_arms_evaluate_on_frozen_fixture`、`test_anchor_route_equals_literal_anchor_terms` 通过 |
+| 2 | 每臂每 split 报 nDCG@10、Recall@10、Hit@10，Recall@10 分母只计 `grade > 0`，并报 `vec+anchor` 的 gain gap（EVL-02；SC1） | ✓ VERIFIED | `arm_summary`（`:1296-1321`）用 `total_relevant = sum(1 for grade in item.grades.values() if grade > 0)` 调 `recall_at_k`；`src/sif/search/benchmark.py:53-61` 按 `grade > 0` 二值化。committed held-out 五臂 nDCG@10 0.75 / 0.791699562 / 0.812015899 / 0.848562362 / 0.664290155、Recall@10 0.75 / 0.8 / 0.825 / 0.875 / 0.725、Hit@10 0.75 / 0.8 / 0.85 / 0.9 / 0.85。`diagnostics.vec_anchor_gain_gap` 有 `absolute` / `relative` / `gate` / `role=diagnostic` / `enters_decision=false` / `inert_note`。`test_recall_at_10_uses_positive_grade_denominator`、`test_diagnostic_arm_gain_gap` 通过 |
+| 3 | paired delta、10,000 次 seed-0 bootstrap 95% CI、N、`1/N` 噪声地板与 helped/hurt/unchanged 全部出自 `noise_gate`，常量与产品值镜像（EVL-03；SC2） | ✓ VERIFIED | `gate()`（`:385-395`）返回 `noise_gate(...).to_dict()`；`:76-80` 的 `EPSILON=0.01` / `BOOTSTRAP_RESAMPLES=10_000` / `BOOTSTRAP_SEED=0` / `SUPPRESS_BELOW=10` / `MIN_HELDOUT_FOR_EPSILON_WIN=101` 与 `src/sif/search/personal_bench.py:64,85` 一致，`test_constants_match_shipped_product_values` 钉死。artifact `reproducibility.bootstrap_resamples=10000`、`seed=0`；committed held-out 主配对 n=20、mean_delta 0.04169955、CI [0.0, 0.12509865]、floor 0.05、1/0/19 |
+| 4 | per-leg × per-language、p50/p95 延迟、生成器调用数与缓存命中率如实报告；弱组被点名而不置零、缺席数据不编造（EVL-04；SC2） | ✓ VERIFIED | committed `per_leg` 按 `category` 分组（keyword / multilingual / rival 0.0，synonym 0.1667982，各 N=5、floor 0.2、`sufficient=false`）；committed `per_language.status=insufficient`（"fixture has no language field"）；personal `per_leg` title N=58 −0.006634 / body N=47 0.0、`per_language` en N=105 −0.003665、`per_leg_language` 两组、`insufficient_groups` 点名 `leg=body/language=en/length=medium` 与 `leg=title/language=en/length=long`。`latency` 分轨分臂记 p50/p95/cold_start/samples（personal 每臂 197 样本），`reproducible=false` 且不进内容摘要（`test_personal_latency_never_enters_the_content_digest`）。五臂 costs 全部 `generator_calls=0`、`cache_hits=0`、`cache_hit_rate=None`（rules 后端），未编造命中率 |
+| 5 | 阶段顺序由代码强制，tuning 只筛选不决策、tie 边界严格，committed 轨永不 adopt，门禁边界可复述（EVL-03/04/05；SC2/SC3） | ✓ VERIFIED | `run_committed_track`（`:1992-2008`）先 `_assert_fixture_unchanged` → 建库 → `tuning_adequacy`，adequacy 不过直接返回 `EXIT_INSUFFICIENT` 不花四臂预算；`rank_arms`（`:490-515`）用 `round(best - mean, 6) < EPSILON` 的严格边界；`decide_anchor_default`（`:660-766`）从不读 committed winner。现场复跑 `--preflight-only`：exit 0、`passed=true`、n=36、mean_delta 0.1272458611111111、6/0/30、`heldout_read=false`、`--out-dir` 内零文件写出。committed `tuning_ranking`：hybrid+anchor 第 1（tie group 只有它，`winner_declared=true`）、anchor 第 2（among promotable 第 1）、screen `passed=true`；committed 块 `admissible_for_adopt=false`、`diagnostic_only=true` |
+| 6 | 默认 `hybrid` 臂在 held-out 上以 1e-9 复现 `tests/fixtures/bench/heldout_defaults.json`，不匹配则以失败退出而不是静默继续（D-13；SC3） | ✓ VERIFIED | `default_proof`（`:1414+`）：`matches=true`、`abs_diff=0.0`、hybrid held-out nDCG@10 0.812015899 / Hit@10 0.85 与快照相同、`tolerance=1e-9`；`run_committed_track` 在 `matches=false` 时抛 `ValueError`（落在 exit 1）。`test_default_hybrid_arm_reproduces_snapshot`、`test_default_arm_snapshot_mismatch_fails_the_run` 通过；`tests/fixtures/bench` 自 `7e11372e` 起 `git diff --exit-code` 退出 0 |
+| 7 | verdict 为 `keep-default` / `sufficient`、`defaults_changed=false`，九个条件齐备、四条拒绝理由点名，adopt 需要每一条同时成立（EVL-05；SC3） | ✓ VERIFIED | artifact：`decision=keep-default`、`evidence_status=sufficient`、`defaults_changed=false`、`min_heldout_for_epsilon_win=101`、`reasons=[personal_tuning_screen_failed, heldout_ci_includes_zero, heldout_mean_delta_below_epsilon, heldout_not_strictly_above_noise_floor]`。我用 artifact 自身字段独立复算了九个条件（tuning adequacy true / personal ran true / N≥101 true / tuning screen false / gate sufficient true / CI 排除 0 false / epsilon false / 严格 1/N false / committed held-out 正值 true），与 `rule.conditions` 逐项相同。`test_adopt_requires_every_condition`、`test_two_track_direction_disagreement_never_adopts`、`test_committed_track_can_never_adopt` 通过 |
+| 8 | personal 轨已实跑（option A）在 held-out N≥101；insufficient 路径存在且缺席证据绝不变成 verdict；personal 块只含聚合数字，LLM 臂不进决策（EVL-01/05；D-01/04/05） | ✓ VERIFIED | artifact `tracks.personal_corpus`：`status=ran`、`role=verdict_track`、`admissible_for_adopt=true`、label `ScholarCopilot-Dev`、5341 篇、指纹 `3a54adb528b4d8bc`、模型 `Qwen/Qwen3-Embedding-0.6B`（modelscope，dim 1024）、`top_k=10`、tuning 93 / heldout 105、`saved_run_sha256=02421baf…`、`query_set_fingerprint=0d60764e75777542`；主配对 held-out −0.003665（CI [−0.010334, 0.0]，floor 0.009524，0/2/103）。`llm_generator_arm.status=not_run`、`enters_decision=false`。`insufficient_personal_block` 与 `--insufficient-reason` 存在；`test_absent_personal_corpus_is_insufficient`、`test_personal_replay_grades_by_document_id`、`test_personal_replay_refuses_a_corpus_fingerprint_mismatch`、`test_personal_replay_is_aggregate_only`、`test_personal_llm_diagnostic_arm_is_labelled_and_isolated` 通过。三份证据文件对 `/Users/` 与 `/home/` 的匹配数都是 0 |
+| 9 | 三份同源 artifact（JSON 权威、CSV 与报告派生）、重跑内容摘要与 CSV 字节一致、`instrument_sha256` 等于当前脚本、落点与覆盖/合并守卫成立（EVL-01/03/05；D-14） | ✓ VERIFIED | `write_committed_artifact`（`:2637-2661`）先原子写 JSON，再由同一 artifact 的 `rows` 渲染 CSV 与报告；`artifact_paths`（`:2186-2192`）是唯一落点解析口（phase 目录下有 `27-VERDICT.md`，`bench/` 下只有 JSON 与 CSV）。我独立复算 `content_digest` = `e23c048e6863b4d490304224b8b63e6b0d98636475bcac5c1248b89637bcbbe1`，与 `reproducibility.content_sha256` 相同；`sha256(scripts/four_arm_eval.py)` = `8bf3874120ce03b8bc4cf4004426afd8fa66e490989edcbad0a63a818a07cc30` = artifact 记录的 `instrument_sha256`。两次独立 `--out-dir` 重跑都得到 `content_sha256 f613c5f2b514…`、CSV 与已提交文件字节一致、`tracks.committed_fixture` 与 `diagnostics` 与已提交 artifact 完全相等、退出码 3。CSV 与 JSON 的 56 行 × 23 列逐格比对（浮点按 6 位显示容差）0 处不一致。`merge_personal` 要求同仪器哈希；`write_committed_artifact` 在 personal 已记录且身份不同时先拒绝再写 |
+| 10 | 文档把论文数值判为不可迁移并记录 LFM License 约束；四臂/门禁/gain gap/per-leg/per-language/成本/延迟/tuning/默认证明/personal 表与复现命令齐备，数字可回溯到 artifact（EVL-01..05；SC4） | ✓ VERIFIED | `docs/benchmarking.md:365-511` 的 `Anchor Four-Arm Evidence Gate (Phase 27)` 小节：决策与四条理由逐字（:367）、四臂表（:379-390）、门禁表（:396-401）、gain gap（:409-412）、per-leg 与 per-language（:420-427）、成本与延迟（:429-431）、tuning adequacy 与排名（:433-446）、默认证明（:448-457）、personal 轨（:459-484，含 N=105 / 指纹 / −0.003665 / 旧→新指纹说明）、limitation（:486-488）、论文数值不可迁移（:492）与 LFM `5 USD 10m + NOTICE（:494）、`content_sha256` 前缀 `e23c048e6863` 与仪器 `8bf3874120`（:498）、复现命令（:502-511）；Evidence Table 行（:566）。`docs/search-algorithms.md:369-375` 用过去时陈述 `keep-default` / `sufficient`；`docs/changelog.md:83` 有 runbook 与 verdict 条目。我逐行核对了四臂表、门禁表、gain gap、per-leg、personal 三张表与 committed 延迟表，全部等于 artifact 当前值；`pytest tests/test_docs.py` 23 passed |
+| 11 | 本阶段不引入产品/默认行为改动：默认检索行为与 v1.2.5 一致、默认值不变，`adopt` 只是建议（SC3；EVL-05；D-12） | ✓ VERIFIED | Phase 27 的全部提交没有一个触及 `src/`、`pyproject.toml` 或 `uv.lock`（`git log --grep="27" 8babd7a1..HEAD -- src` 与 `-- pyproject.toml uv.lock` 都是 0 条）；对 `8babd7a1` 而言 `pyproject.toml` / `uv.lock` 仍零 diff，对 `v1.2.5` 的唯一差异是 owner 批准的 Python 3.10 移除（`requires-python`、classifier、<3.11 专用锁条目）。默认检索行为不变由第 6 条的 1e-9 快照复现证明，`tests/unit/search/test_anchor_injection.py` 14 passed 证明默认路径不加载锚点。artifact `defaults_changed=false`、`rule.adopt_means.v1_3_defaults_change=false` |
+| 12 | 零改动证明：`pyproject.toml`、`uv.lock` 与 `src/` 自 `8babd7a1` 起零 diff；9 个 MCP 冻结路径自 `v1.2.5` 零 diff；bench fixture 自 `7e11372e` 零 diff（27-05 must_have 9、27-06 Task 4） | ✗ FAILED | 9 个 MCP 冻结路径（`src/sif/mcp/protocol.py`、`src/sif/mcp/tools.py`、两份契约测试、五份 goldens）与 bench fixture 都仍 `git diff --exit-code` 退出 0，但 `git diff --exit-code 8babd7a1..HEAD -- pyproject.toml uv.lock src` 现在退出 1：`src/` 有 17 个文件、+613/−76 行，来自 16 个 Phase 27 之后的提交（v1.3.0–v1.3.4 与 quick task），Phase 27 自身零改动。该绝对陈述被 `docs/benchmarking.md:457` 与 `.planning/PROJECT.md:145/:234` 复述为事实 → 见 gaps 第 1 条 |
+| 13 | 阶段记录与权威 artifact 一致（数字、指纹、摘要） | ✗ FAILED | docs/benchmarking.md、PROJECT.md、STATE.md、27-UAT.md、27-SECURITY.md、27-VALIDATION.md 已同步到 `8bf3874120` / `e23c048e6863` / `3a54adb528b4d8bc` / N=105，且 UAT 有显式 supersession 注记；但 `27-04-SUMMARY.md` 与 `27-05-SUMMARY.md` 仍以 N=114 / `ac774aa32bb394d2` / delta 0.000000 / `a672bc864453` 叙述当次执行，与当前 artifact 冲突且无注记 → 见 gaps 第 2 条 |
 
-**Score:** 12/12 truths verified (0 present, behavior-unverified). The 54 individual plan-frontmatter truths are consolidated into these 12 rows; every ROADMAP SC1–SC4 and every distinct plan must-have theme is covered by at least one row.
+**Score:** 11/13 truths verified（0 present-behavior-unverified）。六份 PLAN 共 59 条 frontmatter truths 归并到上面 13 行；ROADMAP SC1–SC4 与每个独立 must-have 主题都至少落在其中一行。
 
 ### Deferred Items
 
-None — no failed must-have is scheduled to a later milestone phase. (`ANC-F1` / `ANC-F3` are v1.4 work contingent on a future adopt verdict; they are not gaps in this phase's `keep-default` delivery.)
+无。没有任何失败的 must-have 被排到后续里程碑阶段。（`ANC-F1` / `ANC-F3` 是 adopt 之后才可能发生的 v1.4 工作，不是本阶段 `keep-default` 交付的缺口。）
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `scripts/four_arm_eval.py` | four-arm evidence runbook, gate semantics, personal track, same-source writers | ✓ VERIFIED | 2690 lines; all key functions present (`tuning_adequacy`, `default_proof`, `replay_personal_track`, `decide_anchor_default`, `merge_personal`, `artifact_paths`, `write_committed_artifact`, `render_report`); stdlib-only at import; wired to `sif` modules. |
-| `tests/unit/scripts/test_four_arm_eval.py` | gate/boundary/proof/personal/merge tests | ✓ VERIFIED | 59 tests, all pass in 13.87s; no skips; the named Wave-0 tests and the WR-02 limitation regression test are present. |
-| `bench/anchor-verdict.json` | authoritative evidence | ✓ VERIFIED | 2657 lines; `decision=keep-default`, `evidence_status=sufficient`, `defaults_changed=false`, `min_heldout_for_epsilon_win=101`, personal `status=ran` (N=114), `diagnostics.vec_anchor_gain_gap` present, instrument hash matches the script, recomputed content digest matches the recorded one. |
-| `bench/four-arm-delta.csv` | per-query paired table, same source as JSON | ✓ VERIFIED | 57 lines (56 rows + header), 23 fixed columns; cell-for-cell equal to the artifact's `rows` (0 mismatches); byte-identical to a fresh committed run. |
-| `27-VERDICT.md` | generated report from the same artifact | ✓ VERIFIED | First line is the GENERATED marker; Decision/Evidence status, four-arm, gate, gain-gap, tuning, default-proof, personal and limitation sections present; no absolute paths; not under `bench/`. (Its section is titled `Personal corpus track`, not the plan's literal `Personal track` — see anti-patterns.) |
-| `docs/benchmarking.md` | Phase 27 evidence section, Evidence Table row, reproduction commands | ✓ VERIFIED | Section `Anchor Four-Arm Evidence Gate (Phase 27)`, artifact digest prefix, paper-numbers and LFM declarations, reproduction block. |
-| `docs/search-algorithms.md` | keep-default status | ✓ VERIFIED | Past-tense rule-anchor paragraph and `keep-default` / `sufficient` Status pointing at `docs/benchmarking.md`. |
-| `docs/changelog.md` | runbook + verdict entry | ✓ VERIFIED | `Four-arm anchor evidence runbook` entry present (`:23`). |
-| `.planning/PROJECT.md` | Phase 27 verdict Key Decision + completion record | ✓ VERIFIED | Exactly one `Phase 27 verdict` row; the deliverable is recorded under the milestone's Validated section and Current Milestone Status. The plan's literal `- [x] 四臂评测产出配对 delta` checkbox was superseded by the later phase-transition migration to the Validated list (see anti-patterns). |
-| `27-VALIDATION.md` | Manual-Only rows and sign-off | ✓ VERIFIED | `status: validated`, `nyquist_compliant: true`; the three Manual-Only rows record the option-A personal run, rerun digest and latency results; sign-off approved 2026-12-01. |
+| `scripts/four_arm_eval.py` | 四臂证据 runbook、门禁语义、personal 轨、同源写入 | ✓ VERIFIED | 2835 行；`tuning_adequacy` / `default_proof` / `replay_personal_track` / `decide_anchor_default` / `merge_personal` / `artifact_paths` / `write_committed_artifact` / `render_report` 齐备；导入为 stdlib + 延迟加载 `sif`；默认路径不导入 anchor |
+| `tests/unit/scripts/test_four_arm_eval.py` | 门禁边界、证明、personal、合并测试 | ✓ VERIFIED | 70 个测试全部通过（13.76s，0 skip）；含 WR-13 的 `test_committed_artifact_matches_its_recorded_digest_limitation_and_csv` |
+| `bench/anchor-verdict.json` | 权威证据 | ✓ VERIFIED | 2639 行；`decision=keep-default`、`evidence_status=sufficient`、`defaults_changed=false`、personal `status=ran` N=105、五臂两 split、`diagnostics.vec_anchor_gain_gap` 齐备；仪器哈希与内容摘要均可独立复算 |
+| `bench/four-arm-delta.csv` | 与 JSON 同源的逐查询配对表 | ✓ VERIFIED | 57 行（56 行 + 表头）、23 列；与 artifact `rows` 逐格 0 差异；与两次重跑字节一致 |
+| `27-VERDICT.md` | 由同一 artifact 生成的报告 | ✓ VERIFIED | 首行为 GENERATED 标记；决策/理由/四臂/门禁/gain gap/tuning/默认证明/personal/limitation 齐备；无绝对路径；不在 `bench/` 下 |
+| `docs/benchmarking.md` | Phase 27 证据小节、Evidence Table 行、复现命令 | ✓ VERIFIED | 见 truth 10；唯 :457 的 `src/` 零改动从句为 gaps 第 1 条所指 |
+| `docs/search-algorithms.md` | `keep-default` 状态陈述 | ✓ VERIFIED | :369-375 过去时陈述并指向证据小节 |
+| `docs/changelog.md` | runbook + verdict 条目 | ✓ VERIFIED | :83 |
+| `.planning/PROJECT.md` | Key Decision 行 + 完成记录 | ✓ VERIFIED | 恰好一行 `Phase 27 verdict`（:233），Validated 段（:141-146）；:145 / :234 的 `src/` 零改动从句为 gaps 第 1 条所指 |
+| `27-VALIDATION.md` | Manual-Only 行与签核 | ✓ VERIFIED | `status: validated`、`nyquist_compliant: true`；:314 记录 70 tests；签核齐备 |
+| `27-SECURITY.md` | 威胁登记与审计 | ✓ VERIFIED | `threats_open: 0`、19 行威胁全部 `closed`；T-27-SC 引用的 `8babd7a1..HEAD -- pyproject.toml uv.lock` 仍为 0 |
+
+`verify.artifacts` 结果：27-01 2/2、27-02 2/2、27-03 2/2、27-05 5/5、27-06 3/3；27-04 为 1/2，唯一未过项是 `27-VERDICT.md` 的 `Missing pattern: Personal track`（见 Anti-Patterns）。
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
-| `scripts/four_arm_eval.py` | `src/sif/search/benchmark.py` | `SearchEvaluator.evaluate_per_query` / `report` / `recall_at_k` | WIRED | `:312-322`, `:1174-1198`. |
-| `scripts/four_arm_eval.py` | `src/sif/search/personal_bench.py` | `noise_gate`, `strictly_above_noise_floor`, `evaluate_known_items`, `require_matching_corpus`, `resolve_saved_targets` | WIRED | `gate()` `:380-389`; decision `:661,702`; personal replay `:1627+`. |
-| `scripts/four_arm_eval.py` | `src/sif/search/hybrid.py` | `SearchPipeline` + `SearchOptions.anchor_terms` | WIRED | `:338-377`, `:1327-1385`; anchors only via options. |
-| `scripts/four_arm_eval.py` | `scripts/harrier_eval.py` | `write_json`, stage/env helpers, `run_command`, `assert_within_scratch` | WIRED | `:2512`, `:892+`, `:1403+`. |
-| `scripts/four_arm_eval.py` | `src/sif/cli/commands/eval.py` | `_load_embedder` + `_search_identity_check` for personal replay | WIRED | `_replay_saved_personal` imports the `eval` command module. |
-| `scripts/four_arm_eval.py` | `src/sif/search/anchor.py` | optional LLM diagnostic arm via `AnchorResolver.resolve` | WIRED | `_llm_diagnostic_arm` `:1547+`. |
-| `bench/anchor-verdict.json` | `scripts/four_arm_eval.py` | `reproducibility.instrument_sha256` | WIRED | Both `261fb0575682cc7bb3cc8d63e0dd616e0265608397d9a336059faf3b56e0da22`. |
-| `bench/anchor-verdict.json` | `tests/fixtures/bench/heldout_defaults.json` | `default_proof` | WIRED | `matches=true`, abs diff 0.0, Hit@10 0.85. |
-| `docs/benchmarking.md` | `bench/anchor-verdict.json` | content_sha256 prefix + instrument prefix | WIRED | Doc `bbb3f31b6328` / `261fb0575682` equals the artifact's values. |
-| `.planning/PROJECT.md` | `docs/benchmarking.md` | Key Decisions row citing `anchor-verdict.json` | WIRED | Row at `:233`. |
-| `27-VERDICT.md` | `bench/anchor-verdict.json` | same-source generation | WIRED | Report header says GENERATED; values match the artifact; `write_committed_artifact` renders it from the same object. |
+| `scripts/four_arm_eval.py` | `src/sif/search/benchmark.py` | `SearchEvaluator.evaluate_per_query` / `report` / `recall_at_k` | WIRED | `:317-327`、`:1296-1321` |
+| `scripts/four_arm_eval.py` | `src/sif/search/personal_bench.py` | `noise_gate`、`strictly_above_noise_floor`、`require_matching_corpus`、`resolve_saved_targets`、`evaluate_known_items` | WIRED | gate `:385-395`；决策 `:673-720`；personal 回放 `:1753+` |
+| `scripts/four_arm_eval.py` | `src/sif/search/hybrid.py` | `SearchPipeline` + `SearchOptions.anchor_terms` | WIRED | `:343-377`、`:1449+`（literal 臂） |
+| `scripts/four_arm_eval.py` | `scripts/harrier_eval.py` | `write_json`、`run_command`、`assert_within_scratch` | WIRED | `:2654`、`:892+`、`:1403+` |
+| `scripts/four_arm_eval.py` | `src/sif/cli/commands/eval.py` | `_load_embedder` + `_search_identity_check` | WIRED | personal 回放导入 eval 命令模块 |
+| `scripts/four_arm_eval.py` | `src/sif/search/anchor.py` | 可选 LLM 诊断臂 `AnchorResolver.resolve` | WIRED | `:1673+` |
+| `bench/anchor-verdict.json` | `scripts/four_arm_eval.py` | `reproducibility.instrument_sha256` | WIRED | 两边同为 `8bf3874120ce…`，且等于当前脚本 sha256 |
+| `bench/anchor-verdict.json` | `tests/fixtures/bench/heldout_defaults.json` | `default_proof` | WIRED | `matches=true`、abs_diff 0.0、Hit@10 0.85 |
+| `docs/benchmarking.md` | `bench/anchor-verdict.json` | `content_sha256` 前缀 + 仪器前缀 | WIRED | `e23c048e6863` / `8bf3874120` 与 artifact 一致 |
+| `.planning/PROJECT.md` | `docs/benchmarking.md` | Key Decisions 行引用 `anchor-verdict.json` | WIRED | :233 |
+| `27-VERDICT.md` | `bench/anchor-verdict.json` | 同源生成 | WIRED | 报告值与 artifact 一致，由 `write_committed_artifact` 从同一对象渲染 |
 
-The `verify.key-links` verb reports every declared link verified: 27-01 5/5, 27-02 4/4, 27-03 4/4, 27-04 2/2, 27-05 3/3, 27-06 3/3.
+`verify.key-links` 对每份计划都判 `all_verified`：27-01 5/5、27-02 4/4、27-03 4/4、27-04 2/2、27-05 3/3、27-06 3/3。
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data Variable | Source | Produces Real Data | Status |
 |----------|---------------|--------|--------------------|--------|
-| `bench/anchor-verdict.json` | arm metrics / gate deltas / personal block / gain gap | frozen fixture → per-query evaluations → `noise_gate` → artifact | Yes — the committed block and diagnostics are reproduced value-for-value by a fresh run; the personal block traces to the operator-approved saved run (N=114) | ✓ FLOWING |
-| `bench/four-arm-delta.csv` | per-query rows | same `rows` list as the JSON | Yes — 0 cell mismatches vs JSON; byte-identical to fresh run | ✓ FLOWING |
-| `27-VERDICT.md` | rendered tables | same artifact via `render_report` | Yes — GENERATED header and values match artifact | ✓ FLOWING |
-| `docs/benchmarking.md` | documented numbers | artifact fields + `content_sha256` prefix | Yes — every figure spot-checked against the artifact (four-arm means, gate rows, gain gap, personal rows, limitation); digest prefix matches | ✓ FLOWING |
+| `bench/anchor-verdict.json` | 四臂指标 / 门禁 / personal 块 / gain gap | 冻结 fixture → 逐查询求值 → `noise_gate` → artifact | 是 —— committed 块与 diagnostics 由两次独立重跑逐值复现；personal 块来自 operator 批准语料上的 saved run（`saved_run_sha256 02421baf…`） | ✓ FLOWING |
+| `bench/four-arm-delta.csv` | 逐查询行 | 与 JSON 同一 `rows` 列表 | 是 —— 56×23 逐格 0 差异、与重跑字节一致 | ✓ FLOWING |
+| `27-VERDICT.md` | 渲染表格 | 同一 artifact 经 `render_report` | 是 —— GENERATED 头 + 数值与 artifact 相同 | ✓ FLOWING |
+| `docs/benchmarking.md` | 文档数值 | artifact 字段 + `content_sha256` 前缀 | 是 —— 四臂/门禁/gain gap/per-leg/personal/延迟逐行核对一致 | ✓ FLOWING |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Instrument test suite | `python -m pytest tests/unit/scripts/test_four_arm_eval.py -q --no-cov` | 59 passed in 13.87s | ✓ PASS |
-| Docs + MCP contract + bench snapshot | `python -m pytest tests/test_docs.py tests/unit/mcp/test_wire_transcripts.py tests/unit/mcp/test_packaging.py tests/unit/search/test_bench_snapshot.py -q --no-cov` | 51 passed in 2.45s | ✓ PASS |
-| Committed track reproduces twice | `four_arm_eval.py --track committed --out-dir <mktemp>` ×2 | exit 3/3; both `content_sha256 f613c5f2b514…`; CSV byte-identical; committed block + diagnostics equal the committed artifact | ✓ PASS |
-| Same-source CSV vs JSON | cell comparison over 56 rows × 23 columns | 0 mismatches | ✓ PASS |
-| Preflight is tuning-only and writes no artifact | `four_arm_eval.py --track committed --preflight-only --json --out-dir <tmp>` | exit 0; `passed=true`, n=36, mean_delta 0.1272458611111111, helped 6 / hurt 0, `heldout_read=false`; no artifact file written | ✓ PASS |
-| Content digest integrity | recompute `content_digest(artifact)` | equals recorded `bbb3f31b6328…` | ✓ PASS |
-| Zero product/contract change | three scoped `git diff --exit-code` runs + `git status --porcelain` | all exit 0 / empty | ✓ PASS |
-| Default path anchor isolation | `python -m pytest tests/unit/search/test_anchor_injection.py -q --no-cov` | 14 passed | ✓ PASS |
-| No absolute paths in evidence | regex scan for `/Users/` / `/home/` over JSON, CSV, report, docs | no matches | ✓ PASS |
+| 仪器测试套件 | `.venv/bin/python -m pytest tests/unit/scripts/test_four_arm_eval.py -q --no-cov` | 70 passed in 13.76s | ✓ PASS |
+| 文档 + 契约 + bench 快照 + 锚点隔离 | `.venv/bin/python -m pytest tests/test_docs.py tests/unit/mcp/test_wire_transcripts.py tests/unit/mcp/test_packaging.py tests/unit/search/test_bench_snapshot.py tests/unit/search/test_anchor_injection.py -q --no-cov` | 65 passed in 2.61s（23 + 13 + 15 + 14） | ✓ PASS |
+| committed 轨可复现（两次独立 `--out-dir`） | `.venv/bin/python scripts/four_arm_eval.py --track committed --out-dir <mktemp>` ×2 | 两次都得到 `content_sha256 f613c5f2b514…`；committed 块与 diagnostics 与已提交 artifact 完全相等；CSV 字节一致；exit 3（证据不足，符合预期） | ✓ PASS |
+| 同源 CSV vs JSON | 56 行 × 23 列逐格比对（浮点按 CSV 6 位显示容差） | 0 处不一致 | ✓ PASS |
+| tuning 前置只读且不写文件 | `four_arm_eval.py --track committed --preflight-only --json --out-dir <tmp>` | exit 0；n=36、mean_delta 0.1272458611111111、6/0/30、`heldout_read=false`；目录内 0 个文件 | ✓ PASS |
+| 内容摘要与仪器哈希 | 独立复算 `content_digest` + `shasum -a 256 scripts/four_arm_eval.py` | `e23c048e6863…` 与 `8bf3874120ce…` 均与 artifact 记录相同 | ✓ PASS |
+| 契约与 fixture 零 diff | 9 个 MCP 冻结路径 vs `v1.2.5`；`7e11372e..HEAD -- tests/fixtures/bench` | 两条都 exit 0 | ✓ PASS |
+| 零改动证明（逐字） | `git diff --exit-code 8babd7a1..HEAD -- pyproject.toml uv.lock src` | **exit 1**；`src/` 17 files, +613/−76（16 个 Phase 27 之后的提交） | ✗ FAIL |
+| 证据文件不含绝对路径 | 对 JSON / CSV / 报告 / docs 计 `/Users/` 与 `/home/` | 全部 0 匹配 | ✓ PASS |
+| 决策覆盖门禁 | `gsd_run query check.decision-coverage-verify` | `total 14, honored 14, not_honored []` | ✓ PASS |
 
 ### Probe Execution
 
-Not applicable — the phase declares no `scripts/*/tests/probe-*.sh` and neither the plans nor the summaries reference a probe script. The evidence is the committed artifact plus the instrument's test suite and the fresh-run reproduction above.
+不适用 —— 本阶段没有声明 `scripts/*/tests/probe-*.sh`，PLAN 与 SUMMARY 也未引用任何 probe 脚本；证据是已提交 artifact 加仪器测试套件与上面三次独立复跑。
 
 ### Test Quality Audit
 
 | Test File | Linked Req | Active | Skipped | Circular | Assertion Level | Verdict |
 |-----------|-----------|--------|---------|----------|-----------------|---------|
-| `tests/unit/scripts/test_four_arm_eval.py` | EVL-01…05 | 59 | 0 | No — expected values are hand-pinned from a read-only measured baseline; the same-source test intentionally compares the CSV against the JSON it is derived from, which is the contract under test | Value / Behavioral | PASS |
-| `tests/test_docs.py` | EVL-01/05 (docs) | 23 | 0 | No | Value | PASS |
-| `tests/unit/mcp/test_wire_transcripts.py`, `test_packaging.py` | contract freeze | 13 | 0 | No | Value / Behavioral | PASS |
-| `tests/unit/search/test_bench_snapshot.py` | EVL-03 (default proof) | 15 | 0 | No | Value | PASS |
+| `tests/unit/scripts/test_four_arm_eval.py` | EVL-01…05 | 70 | 0 | No —— 期望值手工钉死；`test_artifact_and_csv_are_same_source` 比较的是"派生文件 vs 其来源"，这正是被测契约；`test_committed_artifact_matches_its_recorded_digest_limitation_and_csv` 用独立复算的 `content_digest` 校验已提交证据 | Value / Behavioral | PASS |
+| `tests/test_docs.py` | EVL-01/05（文档） | 23 | 0（4 处 `pytest.skip` 只在生成文档缺失时触发，本次均未触发） | No | Value | PASS |
+| `tests/unit/mcp/test_wire_transcripts.py`, `test_packaging.py` | 契约冻结 | 13 | 0 | No | Value / Behavioral | PASS |
+| `tests/unit/search/test_bench_snapshot.py` | EVL-03（默认证明） | 15 | 0 | No | Value | PASS |
+| `tests/unit/search/test_anchor_injection.py` | SC3（默认路径隔离） | 14 | 0 | No | Behavioral | PASS |
 
-**Disabled tests on requirements:** 0.
-**Circular patterns detected:** 0.
-**Insufficient assertions:** 0.
-**Expected-value provenance:** VALID — the measured baseline was captured with independent read-only probes before the tests were written, and the artifact is independently reproduced by the verifier's fresh runs.
+**Disabled tests on requirements:** 0。**Circular patterns detected:** 0。**Insufficient assertions:** 0。期望值来源：VALID —— 快照与 fixture 早于本阶段且零 diff，artifact 由本轮三次独立复跑逐值复现。
 
 ### Decision Coverage
 
-All trackable CONTEXT.md decisions are honored by shipped artifacts (14/14, non-blocking): the decision-coverage gate reported `skipped: false, blocking: false, total: 14, honored: 14, not_honored: []`.
+`check.decision-coverage-verify`：`skipped: false, blocking: false, total: 14, honored: 14, not_honored: []` —— 所有可追踪的 CONTEXT.md 决策都由已交付工件兑现（非阻塞）。
 
 ### Requirements Coverage
 
 | Requirement | Source Plan | Description | Status | Evidence |
 |-------------|-------------|-------------|--------|----------|
-| EVL-01 | 27-01, 27-03, 27-04, 27-05, 27-06 | Four arms injectable on one fixture via `search_fn` | ✓ SATISFIED | Five arm closures; artifact arms in both splits; literal-mode equivalence; personal replay. |
-| EVL-02 | 27-01, 27-03, 27-05, 27-06 | New Recall@10 + `vec+anchor` gain gap | ✓ SATISFIED | `build_rows`/`arm_summary` recall with grade>0 denominator; `diagnostics.vec_anchor_gain_gap` restored, documented and tested. |
-| EVL-03 | 27-01, 27-02, 27-03, 27-04, 27-05, 27-06 | Paired delta, 10,000 bootstrap 95% CI, N/1/N floor, helped-hurt-unchanged | ✓ SATISFIED | All gate blocks via `noise_gate`; constants pinned; two fresh runs share one digest. |
-| EVL-04 | 27-01, 27-02, 27-03, 27-04, 27-05, 27-06 | per-leg × per-language, p50/p95 latency, generator calls, cache hit rate | ✓ SATISFIED | Committed + personal group gates; latency block; honest zero costs; weak groups named. |
-| EVL-05 | 27-01, 27-02, 27-03, 27-04, 27-05, 27-06 | Adopt only on tuning + held-out (0.01, CI excludes 0); else keep-default unchanged | ✓ SATISFIED | Nine-condition decision; verdict `keep-default` / `sufficient`; `defaults_changed=false`; zero product diff. |
+| EVL-01 | 27-01, 27-03, 27-04, 27-05, 27-06 | 四臂可在同一 fixture 上经 `search_fn` 注入评测 | ✓ SATISFIED | 五个臂闭包；两轨 arms 齐备；literal 模式等价；personal 回放 |
+| EVL-02 | 27-01, 27-03, 27-05, 27-06 | 新增 Recall@10 + `vec:`+anchor 诊断臂 gain gap | ✓ SATISFIED | `recall_at_k` 的 `grade > 0` 分母；`diagnostics.vec_anchor_gain_gap`（绝对/相对/配对 gate），文档与 `test_diagnostic_arm_gain_gap` 覆盖 |
+| EVL-03 | 27-01 … 27-06 | paired delta、10,000 次 bootstrap 95% CI、N/`1/N` 地板、helped-hurt-unchanged | ✓ SATISFIED | 全部 gate 由 `noise_gate` 产出；常量镜像测试；两次重跑同一摘要 |
+| EVL-04 | 27-01 … 27-06 | per-leg × per-language、p50/p95、生成器调用数与缓存命中率 | ✓ SATISFIED | 两轨分组 gate；latency 块；如实记零；弱组点名 |
+| EVL-05 | 27-01 … 27-06 | 只有 tuning + held-out（0.01 且 CI 排除 0）才讨论升默认；否则 `keep-default` 且默认值不变 | ✓ SATISFIED | 九条件决策；`keep-default` / `sufficient`；`defaults_changed=false`；本阶段零产品改动 |
 
-No ORPHANED requirements: `REQUIREMENTS.md` maps only EVL-01…EVL-05 to Phase 27, all five are marked Complete, and every plan declares the IDs it owns.
+无 ORPHANED：REQUIREMENTS.md 只把 EVL-01…EVL-05 映射到 Phase 27，五个 ID 都被计划声明（27-01 五个全包；27-02 覆盖 EVL-03/04/05；27-04 覆盖 EVL-01/03/04/05）。
 
 ### Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| `27-04-PLAN.md` artifact declaration vs `27-VERDICT.md` | — | The plan's `contains: "Personal track"` pattern does not match the report's actual section title `## Personal corpus track` (the `verify.artifacts` verb reports a "Missing pattern" issue for this one artifact) | ℹ️ Info | Literal-pattern mismatch, not a missing/stub artifact: the section exists with the full personal block (status ran, label, fingerprint, N=114, gates). Not a must-have failure. |
-| `.planning/PROJECT.md` | `:233` and Active list | The plan's literal `- [x] 四臂评测产出配对 delta` checkbox and "only two edits" clause no longer hold: later phase-transition commits added the Current Milestone Status line and the Validated section, and replaced the Active item with "（无…）" | ℹ️ Info | The intent is satisfied — exactly one `Phase 27 verdict` Key Decision row and the Phase 27 deliverable recorded as validated/complete. The divergence comes from lifecycle commits outside 27-05's edit scope. |
-| `27-REVIEW-DISPOSITION.md` | — | 15 open review findings (9 warning, 6 info; 0 critical) such as WR-04 off-POSIX redaction, WR-05 non-resumable stage table, WR-13 no direct test of the authoritative artifact | ℹ️ Info | Recorded advisory quality findings; none contradicts a phase must-have or the verdict. The two critical findings (CR-01, CR-02) and WR-01/02/03/09/IN-03 were fixed and the evidence was regenerated with the repaired instrument. |
+| `docs/benchmarking.md` | 457 | "with `src/` zero-diff since that commit" 在 HEAD 上为假 | ⚠️ Warning | 已在 gaps 第 1 条结构化（记录与文档的零改动绝对陈述） |
+| `27-04-SUMMARY.md` / `27-05-SUMMARY.md` | 见 gaps | 以 2026-12-01 的 N=114 / 旧指纹 / 旧 digest 当作当前状态，且无 supersession 注记 | ⚠️ Warning | 已在 gaps 第 2 条结构化 |
+| `27-04-PLAN.md` 的 artifact pattern vs `27-VERDICT.md` | — | 计划的 `contains: "Personal track"` 与报告实际小节标题 `## Personal corpus track` 不匹配，`verify.artifacts` 报 `Missing pattern` | ℹ️ Info | 字面模式不匹配，不是缺失/占位工件：小节内容完整（status ran、label、指纹、N=105、各 gate 表） |
+| `27-REVIEW-DISPOSITION.md` | — | 剩余 6 条 Info 级评审发现（如 off-POSIX redaction 覆盖面、stage 表可恢复性边界） | ℹ️ Info | 记录在案的建议性质量项，不否定任一 must-have 或 verdict |
 
-No `TBD`/`FIXME`/`XXX` debt markers in phase-modified implementation/docs files; no placeholder or stub pattern flows to user-visible output. The instrument writes real values, and a fresh run reproduces the committed evidence.
+Phase 27 修改的代码/文档文件中没有 `TBD` / `FIXME` / `XXX` 债务标记，也没有占位符或空实现流到用户可见输出。
 
-### Human Verification Required
+### Human Verification Notes
 
-None outstanding. The one human check carried by the prior verification — operator confirmation that the committed personal block names the corpus and interpreter approved at the 27-04 `gate=blocking-human` checkpoint — was executed during `/gsd-verify-work` and recorded as `result: pass` in `27-UAT.md` Tests 1–2 (closed under the owner's standing instruction for this repo; reopenable by the owner). The UAT note records the corroborating evidence: reported label/fingerprint/N match the artifact, the recorded option-A answer names the `ScholarCopilot-Dev` root and the `SIF/.venv/bin/python` interpreter, the scratch DB recomputes the same fingerprint, and the saved run/embedder identity match. `27-UAT.md` is the single UAT sink and is `status: complete` with 36/36 pass and 0 issues, so no new human item is emitted.
+不是 `human_needed`（gaps_found 优先），但下列人工判断点建议 owner 过目：
+
+1. **语料批准是否仍然成立** —— 2026-12-04 的 personal 轨是在同一 operator 批准根（`ScholarCopilot-Dev`，5341 篇）上 `--run-stages` 全量重跑的，但语料内容已变（指纹 `ac774aa32bb394d2` → `3a54adb528b4d8bc`）。`27-UAT.md` Test 1 已把新指纹 / N=105 记为 `pass`；如需重新确认"批准的是这个根而不是某个快照"，由 owner 决定。
+2. **两条 gaps 的修法** —— 两条都是文档/记录层的一行级修订（或由 owner 记一条 override），不涉及实现代码。
 
 ### Gaps Summary
 
-No gaps. All five EVL requirements and all four ROADMAP success criteria are satisfied in the current codebase. The committed-track evidence is authentic and reproducible: two fresh runs reproduced the committed block and diagnostics value-for-value and the CSV byte-for-byte, and the artifact's `instrument_sha256` equals the current script (the quick-task fix changed only the below-floor limitation wording and one documentation sentence, and the evidence was regenerated with the new instrument). The verdict remains `keep-default` with `evidence_status=sufficient`, `defaults_changed=false`, and every product/default/contract surface is zero-diff.
+阶段目标本身已经达成，证据真实且可复现：`bench/anchor-verdict.json` 由当前仪器 `8bf3874120…` 生成，内容摘要 `e23c048e6863…` 可由我独立复算；两次独立 `--out-dir` 重跑复现出同一个 committed-only 摘要 `f613c5f2b514…`、字节一致的 CSV 与逐值相同的 committed 块 / diagnostics，退出码 3；personal 轨 `status=ran`、held-out N=105（过 101 门）、`admissible_for_adopt=true`；九条件只有四条不成立，所以 verdict 仍是 `keep-default` / `sufficient`、`defaults_changed=false`，四条拒绝理由与 artifact 逐字一致；默认 `hybrid` 臂以 1e-9 复现 held-out 快照；Phase 27 自身没有任何提交触及 `src/`、`pyproject.toml`、`uv.lock`。
+
+两条缺口都在"记录与真实仓库状态不一致"这一层：
+
+1. **零改动证明的基线过期。** `src/` 自 `8babd7a1` 起已被 Phase 27 之后的 v1.3.0–1.3.4 发布工作改动了 17 个文件（+613/−76，16 个提交，无一属于 Phase 27），所以逐字命令现在退出 1，而 `docs/benchmarking.md:457`、`.planning/PROJECT.md:145/:234` 仍把它当作当前事实，`27-05/27-06-SUMMARY` 也把它记为 exit 0。修法是把证明基线换成 Phase 27 自身的提交区间，或在这几处注明 `src/` 只被阶段之后的发布工作改动。
+2. **两份 SUMMARY 未同步。** `27-04-SUMMARY.md` 与 `27-05-SUMMARY.md` 仍以 N=114 / `ac774aa32bb394d2` / delta 0.000000 / `a672bc864453` 描述当前 personal 证据；权威 artifact 是 N=105 / `3a54adb528b4d8bc` / −0.003665 / `e23c048e6863`。补一条与 `27-UAT.md` 同款的 supersession 注记即可。
+
+若 owner 认为这两条属于"阶段完成后由其他工作导致的记录漂移"、愿意显式接受，可在本文件 frontmatter 追加 `overrides:` 条目（`must_have` 为第 12 条的零改动证明；`reason` 写 `src/` 仅由 Phase 27 之后的 v1.3.0–1.3.4 改动、Phase 27 自身零产品改动；并填 `accepted_by` / `accepted_at`）。在此之前，本阶段按 `gaps_found` 处理。
 
 ---
 
-_Verified: 2026-12-02T01:33:35Z_
+_Verified: 2026-12-04T13:31:58Z_
 _Verifier: Claude (gsd-verifier)_
