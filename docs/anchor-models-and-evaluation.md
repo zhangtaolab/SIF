@@ -75,9 +75,12 @@ model, and there is no ensemble or per-query model routing.
 | File size | 1,282,438,912 bytes | 1,099,627,808 bytes |
 | Runtime | 0.3.38 tested | 0.3.35 fails; 0.3.37+ required |
 | License | Not recorded in this repo | LFM Open License v1.0 |
-| Tested scope | Full anchor pipeline | Bare load/generation |
+| Tested scope | Full anchor pipeline | Loads on GPU, but the SIF anchor prompt only echoes instructions and parses to no terms |
 
-The local run details, commands, and the two defects found (an empty
+Use the QMD model for anchor generation. LFM3 loads on the GPU but does not
+follow the frozen prompt (it echoes the instructions and yields no parsed
+terms), so it is not a usable generator for SIF unless the prompt/parser is
+redesigned. The local run details, commands, and the two defects found (an empty
 chat-template stop and `<think>` markup tokens) are in
 [Anchor Generator Validation](anchor-generator-validation.md).
 
@@ -87,22 +90,34 @@ The repository ships a small downloader that resumes partial files and verifies
 the SHA-256 of each artifact:
 
 ```bash
-# Both models into ~/models
-scripts/download_anchor_models.sh all ~/models
+# Both models into ~/Models/<model>/
+scripts/download_anchor_models.sh all ~/Models
 
 # Only QMD (Hugging Face: tobil/qmd-query-expansion-1.7B-gguf)
-scripts/download_anchor_models.sh qmd ~/models
+scripts/download_anchor_models.sh qmd ~/Models
 
 # Only LFM3 (ModelScope: LiquidAI/LFM3-1.7B-GGUF)
-scripts/download_anchor_models.sh lfm3 ~/models
+scripts/download_anchor_models.sh lfm3 ~/Models
 ```
 
 QMD has no ModelScope mirror at the time of writing; the script downloads it
 from Hugging Face. LFM3 is downloaded from ModelScope's
-`LiquidAI/LFM3-1.7B-GGUF` repository. Both URLs support HTTP range requests, so
-an interrupted transfer resumes with `curl -C -`. After downloading, point
-`SIF_ANCHOR_MODEL_PATH` at the chosen file; add
-`SIF_ANCHOR_GPU_LAYERS=-1` only with a CUDA-enabled `llama-cpp-python` build.
+`LiquidAI/LFM3-1.7B-GGUF` repository. Each model gets its own subdirectory:
+
+```
+~/Models/qmd-query-expansion-1.7B/qmd-query-expansion-1.7B-q4_k_m.gguf
+~/Models/LFM3-1.7B/LFM3-1.7B-Q4_K_M.gguf
+```
+
+Both URLs support HTTP range requests, so an interrupted transfer resumes with
+`curl -C -`. After downloading, point `SIF_ANCHOR_MODEL_PATH` at the chosen
+file:
+
+```bash
+export SIF_ANCHOR_MODEL_PATH="$HOME/Models/qmd-query-expansion-1.7B/qmd-query-expansion-1.7B-q4_k_m.gguf"
+```
+
+Add `SIF_ANCHOR_GPU_LAYERS=-1` only with a CUDA-enabled `llama-cpp-python` build.
 
 ## How to choose
 

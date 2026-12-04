@@ -114,10 +114,25 @@ The project's `.venv` on spark9 now has a CUDA-enabled `llama-cpp-python`;
 other installations need a CUDA build for this setting to have any effect.
 The full test suite on spark9 passed: 3,534 passed, 1 skipped (153.5 s).
 
+## LFM3 on the same GPU host
+
+LFM3 was downloaded from ModelScope into
+`~/Models/LFM3-1.7B/LFM3-1.7B-Q4_K_M.gguf` and tested on the same spark9 GPU:
+
+- Direct llama.cpp load: 1.01 s, layers (including the recurrent cache) on
+  `CUDA0`, `ARCHS = 1210`.
+- SIF `LocalGGUFGenerator` with the frozen anchor prompt: 1.6 s, but the model
+  echoed the instructions ("We need to expand the query …") instead of emitting
+  terms; `parse_terms` returned `[]`.
+
+LFM3 therefore loads and generates, but does not follow SIF's anchor format.
+Use the QMD query-expansion model for anchor generation.
+
 ## Limitations
 
-- The documented `LFM3-1.7B-Q4_K_M` file was not present on this machine, so this
-  run used the local QMD query-expansion 1.7B model. Results are model-specific.
+- The QMD run used `hf_tobil_qmd-query-expansion-1.7B-q4_k_m.gguf`; LFM3 did not
+  produce usable anchor terms under the frozen prompt (see above). Results are
+  model-specific.
 - `llama-cpp-python 0.3.35` cannot load `lfm3` (`unknown model architecture: 'lfm3'`);
   Phase 25 measured that `0.3.37` can. The `all` extra allows `>=0.3.35`, so pin
   `llama-cpp-python>=0.3.37` when using an LFM3 GGUF.

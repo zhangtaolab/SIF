@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Download the optional GGUF anchor models used by SIF.
 #
-#   scripts/download_anchor_models.sh [qmd|lfm3|all] [destination]
+#   scripts/download_anchor_models.sh [qmd|lfm3|all] [base directory]
+#
+# Layout: <base>/qmd-query-expansion-1.7B/<file>
+#         <base>/LFM3-1.7B/<file>
 #
 # QMD is published on Hugging Face (tobil/qmd-query-expansion-1.7B-gguf);
 # no ModelScope mirror exists at the time of writing.
@@ -9,12 +12,14 @@
 set -euo pipefail
 
 MODEL="${1:-all}"
-DEST="${2:-${SIF_ANCHOR_MODEL_DIR:-$HOME/models}}"
+BASE="${2:-${SIF_ANCHOR_MODEL_DIR:-$HOME/Models}}"
 
+QMD_SUBDIR="qmd-query-expansion-1.7B"
 QMD_NAME="qmd-query-expansion-1.7B-q4_k_m.gguf"
 QMD_URL="https://huggingface.co/tobil/qmd-query-expansion-1.7B-gguf/resolve/main/${QMD_NAME}"
 QMD_SHA="000dfb1c06efa6a049e9f64ba921c3740e2454f62abab6fa10e77bd30bb2bcc0"
 
+LFM3_SUBDIR="LFM3-1.7B"
 LFM3_NAME="LFM3-1.7B-Q4_K_M.gguf"
 LFM3_URL="https://www.modelscope.cn/models/LiquidAI/LFM3-1.7B-GGUF/resolve/master/${LFM3_NAME}"
 LFM3_SHA="3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4"
@@ -25,8 +30,10 @@ sha256_of() {
 }
 
 download() {
-  local name="$1" url="$2" expected="$3" target="$DEST/$1"
-  mkdir -p "$DEST"
+  local subdir="$1" name="$2" url="$3" expected="$4"
+  local dir="$BASE/$subdir"
+  local target="$dir/$name"
+  mkdir -p "$dir"
   if [ -f "$target" ]; then
     echo "[skip] $target exists"
   else
@@ -47,14 +54,14 @@ download() {
 }
 
 case "$MODEL" in
-  qmd) download "$QMD_NAME" "$QMD_URL" "$QMD_SHA" ;;
-  lfm3) download "$LFM3_NAME" "$LFM3_URL" "$LFM3_SHA" ;;
+  qmd) download "$QMD_SUBDIR" "$QMD_NAME" "$QMD_URL" "$QMD_SHA" ;;
+  lfm3) download "$LFM3_SUBDIR" "$LFM3_NAME" "$LFM3_URL" "$LFM3_SHA" ;;
   all)
-    download "$QMD_NAME" "$QMD_URL" "$QMD_SHA"
-    download "$LFM3_NAME" "$LFM3_URL" "$LFM3_SHA"
+    download "$QMD_SUBDIR" "$QMD_NAME" "$QMD_URL" "$QMD_SHA"
+    download "$LFM3_SUBDIR" "$LFM3_NAME" "$LFM3_URL" "$LFM3_SHA"
     ;;
   *)
-    echo "usage: $0 [qmd|lfm3|all] [destination]" >&2
+    echo "usage: $0 [qmd|lfm3|all] [base directory]" >&2
     exit 2
     ;;
 esac
@@ -64,10 +71,11 @@ cat <<EOF
 Use with SIF:
 
   export SIF_ANCHOR_BACKEND=gguf
-  export SIF_ANCHOR_MODEL_PATH="$DEST/$QMD_NAME"
-  # or: export SIF_ANCHOR_MODEL_PATH="$DEST/$LFM3_NAME"
+  export SIF_ANCHOR_MODEL_PATH="$BASE/$QMD_SUBDIR/$QMD_NAME"
+  # or: export SIF_ANCHOR_MODEL_PATH="$BASE/$LFM3_SUBDIR/$LFM3_NAME"
   # optional CUDA offload: export SIF_ANCHOR_GPU_LAYERS=-1
 
 LFM3 requires llama-cpp-python >= 0.3.37 and acceptance of the
-LFM Open License v1.0.
+LFM Open License v1.0. The QMD query-expansion model is the recommended
+choice for SIF's anchor prompt.
 EOF
