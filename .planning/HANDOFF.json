@@ -1,43 +1,45 @@
 {
   "version": "1.0",
-  "timestamp": "2026-12-02T15:25:05.888Z",
+  "timestamp": "2026-12-04T09:10:20Z",
   "phase": "27",
   "phase_name": "evidence-gate-verdict",
   "phase_dir": ".planning/phases/27-evidence-gate-verdict",
   "plan": 6,
-  "task": 5,
-  "total_tasks": 7,
+  "task": 7,
+  "total_tasks": 10,
   "status": "paused",
-  "task_numbering_note": "task numbers count close-out steps, not plan tasks; all 6 Phase 27 plans have SUMMARY files and are complete",
+  "task_numbering_note": "task numbers count close-out steps and session milestones, not plan tasks; all 6 Phase 27 plans are complete",
   "completed_tasks": [
     {"id": 1, "name": "quick task 261201-x11: WR-02 and IN-03 fix round 2", "status": "done", "commit": "969f7c07"},
     {"id": 2, "name": "Phase 26 re-verification (passed 7/7)", "status": "done", "commit": "8b564f85"},
-    {"id": 3, "name": "Phase 27 code-review fix round 3: all 9 warning findings, 11 new tests, full suite 3496 passed / 1 skipped at 95.16%", "status": "done", "commit": "6120a261"},
-    {"id": 4, "name": "docs-update: all docs fact-checked (up to 1505 claims, zero failures), anchor enum and anchor_terms gap fixed", "status": "done", "commit": "6f1751fc"}
+    {"id": 3, "name": "Phase 27 code-review fix round 3: 9 warnings, 11 new tests", "status": "done", "commit": "6120a261"},
+    {"id": 4, "name": "docs-update verification and anchor model docs", "status": "done", "commit": "6f1751fc"},
+    {"id": 5, "name": "1.3.4 release, QMD ModelScope mirror, GPU anchor support, accelerator docs", "status": "done", "commit": "1a168099"},
+    {"id": 6, "name": "docs-update verification: only testing count 13->14 changed", "status": "done", "commit": "514bf1f8"}
   ],
   "remaining_tasks": [
-    {"id": 5, "name": "regenerate evidence trio with current instrument (shasum 8bf3874120ce…) and re-merge saved personal run by replay", "status": "not_started"},
-    {"id": 6, "name": "/gsd-secure-phase 27, /gsd-validate-phase 27, then /gsd-execute-phase 27 — stop after verifier report is committed", "status": "not_started"},
-    {"id": 7, "name": "owner: push/ship and /gsd-complete-milestone v1.3; do not run transition again", "status": "not_started"}
+    {"id": 7, "name": "regenerate Phase 27 evidence trio with the current instrument and replay the saved personal run", "status": "not_started"},
+    {"id": 8, "name": "/gsd-secure-phase 27, /gsd-validate-phase 27, /gsd-execute-phase 27; stop after the verifier report", "status": "not_started"},
+    {"id": 9, "name": "owner: push/ship and /gsd-complete-milestone v1.3", "status": "not_started"},
+    {"id": 10, "name": "optional: run full /gsd:docs-update in a new session with a raised subagent quota", "status": "blocked"}
   ],
   "blockers": [
-    {"description": "Committed evidence and 27-VERIFICATION.md are stale: instrument changed in fix round 3 (artifact records 261fb0575682…, script now 8bf3874120ce…)", "type": "technical", "workaround": "Regenerate the evidence trio by runbook and re-merge the saved personal run by replay before the gates run; never hand-edit the numbers."},
-    {"description": "Milestone close is the owner's decision; nothing after 7a43183d is pushed", "type": "human_action", "workaround": "Do not archive until owner chooses push/ship vs direct archive."}
+    {"description": "Phase 27 committed evidence and 27-VERIFICATION.md are stale after the fix-round-3 instrument change", "type": "technical", "workaround": "Regenerate the evidence trio by runbook and replay the saved personal run; never hand-edit numbers."},
+    {"description": "This session exhausted the subagent quota (200/200); full docs-update writer/verifier flow cannot run", "type": "technical", "workaround": "Start a new session with CODEBUDDY_CODE_MAX_SUBAGENTS_PER_SESSION raised; current session only supports local path checks."},
+    {"description": "Milestone close is the owner's decision; main is 1 commit ahead of origin and dev is 3 commits behind main", "type": "human_action", "workaround": "Do not archive or force-push until the owner decides."}
   ],
   "async_jobs": [],
   "human_actions_pending": [
-    {"action": "Decide how to close v1.3 (push/ship then archive, or archive directly)", "context": "/gsd-complete-milestone v1.3 is irreversible and is the owner's call", "blocking": true},
-    {"action": "Confirm UAT tests 1 and 2 used the intended corpus root and interpreter", "context": "Closed by Claude from a recorded owner decision: corpus root ScholarCopilot-Dev, interpreter SIF/.venv/bin/python; if wrong, reopen and Phase 27 completion is void", "blocking": false}
+    {"action": "Start a new session with CODEBUDDY_CODE_MAX_SUBAGENTS_PER_SESSION raised (e.g. 500) to run the full docs-update", "context": "Current session hit 200/200 and cannot reset the counter", "blocking": true},
+    {"action": "Decide when to close v1.3 after Phase 27 evidence is regenerated and re-verified", "context": "/gsd-complete-milestone v1.3 is irreversible", "blocking": true}
   ],
   "decisions": [
-    {"decision": "Map canonical docs-update types onto existing lowercase MkDocs filenames instead of creating UPPERCASE duplicates", "rationale": "mkdocs.yml nav references the lowercase files; duplicates would break the nav", "phase": "27"},
-    {"decision": "Handle docs/configuration.md in supplement mode; appended five required sections without touching original text", "rationale": "User chose supplement for the hand-written file; original prose preserved", "phase": "27"},
-    {"decision": "No new VERIFY markers in docs/*.md; rewrote two infrastructure notes as plain prose", "rationale": "tests/test_hygiene.py::test_bandit_verify_marker_retained requires exactly one VERIFY line in docs, containing 'bandit'", "phase": "27"},
-    {"decision": "Stop after the verifier; do not run update_roadmap, phase.complete or transition.md", "rationale": "STATE already reads all phases complete; the transition is irreversible in auto mode", "phase": "27"}
+    {"decision": "QMD query-expansion 1.7B is the recommended anchor model; rules remains the zero-model default", "rationale": "QMD is purpose-built for query expansion and passed the local GPU smoke test; LFM3 does not follow SIF's frozen prompt", "phase": "27"},
+    {"decision": "QMD is mirrored at ModelScope forrestzhang/qmd-query-expansion-1.7B-gguf; the downloader uses it with a Hugging Face fallback", "rationale": "No ModelScope mirror existed and users asked for one", "phase": "27"},
+    {"decision": ".env.example is the authoritative config template; example_config.yaml is a redirect stub", "rationale": "SIF reads .env/SIF_* variables, never YAML", "phase": "27"},
+    {"decision": "docs/configuration.md and docs/cli-reference.md are generated; update the generators, not just the docs", "rationale": "docs.yml runs the generators and git diff --exit-code", "phase": "27"}
   ],
-  "uncommitted_files": [
-    "?? .archify/explainer-sif-progress-20261130-103955/"
-  ],
-  "next_action": "Read .planning/phases/27-evidence-gate-verdict/.continue-here.md and the stopped_at line of .planning/STATE.md directly; regenerate the evidence trio with the current instrument and re-merge the saved personal run by replay; then run /gsd-secure-phase 27, /gsd-validate-phase 27 and /gsd-execute-phase 27, stopping as soon as the verifier report is committed.",
-  "context_notes": "Phase 27 code-review fix round 3 (9 warnings, 11 new tests) landed in 0808f59d..6120a261, with fix report a6929d3b and disposition d6427e08 (6 Info-tier findings open). The instrument digest moved, so evidence + verification need regeneration. This session was spent on /gsd-docs-update runs: all 19 docs verify clean, two real gaps in docs/models.md were fixed in 6f1751fc, and 38 doc/hygiene tests pass. No code or product behavior was changed."
+  "uncommitted_files": [],
+  "next_action": "If continuing docs, start a new session with the subagent quota raised and run /gsd:docs-update. If continuing Phase 27, regenerate the evidence trio and replay the personal run, then run the two audit phases and /gsd-execute-phase 27, stopping after the verifier report.",
+  "context_notes": "This session shipped 1.3.4 (QMD mirror, .env template, accelerator guide, GPU anchor support) and fixed Docs Validation (action versions + generator/doc alignment). Phase 27 remains paused: evidence is stale and the close-out gates have not run. main=514bf1f8 (ahead 1), origin/main=3faf075d, dev=1a168099 (3 behind main). No uncommitted files."
 }
