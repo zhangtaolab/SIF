@@ -103,49 +103,49 @@ Local observation: hardware-dependent, not reproducible, never asserted. Exclude
 
 | Split | arm | p50 ms | p95 ms | cold start ms | samples |
 |---|---|---|---|---|---|
-| tuning | anchor | 0.254229 | 0.378677 | 0.173500 | 36 |
-| tuning | hybrid | 0.495480 | 0.550875 | 0.492334 | 36 |
-| tuning | hybrid+anchor | 0.654584 | 0.741656 | 0.562750 | 36 |
-| tuning | lex | 0.098354 | 0.114969 | 0.098000 | 36 |
-| tuning | vec+anchor | 0.426354 | 0.551656 | 0.422167 | 36 |
-| held-out | anchor | 0.120229 | 0.161960 | 0.150833 | 20 |
-| held-out | hybrid | 0.520188 | 0.535271 | 0.538500 | 20 |
-| held-out | hybrid+anchor | 0.552104 | 0.616783 | 0.548833 | 20 |
-| held-out | lex | 0.100625 | 0.115346 | 0.091084 | 20 |
-| held-out | vec+anchor | 0.422541 | 0.431852 | 0.459292 | 20 |
+| tuning | anchor | 0.163083 | 0.285041 | 0.111208 | 36 |
+| tuning | hybrid | 0.456459 | 0.490135 | 0.459583 | 36 |
+| tuning | hybrid+anchor | 0.530708 | 0.583219 | 0.498083 | 36 |
+| tuning | lex | 0.080333 | 0.086593 | 0.080166 | 36 |
+| tuning | vec+anchor | 0.388667 | 0.430677 | 0.401833 | 36 |
+| held-out | anchor | 0.092167 | 0.115065 | 0.107167 | 20 |
+| held-out | hybrid | 0.503875 | 0.520229 | 0.463583 | 20 |
+| held-out | hybrid+anchor | 0.472229 | 0.498642 | 0.499625 | 20 |
+| held-out | lex | 0.079980 | 0.086515 | 0.080625 | 20 |
+| held-out | vec+anchor | 0.399458 | 0.432173 | 0.415166 | 20 |
 
 ## Personal corpus track
 
-- Corpus: ScholarCopilot-Dev (5341 documents); fingerprint: ac774aa32bb394d2
+- Corpus: ScholarCopilot-Dev (5341 documents); fingerprint: 3a54adb528b4d8bc
 - Model: Qwen/Qwen3-Embedding-0.6B (modelscope); retrieval: hybrid; top_k: 10
-- Held-out N: 114; admissible for adopt: True
+- Held-out N: 105; admissible for adopt: True
 
 | Split | N | baseline mean | candidate mean | mean delta | 95% CI | 1/N floor | helped/hurt/unchanged | winner |
 |---|---|---|---|---|---|---|---|---|
-| tuning | 83 | 0.755034 | 0.747340 | -0.007695 | [-0.018646, 0.000000] | 0.012048 | 0/3/80 | False |
-| heldout | 114 | 0.794891 | 0.794891 | 0.000000 | [0.000000, 0.000000] | 0.008772 | 0/0/114 | False |
+| tuning | 93 | 0.747208 | 0.742577 | -0.004631 | [-0.013893, 0.000000] | 0.010753 | 0/1/92 | False |
+| heldout | 105 | 0.747932 | 0.744267 | -0.003665 | [-0.010334, 0.000000] | 0.009524 | 0/2/103 | False |
 
 ### Personal per-leg
 
 | leg | N | mean delta | 1/N floor | sufficient | winner |
 |---|---|---|---|---|---|
-| title | 55 | 0.000000 | 0.018182 | True | False |
-| body | 59 | 0.000000 | 0.016949 | True | False |
+| title | 58 | -0.006634 | 0.017241 | True | False |
+| body | 47 | 0.000000 | 0.021277 | True | False |
 
 ### Personal per-language
 
 | language | N | mean delta | 1/N floor | sufficient | winner |
 |---|---|---|---|---|---|
-| en | 114 | 0.000000 | 0.008772 | True | False |
+| en | 105 | -0.003665 | 0.009524 | True | False |
 
 ### Personal per-leg x per-language
 
 | leg | language | N | mean delta | 1/N floor | sufficient | winner |
 |---|---|---|---|---|---|---|
-| title | en | 55 | 0.000000 | 0.018182 | True | False |
-| body | en | 59 | 0.000000 | 0.016949 | True | False |
+| title | en | 58 | -0.006634 | 0.017241 | True | False |
+| body | en | 47 | 0.000000 | 0.021277 | True | False |
 
-Insufficient groups (N < 10): leg=body/language=en/length=medium
+Insufficient groups (N < 10): leg=body/language=en/length=medium, leg=title/language=en/length=long
 
 ### Personal costs
 

@@ -58,7 +58,7 @@
   "environment": {
     "device": "unknown",
     "git_dirty": true,
-    "git_head": "a8065b9d5fdf541c7882792f2f6b2dd4758abaf5",
+    "git_head": "506d98a054f1e4111208591d22e9b6c0aadcc5a9",
     "missing_packages": [],
     "packages": {
       "modelscope": "1.39.1",
@@ -66,8 +66,8 @@
       "torch": "2.15.0",
       "transformers": "5.5.4"
     },
-    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-    "python": "3.13.18",
+    "platform": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+    "python": "3.13.9",
     "ranking": {
       "SIF_BM25_WEIGHT": "1.0",
       "SIF_RERANK_CANDIDATE_LIMIT": "20",
@@ -76,70 +76,70 @@
     }
   },
   "evidence_status": "sufficient",
-  "generated_at": "2026-12-01T16:11:16Z",
+  "generated_at": "2026-12-04T10:03:48Z",
   "latency": {
     "committed_fixture": {
       "heldout": {
         "anchor": {
-          "cold_start_ms": 0.15083293,
-          "p50_ms": 0.120228971,
-          "p95_ms": 0.161960383,
+          "cold_start_ms": 0.107167056,
+          "p50_ms": 0.092167,
+          "p95_ms": 0.115065149,
           "samples": 20
         },
         "hybrid": {
-          "cold_start_ms": 0.538499909,
-          "p50_ms": 0.520187546,
-          "p95_ms": 0.535270531,
+          "cold_start_ms": 0.463582925,
+          "p50_ms": 0.503874966,
+          "p95_ms": 0.520229468,
           "samples": 20
         },
         "hybrid+anchor": {
-          "cold_start_ms": 0.54883305,
-          "p50_ms": 0.552104495,
-          "p95_ms": 0.616782712,
+          "cold_start_ms": 0.499624992,
+          "p50_ms": 0.472229032,
+          "p95_ms": 0.498641952,
           "samples": 20
         },
         "lex": {
-          "cold_start_ms": 0.091084046,
-          "p50_ms": 0.100624515,
-          "p95_ms": 0.115345855,
+          "cold_start_ms": 0.080624945,
+          "p50_ms": 0.079979538,
+          "p95_ms": 0.086515228,
           "samples": 20
         },
         "vec+anchor": {
-          "cold_start_ms": 0.459292089,
-          "p50_ms": 0.42254146,
-          "p95_ms": 0.431851752,
+          "cold_start_ms": 0.415166025,
+          "p50_ms": 0.399457989,
+          "p95_ms": 0.432172901,
           "samples": 20
         }
       },
       "tuning": {
         "anchor": {
-          "cold_start_ms": 0.173500041,
-          "p50_ms": 0.25422906,
-          "p95_ms": 0.37867701,
+          "cold_start_ms": 0.111208064,
+          "p50_ms": 0.163083489,
+          "p95_ms": 0.285041489,
           "samples": 36
         },
         "hybrid": {
-          "cold_start_ms": 0.492334017,
-          "p50_ms": 0.4954795,
-          "p95_ms": 0.550875237,
+          "cold_start_ms": 0.459583011,
+          "p50_ms": 0.45645854,
+          "p95_ms": 0.490135018,
           "samples": 36
         },
         "hybrid+anchor": {
-          "cold_start_ms": 0.562749919,
-          "p50_ms": 0.654583506,
-          "p95_ms": 0.741655764,
+          "cold_start_ms": 0.498083071,
+          "p50_ms": 0.530708465,
+          "p95_ms": 0.583219226,
           "samples": 36
         },
         "lex": {
-          "cold_start_ms": 0.098000048,
-          "p50_ms": 0.098354009,
-          "p95_ms": 0.114968745,
+          "cold_start_ms": 0.080165919,
+          "p50_ms": 0.080333033,
+          "p95_ms": 0.086593267,
           "samples": 36
         },
         "vec+anchor": {
-          "cold_start_ms": 0.42216701,
-          "p50_ms": 0.426354469,
-          "p95_ms": 0.5516565,
+          "cold_start_ms": 0.401832978,
+          "p50_ms": 0.388666987,
+          "p95_ms": 0.430676795,
           "samples": 36
         }
       }
@@ -147,34 +147,34 @@
     "observation": "local, hardware-dependent; recorded, never asserted",
     "personal_corpus": {
       "anchor": {
-        "cold_start_ms": 0.37337502,
-        "p50_ms": 2.641270461,
-        "p95_ms": 29.919958732,
-        "samples": 196
+        "cold_start_ms": 0.379125006,
+        "p50_ms": 2.550457953,
+        "p95_ms": 31.901100185,
+        "samples": 197
       },
       "hybrid": {
-        "cold_start_ms": 149.534082972,
-        "p50_ms": 49.346811953,
-        "p95_ms": 85.129968968,
-        "samples": 196
+        "cold_start_ms": 165.081833024,
+        "p50_ms": 48.362750094,
+        "p95_ms": 81.96314997,
+        "samples": 197
       },
       "hybrid+anchor": {
-        "cold_start_ms": 44.784084079,
-        "p50_ms": 49.060499936,
-        "p95_ms": 83.185989293,
-        "samples": 196
+        "cold_start_ms": 45.27241597,
+        "p50_ms": 48.253957997,
+        "p95_ms": 82.689975039,
+        "samples": 197
       },
       "lex": {
-        "cold_start_ms": 0.775124994,
-        "p50_ms": 2.632062475,
-        "p95_ms": 29.689250514,
-        "samples": 196
+        "cold_start_ms": 1.045124955,
+        "p50_ms": 2.469166997,
+        "p95_ms": 31.801633444,
+        "samples": 197
       },
       "vec+anchor": {
-        "cold_start_ms": 46.905792085,
-        "p50_ms": 44.770791486,
-        "p95_ms": 49.913114315,
-        "samples": 196
+        "cold_start_ms": 46.858458081,
+        "p50_ms": 44.74237503,
+        "p95_ms": 51.369683444,
+        "samples": 197
       }
     },
     "reproducible": false
@@ -194,10 +194,10 @@
       "latency",
       "reproducibility"
     ],
-    "content_sha256": "bbb3f31b6328f2c795f87ed0f3dae8ad3c34c50d940551a021b3dac09bdb2b54",
+    "content_sha256": "e23c048e6863b4d490304224b8b63e6b0d98636475bcac5c1248b89637bcbbe1",
     "fixture_sha256": "90a3b0652abe8cfb4d4017d8ea52b5745da5595f8e305d821703570820fefced",
     "float_precision": 9,
-    "instrument_sha256": "261fb0575682cc7bb3cc8d63e0dd616e0265608397d9a336059faf3b56e0da22",
+    "instrument_sha256": "8bf3874120ce03b8bc4cf4004426afd8fa66e490989edcbad0a63a818a07cc30",
     "seed": 0
   },
   "rule": {
@@ -2060,88 +2060,88 @@
       "adequacy": {
         "adequate": true,
         "heldout_floor": 101,
-        "heldout_n": 114
+        "heldout_n": 105
       },
       "admissible_for_adopt": true,
       "arms": {
         "heldout": {
           "anchor": {
             "definition": "BM25 lexical leg via the anchor: route; zero-model rule anchors widen the FTS MATCH.",
-            "mean_hit_at_10": 0.929824561,
-            "mean_ndcg_at_10": 0.794891187,
-            "mean_recall_at_10": 0.929824561,
-            "n": 114
+            "mean_hit_at_10": 0.904761905,
+            "mean_ndcg_at_10": 0.744266972,
+            "mean_recall_at_10": 0.904761905,
+            "n": 105
           },
           "hybrid": {
             "definition": "Default hybrid route: BM25 + vector fused by RRF, no anchors.",
-            "mean_hit_at_10": 0.947368421,
-            "mean_ndcg_at_10": 0.836917714,
-            "mean_recall_at_10": 0.947368421,
-            "n": 114
+            "mean_hit_at_10": 0.942857143,
+            "mean_ndcg_at_10": 0.805954892,
+            "mean_recall_at_10": 0.942857143,
+            "n": 105
           },
           "hybrid+anchor": {
             "definition": "Diagnostic: default hybrid route with derive_rule_anchors injected via SearchOptions.anchor_terms (BM25 leg only).",
-            "mean_hit_at_10": 0.947368421,
-            "mean_ndcg_at_10": 0.836917714,
-            "mean_recall_at_10": 0.947368421,
-            "n": 114
+            "mean_hit_at_10": 0.942857143,
+            "mean_ndcg_at_10": 0.802439937,
+            "mean_recall_at_10": 0.942857143,
+            "n": 105
           },
           "lex": {
             "definition": "BM25 lexical leg via the lex: route (no vector, no anchors).",
-            "mean_hit_at_10": 0.929824561,
-            "mean_ndcg_at_10": 0.794891187,
-            "mean_recall_at_10": 0.929824561,
-            "n": 114
+            "mean_hit_at_10": 0.914285714,
+            "mean_ndcg_at_10": 0.747931623,
+            "mean_recall_at_10": 0.914285714,
+            "n": 105
           },
           "vec+anchor": {
             "definition": "Diagnostic: literal vec: route with anchor_terms injected; anchors are inert on the vector leg, so it equals a pure vec: arm.",
-            "mean_hit_at_10": 0.666666667,
-            "mean_ndcg_at_10": 0.590413723,
-            "mean_recall_at_10": 0.666666667,
-            "n": 114
+            "mean_hit_at_10": 0.685714286,
+            "mean_ndcg_at_10": 0.612129313,
+            "mean_recall_at_10": 0.685714286,
+            "n": 105
           }
         },
         "tuning": {
           "anchor": {
             "definition": "BM25 lexical leg via the anchor: route; zero-model rule anchors widen the FTS MATCH.",
-            "mean_hit_at_10": 0.915662651,
-            "mean_ndcg_at_10": 0.747339833,
-            "mean_recall_at_10": 0.915662651,
-            "n": 83
+            "mean_hit_at_10": 0.892473118,
+            "mean_ndcg_at_10": 0.742576616,
+            "mean_recall_at_10": 0.892473118,
+            "n": 93
           },
           "hybrid": {
             "definition": "Default hybrid route: BM25 + vector fused by RRF, no anchors.",
-            "mean_hit_at_10": 0.963855422,
-            "mean_ndcg_at_10": 0.811410487,
-            "mean_recall_at_10": 0.963855422,
-            "n": 83
+            "mean_hit_at_10": 0.946236559,
+            "mean_ndcg_at_10": 0.802876165,
+            "mean_recall_at_10": 0.946236559,
+            "n": 93
           },
           "hybrid+anchor": {
             "definition": "Diagnostic: default hybrid route with derive_rule_anchors injected via SearchOptions.anchor_terms (BM25 leg only).",
-            "mean_hit_at_10": 0.963855422,
-            "mean_ndcg_at_10": 0.804741578,
-            "mean_recall_at_10": 0.963855422,
-            "n": 83
+            "mean_hit_at_10": 0.946236559,
+            "mean_ndcg_at_10": 0.802876165,
+            "mean_recall_at_10": 0.946236559,
+            "n": 93
           },
           "lex": {
             "definition": "BM25 lexical leg via the lex: route (no vector, no anchors).",
-            "mean_hit_at_10": 0.915662651,
-            "mean_ndcg_at_10": 0.755034374,
-            "mean_recall_at_10": 0.915662651,
-            "n": 83
+            "mean_hit_at_10": 0.903225806,
+            "mean_ndcg_at_10": 0.747207547,
+            "mean_recall_at_10": 0.903225806,
+            "n": 93
           },
           "vec+anchor": {
             "definition": "Diagnostic: literal vec: route with anchor_terms injected; anchors are inert on the vector leg, so it equals a pure vec: arm.",
-            "mean_hit_at_10": 0.746987952,
-            "mean_ndcg_at_10": 0.651570142,
-            "mean_recall_at_10": 0.746987952,
-            "n": 83
+            "mean_hit_at_10": 0.677419355,
+            "mean_ndcg_at_10": 0.596374565,
+            "mean_recall_at_10": 0.677419355,
+            "n": 93
           }
         }
       },
       "corpus": {
         "documents": 5341,
-        "fingerprint": "ac774aa32bb394d2",
+        "fingerprint": "3a54adb528b4d8bc",
         "label": "ScholarCopilot-Dev",
         "scope_labels": [
           "ScholarCopilot-Dev"
@@ -2149,7 +2149,7 @@
       },
       "costs": {
         "anchor": {
-          "anchor_source": "SearchPipeline.last_anchor_resolution (anchor: route)",
+          "anchor_source": "derive_rule_anchors (pure function, injected via SearchOptions.anchor_terms)",
           "backend": "rules",
           "cache_hit_rate": null,
           "cache_hits": 0,
@@ -2192,115 +2192,97 @@
       "detail": null,
       "groups": [
         {
-          "baseline_mean": 0.720628665,
+          "baseline_mean": 0.733375538,
           "ci_high": 0.0,
-          "ci_low": 0.0,
-          "current_mean": 0.720628665,
-          "diagnostic": true,
-          "helped": 0,
-          "hurt": 0,
-          "language": "en",
-          "leg": "title",
-          "length_bucket": "short",
-          "mean_delta": 0.0,
-          "n": 66,
-          "noise_floor": 0.015151515,
-          "regression": false,
-          "sufficient": true,
-          "unchanged": 66,
-          "winner": false
-        },
-        {
-          "baseline_mean": 0.847881084,
-          "ci_high": 0.0,
-          "ci_low": 0.0,
-          "current_mean": 0.847881084,
-          "diagnostic": true,
-          "helped": 0,
-          "hurt": 0,
-          "language": "en",
-          "leg": "title",
-          "length_bucket": "medium",
-          "mean_delta": 0.0,
-          "n": 18,
-          "noise_floor": 0.055555556,
-          "regression": false,
-          "sufficient": true,
-          "unchanged": 18,
-          "winner": false
-        },
-        {
-          "baseline_mean": 0.682971879,
-          "ci_high": 0.0,
-          "ci_low": -0.042911357,
-          "current_mean": 0.66866808,
+          "ci_low": -0.015022143,
+          "current_mean": 0.728368159,
           "diagnostic": true,
           "helped": 0,
           "hurt": 1,
           "language": "en",
           "leg": "title",
-          "length_bucket": "long",
-          "mean_delta": -0.014303786,
-          "n": 14,
-          "noise_floor": 0.071428571,
+          "length_bucket": "short",
+          "mean_delta": -0.005007381,
+          "n": 63,
+          "noise_floor": 0.015873016,
           "regression": false,
           "sufficient": true,
-          "unchanged": 13,
+          "unchanged": 62,
           "winner": false
         },
         {
-          "baseline_mean": 0.821880111,
+          "baseline_mean": 0.780461565,
           "ci_high": 0.0,
-          "ci_low": -0.013699781,
-          "current_mean": 0.81731351,
+          "ci_low": -0.052988037,
+          "current_mean": 0.761943047,
           "diagnostic": true,
           "helped": 0,
           "hurt": 2,
           "language": "en",
-          "leg": "body",
-          "length_bucket": "long",
-          "mean_delta": -0.004566594,
-          "n": 96,
-          "noise_floor": 0.010416667,
+          "leg": "title",
+          "length_bucket": "medium",
+          "mean_delta": -0.018518519,
+          "n": 27,
+          "noise_floor": 0.037037037,
           "regression": false,
           "sufficient": true,
-          "unchanged": 94,
+          "unchanged": 25,
+          "winner": false
+        },
+        {
+          "baseline_mean": 0.759434034,
+          "ci_high": 0.0,
+          "ci_low": 0.0,
+          "current_mean": 0.759434034,
+          "diagnostic": true,
+          "helped": 0,
+          "hurt": 0,
+          "language": "en",
+          "leg": "body",
+          "length_bucket": "long",
+          "mean_delta": 0.0,
+          "n": 98,
+          "noise_floor": 0.010204082,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 98,
           "winner": false
         }
       ],
       "insufficient_groups": [
-        "leg=body/language=en/length=medium"
+        "leg=body/language=en/length=medium",
+        "leg=title/language=en/length=long"
       ],
       "latency": {
         "anchor": {
-          "cold_start_ms": 0.37337502,
-          "p50_ms": 2.641270461,
-          "p95_ms": 29.919958732,
-          "samples": 196
+          "cold_start_ms": 0.379125006,
+          "p50_ms": 2.550457953,
+          "p95_ms": 31.901100185,
+          "samples": 197
         },
         "hybrid": {
-          "cold_start_ms": 149.534082972,
-          "p50_ms": 49.346811953,
-          "p95_ms": 85.129968968,
-          "samples": 196
+          "cold_start_ms": 165.081833024,
+          "p50_ms": 48.362750094,
+          "p95_ms": 81.96314997,
+          "samples": 197
         },
         "hybrid+anchor": {
-          "cold_start_ms": 44.784084079,
-          "p50_ms": 49.060499936,
-          "p95_ms": 83.185989293,
-          "samples": 196
+          "cold_start_ms": 45.27241597,
+          "p50_ms": 48.253957997,
+          "p95_ms": 82.689975039,
+          "samples": 197
         },
         "lex": {
-          "cold_start_ms": 0.775124994,
-          "p50_ms": 2.632062475,
-          "p95_ms": 29.689250514,
-          "samples": 196
+          "cold_start_ms": 1.045124955,
+          "p50_ms": 2.469166997,
+          "p95_ms": 31.801633444,
+          "samples": 197
         },
         "vec+anchor": {
-          "cold_start_ms": 46.905792085,
-          "p50_ms": 44.770791486,
-          "p95_ms": 49.913114315,
-          "samples": 196
+          "cold_start_ms": 46.858458081,
+          "p50_ms": 44.74237503,
+          "p95_ms": 51.369683444,
+          "samples": 197
         }
       },
       "llm_generator_arm": {
@@ -2312,49 +2294,49 @@
         "baseline": "lex",
         "candidate": "anchor",
         "heldout": {
-          "baseline_mean": 0.794891187,
+          "baseline_mean": 0.747931623,
           "ci_high": 0.0,
-          "ci_low": 0.0,
-          "current_mean": 0.794891187,
+          "ci_low": -0.010333724,
+          "current_mean": 0.744266972,
           "helped": 0,
-          "hurt": 0,
-          "mean_delta": 0.0,
-          "n": 114,
-          "noise_floor": 0.00877193,
+          "hurt": 2,
+          "mean_delta": -0.003664648,
+          "n": 105,
+          "noise_floor": 0.00952381,
           "regression": false,
           "sufficient": true,
-          "unchanged": 114,
+          "unchanged": 103,
           "winner": false
         },
         "overall": {
-          "baseline_mean": 0.778098723,
+          "baseline_mean": 0.747591527,
           "ci_high": 0.0,
-          "ci_low": -0.008005274,
-          "current_mean": 0.77485686,
+          "ci_low": -0.010293803,
+          "current_mean": 0.743473017,
           "helped": 0,
           "hurt": 3,
-          "mean_delta": -0.003241858,
-          "n": 197,
-          "noise_floor": 0.005076142,
+          "mean_delta": -0.00411851,
+          "n": 198,
+          "noise_floor": 0.005050505,
           "regression": false,
           "sufficient": true,
-          "unchanged": 194,
+          "unchanged": 195,
           "winner": false
         },
         "role": "adjudicative",
         "tuning": {
-          "baseline_mean": 0.755034374,
+          "baseline_mean": 0.747207547,
           "ci_high": 0.0,
-          "ci_low": -0.018646052,
-          "current_mean": 0.747339833,
+          "ci_low": -0.013892806,
+          "current_mean": 0.742576616,
           "helped": 0,
-          "hurt": 3,
-          "mean_delta": -0.00769453,
-          "n": 83,
-          "noise_floor": 0.012048193,
+          "hurt": 1,
+          "mean_delta": -0.004630935,
+          "n": 93,
+          "noise_floor": 0.010752688,
           "regression": false,
           "sufficient": true,
-          "unchanged": 80,
+          "unchanged": 92,
           "winner": false
         }
       },
@@ -2369,102 +2351,102 @@
       ],
       "per_language": {
         "en": {
-          "baseline_mean": 0.794891187,
+          "baseline_mean": 0.747931623,
           "ci_high": 0.0,
-          "ci_low": 0.0,
-          "current_mean": 0.794891187,
+          "ci_low": -0.010333724,
+          "current_mean": 0.744266972,
           "helped": 0,
-          "hurt": 0,
-          "mean_delta": 0.0,
-          "n": 114,
-          "noise_floor": 0.00877193,
+          "hurt": 2,
+          "mean_delta": -0.003664648,
+          "n": 105,
+          "noise_floor": 0.00952381,
           "regression": false,
           "sufficient": true,
-          "unchanged": 114,
+          "unchanged": 103,
           "winner": false
         }
       },
       "per_language_tuning": {
         "en": {
-          "baseline_mean": 0.755034374,
+          "baseline_mean": 0.747207547,
           "ci_high": 0.0,
-          "ci_low": -0.018646052,
-          "current_mean": 0.747339833,
+          "ci_low": -0.013892806,
+          "current_mean": 0.742576616,
           "helped": 0,
-          "hurt": 3,
-          "mean_delta": -0.00769453,
-          "n": 83,
-          "noise_floor": 0.012048193,
+          "hurt": 1,
+          "mean_delta": -0.004630935,
+          "n": 93,
+          "noise_floor": 0.010752688,
           "regression": false,
           "sufficient": true,
-          "unchanged": 80,
+          "unchanged": 92,
           "winner": false
         }
       },
       "per_leg": {
         "body": {
-          "baseline_mean": 0.818765498,
+          "baseline_mean": 0.724791927,
           "ci_high": 0.0,
           "ci_low": 0.0,
-          "current_mean": 0.818765498,
+          "current_mean": 0.724791927,
           "helped": 0,
           "hurt": 0,
           "mean_delta": 0.0,
-          "n": 59,
-          "noise_floor": 0.016949153,
+          "n": 47,
+          "noise_floor": 0.021276596,
           "regression": false,
           "sufficient": true,
-          "unchanged": 59,
+          "unchanged": 47,
           "winner": false
         },
         "title": {
-          "baseline_mean": 0.769280563,
+          "baseline_mean": 0.766682756,
           "ci_high": 0.0,
-          "ci_low": 0.0,
-          "current_mean": 0.769280563,
+          "ci_low": -0.018707603,
+          "current_mean": 0.760048474,
           "helped": 0,
-          "hurt": 0,
-          "mean_delta": 0.0,
-          "n": 55,
-          "noise_floor": 0.018181818,
+          "hurt": 2,
+          "mean_delta": -0.006634276,
+          "n": 58,
+          "noise_floor": 0.017241379,
           "regression": false,
           "sufficient": true,
-          "unchanged": 55,
+          "unchanged": 56,
           "winner": false
         }
       },
       "per_leg_language": {
         "body": {
           "en": {
-            "baseline_mean": 0.818765498,
+            "baseline_mean": 0.724791927,
             "ci_high": 0.0,
             "ci_low": 0.0,
-            "current_mean": 0.818765498,
+            "current_mean": 0.724791927,
             "helped": 0,
             "hurt": 0,
             "mean_delta": 0.0,
-            "n": 59,
-            "noise_floor": 0.016949153,
+            "n": 47,
+            "noise_floor": 0.021276596,
             "regression": false,
             "sufficient": true,
-            "unchanged": 59,
+            "unchanged": 47,
             "winner": false
           }
         },
         "title": {
           "en": {
-            "baseline_mean": 0.769280563,
+            "baseline_mean": 0.766682756,
             "ci_high": 0.0,
-            "ci_low": 0.0,
-            "current_mean": 0.769280563,
+            "ci_low": -0.018707603,
+            "current_mean": 0.760048474,
             "helped": 0,
-            "hurt": 0,
-            "mean_delta": 0.0,
-            "n": 55,
-            "noise_floor": 0.018181818,
+            "hurt": 2,
+            "mean_delta": -0.006634276,
+            "n": 58,
+            "noise_floor": 0.017241379,
             "regression": false,
             "sufficient": true,
-            "unchanged": 55,
+            "unchanged": 56,
             "winner": false
           }
         }
@@ -2472,113 +2454,113 @@
       "per_leg_language_tuning": {
         "body": {
           "en": {
-            "baseline_mean": 0.814833157,
+            "baseline_mean": 0.761496505,
             "ci_high": 0.0,
-            "ci_low": -0.0311464,
-            "current_mean": 0.803873314,
+            "ci_low": 0.0,
+            "current_mean": 0.761496505,
             "helped": 0,
-            "hurt": 2,
-            "mean_delta": -0.010959825,
-            "n": 40,
-            "noise_floor": 0.025,
+            "hurt": 0,
+            "mean_delta": 0.0,
+            "n": 53,
+            "noise_floor": 0.018867925,
             "regression": false,
             "sufficient": true,
-            "unchanged": 38,
+            "unchanged": 53,
             "winner": false
           }
         },
         "title": {
           "en": {
-            "baseline_mean": 0.699407599,
+            "baseline_mean": 0.728274678,
             "ci_high": 0.0,
-            "ci_low": -0.01397114,
-            "current_mean": 0.694750548,
+            "ci_low": -0.032300775,
+            "current_mean": 0.717507764,
             "helped": 0,
             "hurt": 1,
-            "mean_delta": -0.004657047,
-            "n": 43,
-            "noise_floor": 0.023255814,
+            "mean_delta": -0.010766925,
+            "n": 40,
+            "noise_floor": 0.025,
             "regression": false,
             "sufficient": true,
-            "unchanged": 42,
+            "unchanged": 39,
             "winner": false
           }
         }
       },
       "per_leg_tuning": {
         "body": {
-          "baseline_mean": 0.814833157,
+          "baseline_mean": 0.761496505,
           "ci_high": 0.0,
-          "ci_low": -0.0311464,
-          "current_mean": 0.803873314,
+          "ci_low": 0.0,
+          "current_mean": 0.761496505,
           "helped": 0,
-          "hurt": 2,
-          "mean_delta": -0.010959825,
+          "hurt": 0,
+          "mean_delta": 0.0,
+          "n": 53,
+          "noise_floor": 0.018867925,
+          "regression": false,
+          "sufficient": true,
+          "unchanged": 53,
+          "winner": false
+        },
+        "title": {
+          "baseline_mean": 0.728274678,
+          "ci_high": 0.0,
+          "ci_low": -0.032300775,
+          "current_mean": 0.717507764,
+          "helped": 0,
+          "hurt": 1,
+          "mean_delta": -0.010766925,
           "n": 40,
           "noise_floor": 0.025,
           "regression": false,
           "sufficient": true,
-          "unchanged": 38,
-          "winner": false
-        },
-        "title": {
-          "baseline_mean": 0.699407599,
-          "ci_high": 0.0,
-          "ci_low": -0.01397114,
-          "current_mean": 0.694750548,
-          "helped": 0,
-          "hurt": 1,
-          "mean_delta": -0.004657047,
-          "n": 43,
-          "noise_floor": 0.023255814,
-          "regression": false,
-          "sufficient": true,
-          "unchanged": 42,
+          "unchanged": 39,
           "winner": false
         }
       },
       "queries": {
-        "heldout": 114,
-        "tuning": 83
+        "heldout": 105,
+        "tuning": 93
       },
-      "query_set_fingerprint": "305815cd13f4d0cd",
+      "query_set_fingerprint": "0d60764e75777542",
       "reason": null,
       "required_languages": [],
       "retrieval": "hybrid",
       "role": "verdict_track",
-      "saved_run_sha256": "f1575c81a3201f3c3c35026b7d5c776925571dd95a35871b069efc19083acd0a",
+      "saved_run_sha256": "02421bafa2590b21dac37a526c69e98c18e495d26583f74eee7291f1e2973d5d",
       "secondary_pair": {
         "baseline": "hybrid",
         "candidate": "hybrid+anchor",
         "heldout": {
-          "baseline_mean": 0.836917714,
+          "baseline_mean": 0.805954892,
           "ci_high": 0.0,
-          "ci_low": 0.0,
-          "current_mean": 0.836917714,
+          "ci_low": -0.010544857,
+          "current_mean": 0.802439937,
           "helped": 0,
-          "hurt": 0,
-          "mean_delta": 0.0,
-          "n": 114,
-          "noise_floor": 0.00877193,
+          "hurt": 1,
+          "mean_delta": -0.003514952,
+          "n": 105,
+          "noise_floor": 0.00952381,
           "regression": false,
           "sufficient": true,
-          "unchanged": 114,
+          "unchanged": 104,
           "winner": false
         },
         "role": "diagnostic",
         "tuning": {
-          "baseline_mean": 0.811410487,
+          "baseline_mean": 0.802876165,
           "ci_high": 0.0,
-          "ci_low": -0.019361904,
-          "current_mean": 0.804741578,
+          "ci_low": 0.0,
+          "current_mean": 0.802876165,
           "helped": 0,
-          "hurt": 2,
-          "mean_delta": -0.006668904,
-          "n": 83,
-          "noise_floor": 0.012048193,
+          "hurt": 0,
+          "mean_delta": 0.0,
+          "n": 93,
+          "noise_floor": 0.010752688,
           "regression": false,
           "sufficient": true,
-          "unchanged": 81,
+          "unchanged": 93,
           "winner": false
         }
       },
@@ -2586,20 +2568,20 @@
       "top_k": 10,
       "tuning_adequacy": {
         "ci_high": 0.0,
-        "ci_low": -0.018646052,
+        "ci_low": -0.013892806,
         "heldout_read": false,
         "helped": 0,
-        "hurt": 3,
-        "mean_delta": -0.00769453,
-        "n": 83,
-        "noise_floor": 0.012048193,
+        "hurt": 1,
+        "mean_delta": -0.004630935,
+        "n": 93,
+        "noise_floor": 0.010752688,
         "note": "The two deltas come from different mechanisms; their difference is not a regression, and the check never asserts equality to the Phase 25 value.",
         "passed": false,
         "phase25_mechanism": "RRF fusion of one BM25 probe per derived anchor (Phase 25 spike)",
         "phase25_reference_delta": 0.130203,
         "rule": "passed when mean delta > 0 and helped > hurt; this confirms the injection direction on the tuning split only and never reads held-out or decides the verdict",
         "shipped_route_mechanism": "single-leg OR-alternative FTS MATCH (Phase 26)",
-        "unchanged": 80
+        "unchanged": 92
       },
       "tuning_ranking": {
         "arms": [
@@ -2607,28 +2589,28 @@
             "arm": "hybrid",
             "gap_to_best": 0.0,
             "in_tie_group": true,
-            "mean_ndcg_at_10": 0.811410487,
+            "mean_ndcg_at_10": 0.802876165,
             "rank": 1
           },
           {
             "arm": "hybrid+anchor",
-            "gap_to_best": 0.006668909,
+            "gap_to_best": 0.0,
             "in_tie_group": true,
-            "mean_ndcg_at_10": 0.804741578,
+            "mean_ndcg_at_10": 0.802876165,
             "rank": 2
           },
           {
             "arm": "lex",
-            "gap_to_best": 0.056376113,
+            "gap_to_best": 0.055668617,
             "in_tie_group": false,
-            "mean_ndcg_at_10": 0.755034374,
+            "mean_ndcg_at_10": 0.747207547,
             "rank": 3
           },
           {
             "arm": "anchor",
-            "gap_to_best": 0.064070654,
+            "gap_to_best": 0.060299548,
             "in_tie_group": false,
-            "mean_ndcg_at_10": 0.747339833,
+            "mean_ndcg_at_10": 0.742576616,
             "rank": 4
           }
         ],
@@ -2641,8 +2623,8 @@
         "rule": "The candidate must rank first among promotable arms and lead the baseline by at least epsilon on tuning; tuning screens only and never decides the held-out verdict.",
         "screen": {
           "epsilon": 0.01,
-          "mean_delta": -0.00769453,
-          "n": 83,
+          "mean_delta": -0.004630935,
+          "n": 93,
           "passed": false
         },
         "tie_group": [
