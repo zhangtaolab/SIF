@@ -272,7 +272,9 @@ class Settings(BaseSettings):
         default=0,
         ge=-1,
         description="Layers of the gguf anchor model to offload to the GPU; "
-        "0 keeps CPU inference, -1 offloads every layer",
+        "0 keeps CPU inference, -1 offloads every layer (requires a GPU-enabled "
+        "llama.cpp build: CUDA on NVIDIA, Metal on Apple Silicon; NPU/XPU is "
+        "not supported)",
     )
 
     # Chunking settings

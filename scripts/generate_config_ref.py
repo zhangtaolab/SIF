@@ -299,8 +299,14 @@ def _append_device_selection_note(lines: list[str]) -> None:
     lines.append(
         "| `gguf` | CPU only by default. `SIF_N_GPU_LAYERS` defaults to `0` "
         "(all layers on CPU); values greater than `0` offload that many layers "
-        "via llama.cpp's GPU support (Metal on Apple Silicon — llama.cpp's own "
-        "path, not torch MPS). |"
+        "via llama.cpp's GPU support (CUDA or Metal on Apple Silicon — "
+        "llama.cpp's own path, not torch MPS). |"
+    )
+    lines.append(
+        "| anchor `gguf` (QMD / LFM3) | CPU by default. "
+        "`SIF_ANCHOR_GPU_LAYERS` > 0 (or `-1` for all layers) offloads via "
+        "llama.cpp CUDA or Metal. Intel XPU and other NPUs are not supported "
+        "for this path. |"
     )
     lines.append(
         "| `openai` | Embeddings are computed by the remote API; local hardware is unused. |"
@@ -311,7 +317,9 @@ def _append_device_selection_note(lines: list[str]) -> None:
         "regardless of backend. MPS support ships in the torch wheel installed "
         'by the `embed` extra (`pip install "docsif[embed]"`); Intel XPU requires '
         "an XPU-enabled torch build (the standard wheel does not provide it). "
-        "Apple's Neural Engine (ANE/NPU) is not used by any backend."
+        "Apple's Neural Engine (ANE/NPU) is not used by any backend. "
+        "See [Accelerators](accelerators.md) for the CUDA/MPS/NPU matrix, "
+        "including the QMD anchor model."
     )
 
 
@@ -399,6 +407,15 @@ def _append_env_example(lines: list[str]) -> None:
     reranker_type_default = Settings.model_fields["reranker_model_type"].default
     lines.append("## Complete .env Example")
     lines.append("")
+    lines.append(
+        "A copyable template lives at `.env.example` in the repository root. "
+        "The minimal"
+    )
+    lines.append(
+        "example below covers the common settings; the template adds the full anchor and"
+    )
+    lines.append("accelerator blocks.")
+    lines.append("")
     lines.append("```bash")
     lines.append("# Database")
     lines.append("SIF_DB_PATH=~/.local/share/sif/sif.db")
@@ -428,6 +445,22 @@ def _append_env_example(lines: list[str]) -> None:
     lines.append("# Search")
     lines.append("SIF_DEFAULT_SEARCH_TYPE=hybrid")
     lines.append("SIF_DEFAULT_LIMIT=10")
+    lines.append("SIF_RRF_K=60")
+    lines.append("SIF_BM25_WEIGHT=1.0")
+    lines.append("SIF_VECTOR_WEIGHT=1.0")
+    lines.append("")
+    lines.append("# Anchor arm (experimental, opt-in; QMD is the recommended model)")
+    lines.append("SIF_ANCHOR_BACKEND=rules")
+    lines.append(
+        "# SIF_ANCHOR_MODEL_PATH=~/Models/qmd-query-expansion-1.7B/"
+        "qmd-query-expansion-1.7B-q4_k_m.gguf"
+    )
+    lines.append("# SIF_ANCHOR_GPU_LAYERS=0   # -1 = all layers; CUDA/Metal build only")
+    lines.append("SIF_ANCHOR_TIMEOUT_MS=5000")
+    lines.append("SIF_ANCHOR_MAX_CALLS=100")
+    lines.append("SIF_ANCHOR_MAX_TOKENS=64")
+    lines.append("SIF_ANCHOR_CACHE_TTL=2592000")
+    lines.append("SIF_ANCHOR_VOCAB_GUARD=false")
     lines.append("")
     lines.append("# MCP Server")
     lines.append("SIF_MCP_HOST=127.0.0.1")
