@@ -31,6 +31,7 @@ def test_anchor_defaults() -> None:
     assert settings.anchor_max_tokens == 64
     assert settings.anchor_cache_ttl == 2592000
     assert settings.anchor_vocab_guard is False
+    assert settings.anchor_gpu_layers == 0
 
 
 def test_anchor_backend_rejects_unknown_values() -> None:

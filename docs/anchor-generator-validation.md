@@ -112,6 +112,7 @@ export SIF_ANCHOR_GPU_LAYERS=-1
 
 The project's `.venv` on spark9 now has a CUDA-enabled `llama-cpp-python`;
 other installations need a CUDA build for this setting to have any effect.
+The full test suite on spark9 passed: 3,534 passed, 1 skipped (153.5 s).
 
 ## Limitations
 

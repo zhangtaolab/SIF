@@ -101,6 +101,7 @@ export SIF_ANCHOR_MODEL_PATH=/abs/path/hf_tobil_qmd-query-expansion-1.7B-q4_k_m.
 export SIF_ANCHOR_TIMEOUT_MS=30000
 export SIF_ANCHOR_MAX_CALLS=50
 export SIF_ANCHOR_VOCAB_GUARD=1
+# export SIF_ANCHOR_GPU_LAYERS=-1   # only with a CUDA-enabled llama-cpp-python build
 ```
 
 For LFM3, install `llama-cpp-python>=0.3.37` first and confirm the LFM Open
