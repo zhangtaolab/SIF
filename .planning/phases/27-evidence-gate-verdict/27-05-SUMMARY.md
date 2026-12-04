@@ -101,7 +101,7 @@ coverage:
     requirement: EVL-03
     verification:
       - kind: other
-        ref: "git diff --exit-code v1.2.5..HEAD -- <9 MCP paths> (0); 8babd7a1..HEAD -- pyproject.toml uv.lock src (0); 7e11372e..HEAD -- tests/fixtures/bench (0)"
+        ref: "git diff --exit-code v1.2.5..HEAD -- <9 MCP paths> (0); 8babd7a1..51529ce6^ -- pyproject.toml uv.lock src (0; `51529ce6` is the v1.3.0 release version bump, and every later `src/` change belongs to the owner-approved 1.3.1-1.3.4 releases, none of them a Phase 27 commit); 7e11372e..HEAD -- tests/fixtures/bench (0)"
         status: pass
     human_judgment: false
 
@@ -161,13 +161,13 @@ Each task was committed atomically:
 | MCP contracts | `.venv/bin/python -m pytest tests/unit/mcp/test_wire_transcripts.py tests/unit/mcp/test_packaging.py -q --no-cov` | `13 passed in 0.41s`; exit 0 |
 | Anchor isolation | `.venv/bin/python -m pytest tests/unit/search/test_anchor_injection.py -q --no-cov` | `14 passed in 0.61s`; exit 0 |
 | MCP frozen paths | `git diff --exit-code v1.2.5..HEAD -- <9 paths>` | exit 0 |
-| Build files and src | `git diff --exit-code 8babd7a1..HEAD -- pyproject.toml uv.lock src` | exit 0 |
+| Build files and src (phase boundary) | `git diff --exit-code 8babd7a1..51529ce6^ -- pyproject.toml uv.lock src` | exit 0 — 2026-12-04: `51529ce6` is the v1.3.0 release version bump; the 1.3.1-1.3.4 releases changed `src/` and none of them is a Phase 27 commit, so the range is measured at the phase boundary rather than at `HEAD`. The 2026-12-01 form of this command is recorded at `27-05-PLAN.md:220` |
 | Bench fixtures | `git diff --exit-code 7e11372e..HEAD -- tests/fixtures/bench` | exit 0 |
 | Scratch cleanliness | `test -z "$(git status --porcelain .planning/tmp)"` | exit 0 |
 | Docs tests | `.venv/bin/python -m pytest tests/test_docs.py -q --no-cov` | `23 passed in 0.58s` |
 | Quick validation run | `.venv/bin/python -m pytest tests/unit/scripts/test_four_arm_eval.py tests/unit/search/test_bench_snapshot.py -q --no-cov` | `45 passed in 10.60s` (wall 10.86 s) |
 
-The 14 ty diagnostics are the 2026-12-01 baseline: `src/sif/embedding/embedder.py` (2 `invalid-assignment`, 2 `deprecated`) and `src/sif/search/rerank.py` (10). `src/` has zero diff since `8babd7a1`, so they predate Phase 27; they are already recorded in STATE.md's Deferred Items for a task after this phase, and nothing under `src/` was edited for them.
+The 14 ty diagnostics are the 2026-12-01 baseline: `src/sif/embedding/embedder.py` (2 `invalid-assignment`, 2 `deprecated`) and `src/sif/search/rerank.py` (10). `src/` has zero diff over the phase boundary `8babd7a1..51529ce6^` (the later owner-approved 1.3.1-1.3.4 releases do change `src/`, and none of them is a Phase 27 commit), so they predate Phase 27; they are already recorded in STATE.md's Deferred Items for a task after this phase, and nothing under `src/` was edited for them. The scoping is audited as T-27-17 in `27-SECURITY.md`.
 
 Two stale statements in the plan were kept as written rather than "fixed": the `--ignore=tests/unit/inference/test_reranker.py` form was run exactly as specified even though the rebuilt `.venv` now carries torch (the ignore form is a local-equivalent gate; 6-cell CI remains the authoritative full gate), and the quick run now reports 45 tests (the instrument file holds 30 of them) rather than the plan's earlier count.
 
