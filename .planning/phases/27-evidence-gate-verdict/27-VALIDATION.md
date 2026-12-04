@@ -26,7 +26,7 @@ created: "2026-11-30"
 | **Config file** | `pyproject.toml` → `[tool.pytest.ini_options]` (`addopts = --cov=src/sif ...`), `[tool.coverage.report] fail_under = 90` |
 | **Quick run command** | `.venv/bin/python -m pytest tests/unit/scripts/test_four_arm_eval.py -q --no-cov` |
 | **Full suite command** | `.venv/bin/python -m pytest --ignore=tests/unit/inference/test_reranker.py -q` (local form) |
-| **Estimated runtime** | ~15 seconds (quick, 59 tests); ~240 seconds (full) |
+| **Estimated runtime** | ~15 seconds (quick, 70 tests); ~240 seconds (full) |
 
 The local form keeps `--ignore=tests/unit/inference/test_reranker.py` because those tests build
 against the real model cache (accepted risk T-19-36). The earlier note that `.venv` lacks `torch`
@@ -48,8 +48,8 @@ base interpreter, so it is not used.
 
 Task IDs follow the written plans (`27-0N`, task index). Every `-k` command below was re-measured on
 2026-12-01 after the review fix. The number in the status column is what it selects; the whole file
-passes (59 tests), so each selection passes. The six instrument rows cover all 59 tests of the
-file. Five tests belong to two rows: `two_track_direction_disagreement_never_adopts` is both a gate
+passes (70 tests), so each selection passes. The six instrument rows cover all 70 tests of the
+file. A few tests belong to two rows: `two_track_direction_disagreement_never_adopts` is both a gate
 rule and a verdict rule, and four others pin a behaviour that two tasks share.
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
@@ -58,8 +58,8 @@ rule and a verdict rule, and four others pin a behaviour that two tasks share.
 | 27-01-02 | 01 | 1 | EVL-01, EVL-02, EVL-04 | T-27-03 / T-27-04 | Display means come from `math.fsum` and gates from `noise_gate`; rule-anchor costs read zero and never a hit rate | unit (zero model) | `pytest tests/unit/scripts/test_four_arm_eval.py -k "four_arms_evaluate or recall_at_10 or diagnostic_arm_gain_gap or per_language_is_insufficient or latency_fields or missing_sqlite_vec or committed_json" -q --no-cov` | ✅ | ✅ green (7) |
 | 27-02-01 | 02 | 2 | EVL-03, EVL-05 | T-27-05 / T-27-06 | Adequacy reads the tuning split only; a failed adequacy spends no four-arm budget; the committed track can never adopt | unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "tie_rule or adequacy or boundaries or never_adopt or preflight or limitation_text" -q --no-cov` | ✅ | ✅ green (9) |
 | 27-02-02 | 02 | 2 | EVL-03, EVL-04, EVL-05 | T-27-07 | A default arm that misses the snapshot fails the run; constants mirror the shipped values; non-finite floats are refused | unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "reproduces_snapshot or snapshot_mismatch or anchor_route_equals or constants_match or display_means or rerun_has_identical or non_finite" -q --no-cov`; `pytest tests/unit/search/test_bench_snapshot.py -q --no-cov` | ✅ | ✅ green (7 + 15) |
-| 27-03-01 | 03 | 3 | EVL-01, EVL-02, EVL-03, EVL-04, EVL-05 | T-27-08 / T-27-09 / T-27-11 | Untrusted saved-run JSON is validated and every failure maps to an insufficient block; a missing or relative GGUF path is refused before the embedder loads | unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "stage_commands or personal_replay or llm_diagnostic or failed_personal_stage or eval_stage_without or llm_anchor_gguf or unavailable_embedder or unresolved_saved_target or invalid_saved_run or required_languages or small_per_leg or ran_llm_diagnostic" -q --no-cov` | ✅ | ✅ green (15) |
-| 27-03-02 | 03 | 3 | EVL-01, EVL-03, EVL-05 | T-27-09 / T-27-10 / T-27-12 | Paths outside the scratch root and merges without a same-instrument artifact are refused; failure details are redacted; absent evidence stays `keep-default`; the dry run prints only the four pinned ranking keys and never credentials; the ninth condition reads the committed held-out delta | unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "absent_personal or disagreement or merge or never_clobber or dry_run or prints_exactly_the_pinned_ranking_keys or committed_heldout_positive or every_condition or refusals_exit_two or stage_oserror or redacts or renders_the_personal_block or json_prints_one_machine_summary_after" -q --no-cov` | ✅ | ✅ green (17) |
+| 27-03-01 | 03 | 3 | EVL-01, EVL-02, EVL-03, EVL-04, EVL-05 | T-27-08 / T-27-09 / T-27-11 | Untrusted saved-run JSON is validated and every failure maps to an insufficient block; a missing or relative GGUF path is refused before the embedder loads | unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "stage_commands or personal_replay or llm_diagnostic or failed_personal_stage or eval_stage_without or llm_anchor_gguf or unavailable_embedder or unresolved_saved_target or invalid_saved_run or required_languages or small_per_leg or ran_llm_diagnostic" -q --no-cov` | ✅ | ✅ green (16) |
+| 27-03-02 | 03 | 3 | EVL-01, EVL-03, EVL-05 | T-27-09 / T-27-10 / T-27-12 | Paths outside the scratch root and merges without a same-instrument artifact are refused; failure details are redacted; absent evidence stays `keep-default`; the dry run prints only the four pinned ranking keys and never credentials; the ninth condition reads the committed held-out delta | unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "absent_personal or disagreement or merge or never_clobber or dry_run or prints_exactly_the_pinned_ranking_keys or committed_heldout_positive or every_condition or refusals_exit_two or stage_oserror or redacts or renders_the_personal_block or json_prints_one_machine_summary_after" -q --no-cov` | ✅ | ✅ green (18) |
 | 27-06-01 | 06 | 4 | EVL-01, EVL-02, EVL-03, EVL-04, EVL-05 | T-27-13 / T-27-SC | Two independent runs share one content digest; the committed block's measured values are pinned; the content digest excludes the nested personal latency, so a replay is digest-stable | unit + shell gates | `pytest tests/unit/scripts/test_four_arm_eval.py -k "rerun_has_identical or latency_never_enters or structurally_unadmissible" -q --no-cov`; plan verify lines 108-116, re-run 2026-12-01 (adequacy values, two-run digest, instrument hash) | ✅ | ✅ green (3 + gates) |
 | 27-04-01 | 04 | 5 | EVL-01, EVL-03, EVL-05 | T-27-14 / T-27-15 | Hard human gate: nothing runs on a personal corpus without an explicit operator choice | human gate + probes | probes at `27-04-PLAN.md` lines 119-124, run before dispatch on 2026-12-01 | n/a | ✅ answered (option A) |
 | 27-04-02 | 04 | 5 | EVL-01, EVL-03, EVL-04, EVL-05 | T-27-15 / T-27-16 | A committed re-run never clobbers recorded personal evidence; the merge carries the committed diagnostics | shell assert + unit | `pytest tests/unit/scripts/test_four_arm_eval.py -k "never_clobbers or carries_the_committed" -q --no-cov`; plan verify line 155 (read-only), re-run 2026-12-01 | ✅ | ✅ green (2 + gate) |
@@ -77,7 +77,7 @@ guard they exercise is pinned by `test_committed_rerun_never_clobbers_personal_b
 
 ## Wave 0 Requirements
 
-- [x] `tests/unit/scripts/test_four_arm_eval.py` — landed with plan `27-01`; extended by `27-02`, `27-03`, quick tasks `261201-gag` and `261201-sf4` and the two Nyquist audits (30 → 59 tests)
+- [x] `tests/unit/scripts/test_four_arm_eval.py` — landed with plan `27-01`; extended by `27-02`, `27-03`, quick tasks `261201-gag` and `261201-sf4` the two Nyquist audits and review fix round 3 (30 → 70 tests)
 - [x] `tests/unit/scripts/__init__.py` — exists; the spec-loading pattern from `test_chunk_sweep.py` is reused
 - [x] No new shared fixture: `tests.support.bench.build_bench_db` + `ConceptEmbedder` remain the substrate
 - [x] Framework install: none
@@ -88,7 +88,7 @@ guard they exercise is pinned by `test_committed_rerun_never_clobbers_personal_b
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| Personal-corpus replay through the real file-DB path with the real embedder (`_replay_saved_personal` success branch) | EVL-01, EVL-03, EVL-04, EVL-05 | Needs the operator-approved corpus and a real embedder | Ran as option A on 2026-12-01: `tracks.personal_corpus.status: ran`, held-out N=114, label `ScholarCopilot-Dev`, fingerprint `ac774aa32bb394d2`. Every branch around it (stage plan, replay, merge, verdict, all failure paths) is unit-tested with injected doubles. |
+| Personal-corpus replay through the real file-DB path with the real embedder (`_replay_saved_personal` success branch) | EVL-01, EVL-03, EVL-04, EVL-05 | Needs the operator-approved corpus and a real embedder | Ran as option A on 2026-12-01 and re-run in full on 2026-12-04 (the instrument changed, and the 2026-12-01 scratch DB and saved run were gone): `tracks.personal_corpus.status: ran`, held-out N=105 (the 2026-12-01 run measured N=114), label `ScholarCopilot-Dev`, fingerprint `3a54adb528b4d8bc`. Verdict unchanged (`keep-default` / `sufficient`). Every branch around it (stage plan, replay, merge, verdict, all failure paths) is unit-tested with injected doubles. |
 | Operator check that the personal block names the corpus they approved (`27-04` Task 2) | EVL-01 | Only the operator knows which corpus they approved | Open human check. Read the `Personal corpus track` section of `27-VERDICT.md` and confirm the label. Carried to UAT. |
 | Specific p50/p95 latency values | EVL-04 | Non-deterministic by design; recorded, never asserted | Block shape, non-negativity and exclusion from the content digest are tested (`test_latency_fields_are_present_and_non_negative`, `test_committed_rerun_has_identical_content_digest`, `test_personal_latency_never_enters_the_content_digest`). |
 
@@ -291,16 +291,51 @@ prose has no runtime behaviour to pin; the 27-05-01 row's docs gates remain its 
 
 ---
 
+### Re-audit (2026-12-04, after review fix round 3 and the evidence regeneration)
+
+The instrument changed again in `0808f59d..6120a261` (9 warning findings, 11 new tests), and the
+evidence was regenerated with it the same day. Every row of the map above was re-measured on the
+current tree with `.venv/bin/python -m pytest … -q --no-cov` (Python 3.13, `.venv` restored to the
+lock file: sentence-transformers 5.4.1, transformers 5.5.4, modelscope 1.39.1, torch 2.15.0):
+
+| Row | Selection | Measured |
+|---|---|---|
+| 27-01-01 | decision / fixture / artifact identity | 4 passed |
+| 27-01-02 | means, costs, per-language, latency fields | 7 passed |
+| 27-02-01 | tie rule, adequacy, boundaries, preflight | 9 passed |
+| 27-02-02 | snapshot proof, constants, determinism | 7 passed + `test_bench_snapshot.py` 15 passed |
+| 27-03-01 | stage commands, replay refusals, GGUF guard | 16 passed (was 15) |
+| 27-03-02 | paths, merge, redaction, dry run, verdict branches | 18 passed (was 17) |
+| 27-06-01 | determinism and digest stability | 3 passed |
+| 27-04-02 | never-clobber and diagnostics carry-through | 2 passed |
+| 27-05-01 | `tests/test_docs.py` | 23 passed |
+| 27-05-02 | MCP contract tests | 13 passed |
+
+Whole file: 70 tests pass (59 before the fix). The two counts that grew are the rows the new tests
+land in: WR-04's Windows/UNC redaction test is selected by `redacts`, and the WR-05/WR-06 resume and
+identity tests by the 27-03 selections. The shell gates were re-run too: both docs generators leave
+the generator-owned files unchanged, the nine-path MCP command against `v1.2.5` is empty,
+`tests/fixtures/bench` against `7e11372e` is empty, and the product zero-change gate is now measured
+at the phase boundary (`8babd7a1..51529ce6^`) because the owner's 1.3.x releases afterwards changed
+`src/` legitimately. `docs/benchmarking.md` cites the regenerated digests (`e23c048e6863` /
+`8bf3874120`).
+
+The manual-only rows stay manual-only for the same reasons. The personal-corpus row's measured
+values moved with the corpus (held-out N 114 → 105, fingerprint `ac774aa32bb394d2` →
+`3a54adb528b4d8bc`); its verdict did not. No new gap was found: `nyquist_compliant` stays `true`.
+
+---
+
 ## Validation Sign-Off
 
 - [x] All tasks have `<automated>` verify or Wave 0 dependencies
 - [x] Sampling continuity: no 3 consecutive tasks without automated verify
 - [x] Wave 0 covers all MISSING references
 - [x] No watch-mode flags
-- [x] Feedback latency < 60s (quick run: 59 passed in about 15 s)
+- [x] Feedback latency < 60s (quick run: 70 passed in about 15 s)
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** validated 2026-12-01 — COMPLIANT
+**Approval:** validated 2026-12-01 — COMPLIANT; re-audited 2026-12-01 and 2026-12-02 after the review fixes; re-audited 2026-12-04 after review fix round 3 and the evidence regeneration — COMPLIANT
 
 ## Validation Audit 2026-12-01
 
