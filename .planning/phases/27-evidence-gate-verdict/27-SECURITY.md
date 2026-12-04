@@ -44,6 +44,8 @@ created: "2026-12-01"
 > Phase 27 commit touched `src/`, `pyproject.toml`, `uv.lock` or the frozen fixture. The short-circuit
 > applied again (ASVS L1, `threats_open: 0`), so no auditor subagent ran.
 
+> **Re-audited again 2026-12-04 after the gap-closure plans `27-07` / `27-08`.** Two verification gaps added five threat rows (`T-27-19` … `T-27-23`, plus the repeated `T-27-SC`), so the register grows from 19 to 24 rows. Each new row was verified at grep/gate depth against what the plans actually changed; `T-27-21` is dispositioned `accept` and recorded in the Accepted Risks Log. No open threat at or above `block_on: high` remains; the short-circuit applied again, so no auditor subagent ran.
+
 ---
 
 ## Trust Boundaries
@@ -95,6 +97,11 @@ created: "2026-12-01"
 | T-27-17 | Tampering | defaults and product code | high | mitigate | Re-run 2026-12-04: the gate is measured at the phase boundary, `git diff --exit-code 8babd7a1..51529ce6^ -- pyproject.toml uv.lock src` empty — `51529ce6` is the v1.3.0 release version bump, and every later `src/` change belongs to the owner-approved 1.3.1–1.3.4 releases and quick tasks, none of them a Phase 27 commit; the plan's nine-path MCP command against `v1.2.5` is empty, `tests/fixtures/bench` against `7e11372e` is empty, and the MCP contract tests are 13 passed. The artifact records `defaults_changed: false`. The user docs state "Decision: keep-default - no default changed" and keep the anchor arm "experimental and off by default". MCP contract tests: 13 passed; `tests/unit/search/test_anchor_injection.py`: 14 passed (Python 3.13). See note 3 | closed |
 | T-27-18 | Spoofing / Repudiation | what the docs say about the evidence | medium | mitigate | Re-run 2026-12-02 after `969f7c07`: `docs/benchmarking.md` cites the artifact's `content_sha256` prefix `e23c048e6863` and the instrument prefix `8bf3874120`; the paper-numbers and LFM-license sentences are present; both docs generators leave the generator-owned docs unchanged; the two documented reproduction commands exit 0 and 3 as the docs state (WR-09). The artifact assert from `27-05-PLAN.md` line 169 passes every clause except its two PROJECT.md checkbox literals, which the 2026-12-01 transition superseded by moving the item to the Validated section as `- ✓` (note 7). `tests/test_docs.py`: 23 passed | closed |
 
+| T-27-19 | Repudiation | the zero-change statement in `docs/benchmarking.md`, `.planning/PROJECT.md`, `27-05-SUMMARY.md`, `27-06-SUMMARY.md` | medium | mitigate | All four now cite the phase-boundary command `git diff --exit-code 8babd7a1..51529ce6^ -- pyproject.toml uv.lock src` and name `51529ce6` as the v1.3.0 version bump whose later `src/` changes are owner-approved 1.3.x releases, none of them a Phase 27 commit (T-27-17). Re-checked 2026-12-04: boundary citations present (benchmarking 1, PROJECT 2, 27-05 3, 27-06 4) | closed |
+| T-27-20 | Tampering | the proof interval itself (an empty or wrong range would pass the gate vacuously) | high | mitigate | The plans' gates assert the interval is non-empty and the anchor is the release bump: `git rev-list --count 8babd7a1..51529ce6^` = 112, `51529ce6` = "chore: bump release version to 1.3.0", and the boundary diff exits 0. Re-measured 2026-12-04: 112 / v1.3.0 / empty | closed |
+| T-27-21 | Spoofing | phase-boundary wording that could imply `src/` never changed | low | accept | The text names the 1.3.x releases as real `src/` changes; deleting the proof would remove the SC3 evidence. Residual risk is misreading, bounded by the T-27-17 audit record. Accepted 2026-12-04 — see the Accepted Risks Log | closed (accepted) |
+| T-27-22 | Repudiation | the personal numbers in `27-04-SUMMARY.md` / `27-05-SUMMARY.md` | medium | mitigate | Each file carries a `**Superseded (2026-12-04):**` pointer plus a `## Regeneration Note (2026-12-04, evidence regeneration)`; the gates read fingerprint, N, delta, `content_sha256` and instrument prefix from `bench/anchor-verdict.json` and assert they appear in the note. Re-checked 2026-12-04: 2 note headings per file, both gates green | closed |
+| T-27-23 | Tampering | the phase record's history (rewriting or deleting the old numbers) | high | mitigate | The notes are append-only; the gates assert `ac774aa32bb394d2`, `N=114` and `a672bc864453` still appear verbatim, and the artifact and `27-VERDICT.md` are outside both plans' `files_modified`. Re-checked 2026-12-04: 3 and 2 occurrences of the old fingerprint, `git diff --numstat` 17/0 and 15/0 with no deletions | closed |
 *Status: open · closed · open — below high threshold (non-blocking)*
 *Severity: critical > high > medium > low — only open threats at or above workflow.security_block_on count toward threats_open*
 *Disposition: mitigate (implementation required) · accept (documented risk) · transfer (third-party)*
@@ -160,7 +167,7 @@ fixed on 2026-12-04 (note 8).
 
 ## Accepted Risks Log
 
-No accepted risks.
+| T-27-21 | 2026-12-04 | Low | `docs/benchmarking.md`, `.planning/PROJECT.md`, `27-05-SUMMARY.md`, `27-06-SUMMARY.md` | Phase-boundary wording could be misread as "`src/` never changed". The text explicitly names the owner-approved 1.3.x releases as real `src/` changes, and deleting the proof would remove the SC3 evidence. Residual risk is a readability one, bounded by the T-27-17 audit record |
 
 ---
 
@@ -184,7 +191,8 @@ No accepted risks.
 
 **Approval:** verified 2026-12-01; re-audited 2026-12-01 after the review fix `3f594c9c` (State A);
 re-audited 2026-12-02 after the review fix `969f7c07` (State A); re-audited 2026-12-04 after fix
-round 3 `0808f59d..6120a261` and the evidence regeneration (State A)
+round 3 `0808f59d..6120a261` and the evidence regeneration (State A); re-audited again 2026-12-04
+after the gap-closure plans `27-07` / `27-08` (State A, 24 rows)
 
 ## Security Audit 2026-12-01
 
@@ -200,4 +208,12 @@ round 3 `0808f59d..6120a261` and the evidence regeneration (State A)
 |---|---|
 | Threats found | 19 |
 | Closed | 19 |
+| Open | 0 |
+
+## Security Audit 2026-12-04
+
+| Metric | Count |
+|---|---|
+| Threats found | 24 |
+| Closed | 24 |
 | Open | 0 |
