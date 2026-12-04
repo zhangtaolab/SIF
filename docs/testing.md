@@ -88,7 +88,7 @@ tests/
 ├── test_docs.py                       # 23 tests — validates code blocks in documentation
 ├── test_hygiene.py                    # 15 tests — dead-layer, tracked-junk, and phantom-guidance guards
 ├── test_packaging_assets.py           #  5 tests — no GGUF weights packaged/committed; LFM license + vocab-guard docs
-├── test_release_metadata.py           # 13 tests — version, changelog, and publish-workflow pins
+├── test_release_metadata.py           # 14 tests — version, changelog, and publish-workflow pins
 ├── test_sif_complete.py               #  9 tests — per-module smoke checks importing source modules directly
 ├── test_version_identity.py           #  4 tests — pins the single-sourced release version
 ├── test_windows_smoke_script.py       #  8 tests — pure-function battery for the Windows smoke matchers
