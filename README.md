@@ -17,6 +17,7 @@ SIF is a local hybrid search engine for personal knowledge bases. It indexes Mar
 - **Hybrid Search**: Combines BM25 and vector search with weighted RRF fusion
 - **Metadata Filtering**: Filter results on indexed frontmatter fields with `--filter`, and inspect filterable keys and value windows with `sif collection metadata`
 - **Query Expansion**: Embedding-based pseudo-relevance feedback in hybrid search
+- **Anchor Expansion (experimental, opt-in)**: the `anchor:` prefix or `--anchor` flag widens BM25 recall with a few related terms; deterministic zero-model rules by default, with explicit local GGUF or OpenAI-compatible LLM generators as opt-ins
 - **Reranking (opt-in)**: Qwen3-Reranker, a sentence-transformers cross-encoder, or a llama.cpp GGUF reranker via `--rerank` or `SIF_RERANK_ENABLED=1`
 - **MCP Server**: Model Context Protocol support for AI assistants, built on the official Python MCP SDK v2 (stdio, HTTP, and a background daemon), with seven read-only tools: `query`, `get`, `multi_get`, `status`, `metadata`, `lex_search`, `vec_search`
 - **Live Indexing**: `sif watch` keeps the index fresh as files change (foreground, detached daemon, or launchd/systemd service; BM25-only by default, with `--embed` to also write vectors)
@@ -248,7 +249,13 @@ sif search query "python decorators" --rerank
 
 # Show score breakdowns across pipeline stages
 sif search query "AI" --explain
+
+# Experimental: widen BM25 recall with anchors (off by default)
+sif search query "anchor:python decorators"
+sif search query "python decorators" --anchor
 ```
+
+The `anchor:` prefix and `--anchor` flag are equivalent; without either, queries behave exactly as before. See [Anchor Expansion](#anchor-expansion-experimental-opt-in) for the backends and the opt-in LLM generators.
 
 `--json` is available on all three search subcommands. The CSV, Markdown, XML, and file-list output flags are available on the `search` and `query` subcommands, but not on `vsearch`.
 
@@ -406,6 +413,13 @@ SIF_BM25_WEIGHT=1.0
 SIF_VECTOR_WEIGHT=1.0
 SIF_RERANK_ENABLED=0
 
+# Experimental anchor arm (off by default; rules needs no model)
+SIF_ANCHOR_BACKEND=rules          # rules | gguf | openai
+# SIF_ANCHOR_MODEL_PATH=/abs/path/anchor.gguf   # gguf backend
+# SIF_ANCHOR_API_BASE=https://your-endpoint/v1  # openai backend; query text leaves the machine
+# SIF_ANCHOR_API_MODEL=your-model               # openai backend
+# SIF_ANCHOR_API_KEY=your-key                   # optional
+
 # Logging
 SIF_LOG_LEVEL=INFO
 
@@ -498,6 +512,27 @@ RRF_score(d) = Σ  w_i / (k + rank_i(d))
 ```
 
 Where `k` is a constant (default: 60), `w_i` is the per-source weight (default: 1.0 for both), and `rank_i(d)` is the rank of document `d` in result set `i`. Tune these with `SIF_RRF_K`, `SIF_BM25_WEIGHT`, and `SIF_VECTOR_WEIGHT`, or per query with `--rrf-k`, `--bm25-weight`, and `--vector-weight` on the hybrid `query` subcommand.
+
+### Anchor Expansion (Experimental, Opt-In)
+
+The anchor arm adds a small set of related terms ("anchors") as OR alternatives to the BM25 leg: `(<query AND chain>) OR "<anchor1>"* OR "<anchor2>"*`. It is experimental and off by default: without the prefix or flag, queries behave exactly as before, and the dedicated `search` (BM25) and `vsearch` (vector) subcommands stay pure baselines. Anchors only widen the BM25 `MATCH`; snippets and highlights still come from the original query.
+
+```bash
+sif search query "anchor:python decorators"   # prefix route
+sif search query "python decorators" --anchor  # equivalent flag
+```
+
+The MCP `query` tool accepts the same `anchor:` prefix in the query string; no MCP request field was added. `anchor:lex:foo` is literal text, not a nested route. `--anchor` cannot be combined with `--rerank` (or `SIF_RERANK_ENABLED=1`), because the ANCHOR route is a pure BM25 single leg.
+
+**Backends:**
+
+- **`rules` (default)**: deterministic anchors derived from the query with a checked-in rule table. It loads and downloads no model, so the anchor arm works on a base install with zero latency.
+- **`gguf`**: `SIF_ANCHOR_BACKEND=gguf` plus `SIF_ANCHOR_MODEL_PATH`, an absolute path to a local `.gguf` file. Requires `llama-cpp-python` (the `all` extra); the generator applies the model's own chat template explicitly. No model is downloaded automatically.
+- **`openai`**: `SIF_ANCHOR_BACKEND=openai` plus `SIF_ANCHOR_API_BASE` and `SIF_ANCHOR_API_MODEL`, optionally `SIF_ANCHOR_API_KEY`. This is an explicit opt-in: query text is sent to that endpoint and a one-time disclosure is printed on stderr.
+
+**Cost, cache, and failure:** generated anchors are cached in the main database's `llm_cache` table under `anchor::<backend>::<model_id>`, so a repeated query makes zero generator calls. `SIF_ANCHOR_CACHE_TTL` defaults to 30 days (`0` keeps rows indefinitely) and `sif cleanup` removes expired rows; rule anchors are never cached. `SIF_ANCHOR_MAX_CALLS` (default 100; `0` disables) caps generator calls per resolver, `SIF_ANCHOR_TIMEOUT_MS` (default 5000) bounds one attempt, and `SIF_ANCHOR_MAX_TOKENS` (default 64) caps output. A timeout or generator failure fails open: the search falls back to the original query, warns once on stderr, does not retry, and records the reason in `--explain` (`fallback=...`). `SIF_ANCHOR_VOCAB_GUARD` (off by default) drops anchor terms absent from the FTS vocabulary; it is an independent A/B switch.
+
+**Evidence and status:** the Phase 27 four-arm gate returned `keep-default` — defaults, dependencies and fixtures are unchanged. On the committed track's held-out main pair (n=20) the mean paired gain was +0.0417, below the 0.05 noise floor; on the personal track (n=114) the main pair moved by 0.000000. See [Benchmarking](docs/benchmarking.md#anchor-four-arm-evidence-gate-phase-27) for the full numbers and [Search Algorithms](docs/search-algorithms.md#anchor-expansion-experimental-opt-in) for details.
 
 ### Search Pipeline
 
