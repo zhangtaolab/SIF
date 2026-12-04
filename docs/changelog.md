@@ -35,6 +35,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - N/A
 
+## [1.3.1] - 2026-12-04
+
+### Added
+- README now documents the experimental LLM anchor arm: the `anchor:` prefix and `--anchor` flag, the rules/GGUF/OpenAI-compatible backends, cache and budget controls, fail-open behavior, and the Phase 27 `keep-default` evidence
+- README visual overview with animated feature-map and search-request-flow diagrams (dual-theme SVGs, plus a narrated stage player)
+
+### Changed
+- The release version is now `1.3.1`, still single-sourced in `src/sif/_version.py`.
+
 ## [1.3.0] - 2026-12-03
 
 ### Added
@@ -323,7 +332,8 @@ Thanks to all contributors who have helped shape SIF!
 
 ---
 
-[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.1
 [1.3.0]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.0
 [1.2.5]: https://github.com/zhangtaolab/sif/releases/tag/v1.2.5
 [1.2.4]: https://github.com/zhangtaolab/sif/releases/tag/v1.2.4
