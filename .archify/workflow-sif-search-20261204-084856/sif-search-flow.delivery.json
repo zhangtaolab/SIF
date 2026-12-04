@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "2eebff67-c000-4d4f-afcd-eab7787f6fb8",
+  "receiptId": "0b051204-c996-4559-87d4-038fcce1f646",
   "status": "current",
   "command": "deliver",
   "type": "workflow",
   "input": "/Users/forrest/GitHub/SIF/.archify/workflow-sif-search-20261204-084856/candidate.json",
   "output": "/Users/forrest/GitHub/SIF/.archify/workflow-sif-search-20261204-084856/sif-search-flow.html",
   "specification": {
-    "sha256": "1bc273ddb5554370e98220e8ef4a7821531b01a764f97395e6eab8c0a82034c4",
-    "bytes": 7432
+    "sha256": "d63b151cce5499480f8f194a6f21d1c6783e84a7a45dbd47d6dd2de4431e1cec",
+    "bytes": 5530
   },
   "artifact": {
-    "sha256": "9ae51810349f8dd609010d9fc88c268cd90c5cc90bffabfcd73da9860cc7a30e",
-    "bytes": 962826
+    "sha256": "de53f079fa5db9e4d81994297acd9005cf3b00b7e5ec83dc76621a9fc6011b4f",
+    "bytes": 954194
   }
 }

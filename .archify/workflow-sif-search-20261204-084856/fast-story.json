@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "title": "How a SIF query is answered",
+  "caption": "Follow one query from a CLI or MCP client to ranked results.",
+  "preset": "classic",
+  "theme": "both",
+  "loop": true,
+  "views": [
+    {
+      "id": "flow",
+      "type": "workflow",
+      "input": "candidate.json"
+    }
+  ],
+  "steps": [
+    {
+      "view": "flow",
+      "at": 0,
+      "duration": 3,
+      "title": "Request enters",
+      "body": "A CLI or MCP client sends query text with options such as limit, filters, and output format.",
+      "trace": {
+        "edges": [
+          "client~cmd"
+        ],
+        "action": "trace"
+      }
+    },
+    {
+      "view": "flow",
+      "at": 3,
+      "duration": 3,
+      "title": "Open index and route",
+      "body": "The command opens the SQLite index, refreshes drift, then parses the prefix to pick a route.",
+      "trace": {
+        "edges": [
+          "cmd~router"
+        ],
+        "action": "trace"
+      }
+    },
+    {
+      "view": "flow",
+      "at": 6,
+      "duration": 3.5,
+      "title": "Hybrid runs both legs",
+      "body": "With no prefix the default hybrid route runs the vector leg and the BM25 leg.",
+      "trace": {
+        "edges": [
+          "router~vector",
+          "router~bm25"
+        ],
+        "action": "parallel"
+      }
+    },
+    {
+      "view": "flow",
+      "at": 9.5,
+      "duration": 3,
+      "title": "Fuse, then optionally rerank",
+      "body": "Both legs are fused with weighted RRF; reranking is opt-in on a bounded candidate window.",
+      "trace": {
+        "edges": [
+          "vector~fusion",
+          "bm25~fusion"
+        ],
+        "action": "parallel"
+      }
+    },
+    {
+      "view": "flow",
+      "at": 12.5,
+      "duration": 3,
+      "title": "Deliver results",
+      "body": "The page is sliced once, enriched with snippets and contexts, and returned as a table, JSON, or an MCP result.",
+      "trace": {
+        "edges": [
+          "fusion~results"
+        ],
+        "action": "trace"
+      }
+    },
+    {
+      "view": "flow",
+      "at": 15.5,
+      "duration": 3.5,
+      "title": "Anchor route is opt-in",
+      "body": "The anchor: prefix takes a pure BM25 leg, and a rerank request on that route is rejected.",
+      "trace": {
+        "edges": [
+          "router~guard",
+          "guard~resolver"
+        ],
+        "action": "trace"
+      }
+    },
+    {
+      "view": "flow",
+      "at": 19,
+      "duration": 3.5,
+      "title": "Anchors widen BM25",
+      "body": "Rules, a local GGUF model, or an OpenAI-compatible endpoint supply the OR terms; failures fall back to rules.",
+      "trace": {
+        "edges": [
+          "resolver~bm25"
+        ],
+        "action": "trace"
+      }
+    },
+    {
+      "view": "flow",
+      "at": 22.5,
+      "duration": 3,
+      "title": "Dedicated single legs",
+      "body": "The lex: and vec: prefixes run one leg only and return directly without fusion."
+    }
+  ]
+}

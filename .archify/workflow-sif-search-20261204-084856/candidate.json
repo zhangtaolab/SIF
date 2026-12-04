@@ -16,21 +16,17 @@
   "lanes": [
     { "id": "entry", "label": "Entry" },
     { "id": "routing", "label": "Routing and guards" },
-    { "id": "anchor", "label": "Anchor branch", "variant": "exception" },
-    { "id": "retrieval", "label": "Retrieval" },
-    { "id": "ranking", "label": "Ranking" },
-    { "id": "output", "label": "Output" }
+    { "id": "retrieval", "label": "Retrieval and ranking" }
   ],
   "phases": [
     { "id": "intake", "label": "Request", "fromCol": 0, "toCol": 1 },
-    { "id": "parse", "label": "Parse", "fromCol": 2, "toCol": 2 },
-    { "id": "execute", "label": "Route and retrieve", "fromCol": 3, "toCol": 4, "variant": "emphasis" },
-    { "id": "deliver", "label": "Rank and deliver", "fromCol": 5, "toCol": 5 }
+    { "id": "route", "label": "Route and retrieve", "fromCol": 2, "toCol": 4, "variant": "emphasis" },
+    { "id": "deliver", "label": "Fuse and deliver", "fromCol": 5, "toCol": 5 }
   ],
   "groups": [
-    { "id": "anchor_path", "label": "Opt-in anchor path", "lane": "anchor", "fromCol": 4, "toCol": 5, "variant": "dashed" }
+    { "id": "anchor_path", "label": "Opt-in anchor path", "lane": "routing", "fromCol": 3, "toCol": 4, "variant": "dashed" }
   ],
-  "mainPath": ["client", "cmd", "dbrefresh", "router", "fusion", "rerank", "enrich", "results"],
+  "mainPath": ["client", "cmd", "router", "bm25", "fusion", "results"],
   "nodes": [
     {
       "id": "client",
@@ -58,29 +54,18 @@
       "col": 5,
       "type": "external",
       "label": "Results",
-      "sublabel": "table, JSON, or MCP tool result",
+      "sublabel": "table, JSON, MCP result",
       "sources": [
         { "path": "src/sif/cli/commands/search.py", "line": 155, "end_line": 163 }
       ]
     },
     {
-      "id": "dbrefresh",
+      "id": "router",
       "lane": "routing",
       "col": 2,
       "type": "backend",
-      "label": "Open index and refresh",
-      "sublabel": "optional drift walk",
-      "sources": [
-        { "path": "src/sif/cli/commands/search.py", "line": 1220, "end_line": 1273 }
-      ]
-    },
-    {
-      "id": "router",
-      "lane": "routing",
-      "col": 3,
-      "type": "backend",
       "label": "Prefix router",
-      "sublabel": "lex:, vec:, anchor:, default hybrid",
+      "sublabel": "lex:, vec:, anchor:, hybrid",
       "sources": [
         { "path": "src/sif/cli/commands/search.py", "line": 1275, "end_line": 1288 },
         { "path": "src/sif/search/hybrid.py", "line": 403, "end_line": 406 }
@@ -89,35 +74,24 @@
     {
       "id": "guard",
       "lane": "routing",
-      "col": 4,
+      "col": 3,
       "type": "security",
       "label": "Anchor and rerank guard",
-      "sublabel": "reject unsupported combination",
+      "sublabel": "anchor plus rerank exits",
       "sources": [
         { "path": "src/sif/cli/commands/search.py", "line": 1290, "end_line": 1302 }
       ]
     },
     {
       "id": "resolver",
-      "lane": "anchor",
+      "lane": "routing",
       "col": 4,
       "type": "cloud",
       "label": "Anchor resolver",
-      "sublabel": "rules, GGUF, or OpenAI-compatible",
+      "sublabel": "rules, GGUF, OpenAI",
       "sources": [
         { "path": "src/sif/search/anchor.py", "line": 616, "end_line": 644 },
         { "path": "src/sif/search/hybrid.py", "line": 419, "end_line": 430 }
-      ]
-    },
-    {
-      "id": "reject",
-      "lane": "anchor",
-      "col": 5,
-      "type": "security",
-      "label": "UsageError",
-      "sublabel": "anchor plus rerank rejected",
-      "sources": [
-        { "path": "src/sif/cli/commands/search.py", "line": 1294, "end_line": 1302 }
       ]
     },
     {
@@ -138,7 +112,7 @@
       "col": 4,
       "type": "database",
       "label": "BM25 leg",
-      "sublabel": "FTS5 MATCH with anchor OR terms",
+      "sublabel": "FTS5, anchor OR terms",
       "sources": [
         { "path": "src/sif/search/hybrid.py", "line": 416, "end_line": 430 },
         { "path": "src/sif/search/bm25.py", "line": 67, "end_line": 75 }
@@ -149,59 +123,33 @@
       "lane": "retrieval",
       "col": 5,
       "type": "backend",
-      "label": "Hybrid and RRF fusion",
-      "sublabel": "optional query expansion",
+      "label": "RRF fusion, rerank",
+      "sublabel": "one page slice, snippets",
       "sources": [
         { "path": "src/sif/search/hybrid.py", "line": 457, "end_line": 537 },
         { "path": "src/sif/search/rrf.py", "line": 62, "end_line": 80 }
       ]
-    },
-    {
-      "id": "rerank",
-      "lane": "ranking",
-      "col": 5,
-      "type": "backend",
-      "label": "Rerank",
-      "sublabel": "opt-in candidate window",
-      "sources": [
-        { "path": "src/sif/search/hybrid.py", "line": 544, "end_line": 556 },
-        { "path": "src/sif/search/rerank.py", "line": 433, "end_line": 445 }
-      ]
-    },
-    {
-      "id": "enrich",
-      "lane": "output",
-      "col": 5,
-      "type": "backend",
-      "label": "Snippets and enrichment",
-      "sublabel": "one page slice, contexts, staleness",
-      "sources": [
-        { "path": "src/sif/search/hybrid.py", "line": 560, "end_line": 565 }
-      ]
     }
   ],
   "edges": [
-    { "id": "client-cmd", "from": "client", "to": "cmd", "label": "query and options" },
-    { "id": "cmd-refresh", "from": "cmd", "to": "dbrefresh", "label": "open index" },
-    { "id": "refresh-router", "from": "dbrefresh", "to": "router", "label": "ready" },
+    { "id": "client-cmd", "from": "client", "to": "cmd", "label": "query + options" },
+    { "id": "cmd-router", "from": "cmd", "to": "router", "label": "open index, refresh" },
+    { "id": "router-vector", "from": "router", "to": "vector", "label": "vec: or hybrid vector leg" },
+    { "id": "router-bm25", "from": "router", "to": "bm25", "label": "lex: or hybrid BM25 leg", "variant": "emphasis", "role": "main" },
     { "id": "router-guard", "from": "router", "to": "guard", "label": "anchor:?", "variant": "security" },
-    { "id": "router-vector", "from": "router", "to": "vector", "label": "vec:" },
-    { "id": "router-bm25", "from": "router", "to": "bm25", "label": "lex:" },
-    { "id": "router-fusion", "from": "router", "to": "fusion", "label": "default hybrid: BM25 and vectors", "variant": "emphasis", "role": "main" },
     { "id": "guard-resolver", "from": "guard", "to": "resolver", "label": "no rerank", "variant": "security" },
-    { "id": "guard-reject", "from": "guard", "to": "reject", "label": "with rerank", "variant": "security", "role": "error" },
     { "id": "resolver-bm25", "from": "resolver", "to": "bm25", "label": "anchor OR terms", "variant": "dashed" },
-    { "id": "fusion-rerank", "from": "fusion", "to": "rerank", "label": "candidates" },
-    { "id": "rerank-enrich", "from": "rerank", "to": "enrich", "label": "reranked page" },
-    { "id": "enrich-results", "from": "enrich", "to": "results", "label": "ranked rows", "variant": "emphasis", "role": "main" }
+    { "id": "vector-fusion", "from": "vector", "to": "fusion", "label": "vectors" },
+    { "id": "bm25-fusion", "from": "bm25", "to": "fusion", "label": "keywords" },
+    { "id": "fusion-results", "from": "fusion", "to": "results", "label": "ranked rows", "variant": "emphasis", "role": "main" }
   ],
   "cards": [
     {
       "dot": "cyan",
       "title": "Default path",
       "items": [
-        "Hybrid retrieval fuses BM25 and vector results with RRF",
-        "Reranking is opt-in and runs on a bounded candidate window"
+        "Hybrid runs both legs and fuses them with RRF",
+        "lex: and vec: run one leg and return directly"
       ]
     },
     {
@@ -209,7 +157,7 @@
       "title": "Experimental branch",
       "items": [
         "The anchor route is a pure BM25 single leg",
-        "GGUF and OpenAI generators are explicit opt-ins; failures fall back to the original query"
+        "LLM generators are opt-in and fail open"
       ]
     }
   ]

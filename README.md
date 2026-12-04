@@ -29,7 +29,7 @@ SIF is a local hybrid search engine for personal knowledge bases. It indexes Mar
 
 ## Visual Overview
 
-Both diagrams are animated SVGs that follow the reader's colour scheme. Step-by-step walkthroughs with narration: [feature map](.archify/tree-sif-features-20261204-084856/sif-features.walkthrough.html) and [search request flow](.archify/workflow-sif-search-20261204-084856/sif-search-flow.walkthrough.html).
+Both diagrams are animated SVGs that follow the reader's colour scheme. Step-by-step walkthroughs with narration: [feature map](.archify/tree-sif-features-20261204-084856/sif-features.walkthrough.html) and [search request flow](.archify/workflow-sif-search-20261204-084856/sif-search-flow.stage.html).
 
 ### Feature map
 
