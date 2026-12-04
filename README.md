@@ -412,7 +412,7 @@ version.
 
 ## Configuration
 
-SIF can be configured via environment variables or a `.env` file. All variables use the `SIF_` prefix:
+SIF can be configured via environment variables or a `.env` file. All variables use the `SIF_` prefix; a copyable template is at [`.env.example`](.env.example).
 
 ```bash
 # Database location (default: platform data dir, e.g. ~/.local/share/sif/sif.db

@@ -183,6 +183,10 @@ SIF validates configuration on startup. Invalid values will raise errors:
 
 ## Complete .env Example
 
+A copyable template lives at `.env.example` in the repository root. The minimal
+example below covers the common settings; the template adds the full anchor and
+accelerator blocks.
+
 ```bash
 # Database
 SIF_DB_PATH=~/.local/share/sif/sif.db
@@ -212,6 +216,19 @@ SIF_CHUNK_OVERLAP=128
 # Search
 SIF_DEFAULT_SEARCH_TYPE=hybrid
 SIF_DEFAULT_LIMIT=10
+SIF_RRF_K=60
+SIF_BM25_WEIGHT=1.0
+SIF_VECTOR_WEIGHT=1.0
+
+# Anchor arm (experimental, opt-in; QMD is the recommended model)
+SIF_ANCHOR_BACKEND=rules
+# SIF_ANCHOR_MODEL_PATH=~/Models/qmd-query-expansion-1.7B/qmd-query-expansion-1.7B-q4_k_m.gguf
+# SIF_ANCHOR_GPU_LAYERS=0   # -1 = all layers; CUDA/Metal build only
+SIF_ANCHOR_TIMEOUT_MS=5000
+SIF_ANCHOR_MAX_CALLS=100
+SIF_ANCHOR_MAX_TOKENS=64
+SIF_ANCHOR_CACHE_TTL=2592000
+SIF_ANCHOR_VOCAB_GUARD=false
 
 # MCP Server
 SIF_MCP_HOST=127.0.0.1
