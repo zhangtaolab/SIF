@@ -29,17 +29,23 @@ SIF is a local hybrid search engine for personal knowledge bases. It indexes Mar
 
 ## Visual Overview
 
-Both diagrams below are animated SVGs. Interactive HTML versions: [feature map](.archify/tree-sif-features-20261204-084856/sif-features.html) and [search request flow](.archify/workflow-sif-search-20261204-084856/sif-search-flow.html).
+Both diagrams are animated SVGs that follow the reader's colour scheme. Step-by-step walkthroughs with narration: [feature map](.archify/tree-sif-features-20261204-084856/sif-features.walkthrough.html) and [search request flow](.archify/workflow-sif-search-20261204-084856/sif-search-flow.walkthrough.html).
 
 ### Feature map
 
-![SIF feature map](.archify/tree-sif-features-20261204-084856/sif-features.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".archify/tree-sif-features-20261204-084856/sif-features-dark.svg">
+  <img alt="SIF feature map" src=".archify/tree-sif-features-20261204-084856/sif-features-light.svg">
+</picture>
 
 SIF exposes one local engine through a CLI and an MCP server. Search combines BM25, vector retrieval, and RRF hybrid fusion; the experimental anchor arm adds opt-in LLM expansion (deterministic rules by default, local GGUF or OpenAI-compatible generators on request). Indexes, embeddings, and LLM caches are SQLite files on the machine.
 
 ### Search request flow
 
-![SIF search request flow](.archify/workflow-sif-search-20261204-084856/sif-search-flow.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".archify/workflow-sif-search-20261204-084856/sif-search-flow-dark.svg">
+  <img alt="SIF search request flow" src=".archify/workflow-sif-search-20261204-084856/sif-search-flow-light.svg">
+</picture>
 
 A query is routed by prefix to BM25, vector, anchor, or hybrid. The default hybrid path fuses both legs with RRF and applies reranking only when requested; the anchor route stays a pure BM25 single leg and falls back to rule anchors when a generator is unavailable.
 

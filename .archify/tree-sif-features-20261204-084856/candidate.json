@@ -13,11 +13,18 @@
       "revision": "924c4899977be9abb11a19802cabd652213665a5"
     }
   },
+  "layout": {
+    "direction": "down",
+    "nodeW": 128,
+    "nodeMaxW": 176,
+    "gapX": 22,
+    "gapY": 26
+  },
   "nodes": [
     {
       "id": "sif",
       "label": "SIF",
-      "sublabel": "Local hybrid search engine",
+      "sublabel": "Local hybrid search",
       "sources": [
         { "path": "README.md", "line": 9, "end_line": 11 },
         { "path": "src/sif/cli/main.py", "line": 60, "end_line": 72 }
@@ -27,7 +34,7 @@
       "id": "interfaces",
       "label": "Interfaces",
       "parent": "sif",
-      "sublabel": "CLI and MCP entry points",
+      "sublabel": "CLI and MCP",
       "sources": [
         { "path": "src/sif/cli/main.py", "line": 110, "end_line": 122 }
       ]
@@ -36,7 +43,7 @@
       "id": "cli",
       "label": "CLI commands",
       "parent": "interfaces",
-      "sublabel": "collection / context / index / search / mcp",
+      "sublabel": "collection, context, index, search, mcp",
       "sources": [
         { "path": "src/sif/cli/main.py", "line": 110, "end_line": 122 }
       ]
@@ -45,7 +52,7 @@
       "id": "mcp_server",
       "label": "MCP server",
       "parent": "interfaces",
-      "sublabel": "stdio / HTTP / daemon",
+      "sublabel": "stdio, HTTP, daemon",
       "sources": [
         { "path": "src/sif/mcp/app.py", "line": 261, "end_line": 309 }
       ]
@@ -54,7 +61,7 @@
       "id": "mcp_tools",
       "label": "Seven read-only tools",
       "parent": "mcp_server",
-      "sublabel": "query / get / multi_get / status / metadata / lex_search / vec_search",
+      "sublabel": "query, get, status, metadata, lex, vec",
       "sources": [
         { "path": "src/sif/mcp/tools.py", "line": 125, "end_line": 130 },
         { "path": "src/sif/mcp/tools.py", "line": 392, "end_line": 408 }
@@ -64,7 +71,7 @@
       "id": "search",
       "label": "Search",
       "parent": "sif",
-      "sublabel": "Routing, retrieval legs, fusion",
+      "sublabel": "Route, retrieve, fuse",
       "sources": [
         { "path": "src/sif/search/hybrid.py", "line": 368, "end_line": 430 }
       ]
@@ -73,7 +80,7 @@
       "id": "bm25",
       "label": "BM25 leg",
       "parent": "search",
-      "sublabel": "SQLite FTS5 keyword retrieval",
+      "sublabel": "FTS5 keywords",
       "sources": [
         { "path": "src/sif/search/bm25.py", "line": 60, "end_line": 67 }
       ]
@@ -82,25 +89,34 @@
       "id": "vector",
       "label": "Vector leg",
       "parent": "search",
-      "sublabel": "sqlite-vec semantic retrieval",
+      "sublabel": "sqlite-vec embeddings",
       "sources": [
         { "path": "src/sif/search/vector.py", "line": 46, "end_line": 83 }
       ]
     },
     {
       "id": "hybrid",
-      "label": "Hybrid + RRF",
+      "label": "Hybrid and RRF",
       "parent": "search",
-      "sublabel": "weighted reciprocal rank fusion",
+      "sublabel": "weighted fusion",
       "sources": [
         { "path": "src/sif/search/rrf.py", "line": 50, "end_line": 62 }
+      ]
+    },
+    {
+      "id": "rerank",
+      "label": "Reranking",
+      "parent": "search",
+      "sublabel": "opt-in cross-encoder",
+      "sources": [
+        { "path": "src/sif/search/rerank.py", "line": 433, "end_line": 445 }
       ]
     },
     {
       "id": "anchor",
       "label": "Anchor expansion",
       "parent": "search",
-      "sublabel": "experimental, opt-in BM25 recall widening",
+      "sublabel": "experimental, opt-in",
       "sources": [
         { "path": "src/sif/search/hybrid.py", "line": 419, "end_line": 430 },
         { "path": "src/sif/search/anchor.py", "line": 616, "end_line": 644 }
@@ -110,7 +126,7 @@
       "id": "rules_backend",
       "label": "Rules backend",
       "parent": "anchor",
-      "sublabel": "zero-model deterministic default",
+      "sublabel": "zero-model default",
       "sources": [
         { "path": "src/sif/search/anchor.py", "line": 637, "end_line": 637 },
         { "path": "src/sif/search/anchor.py", "line": 750, "end_line": 759 }
@@ -120,7 +136,7 @@
       "id": "gguf_llm",
       "label": "Local GGUF LLM",
       "parent": "anchor",
-      "sublabel": "explicit generator opt-in",
+      "sublabel": "explicit opt-in",
       "sources": [
         { "path": "src/sif/search/anchor.py", "line": 455, "end_line": 470 }
       ]
@@ -135,64 +151,29 @@
       ]
     },
     {
-      "id": "rerank",
-      "label": "Reranking",
-      "parent": "search",
-      "sublabel": "opt-in cross-encoder or GGUF reranker",
-      "sources": [
-        { "path": "src/sif/search/rerank.py", "line": 433, "end_line": 445 }
-      ]
-    },
-    {
-      "id": "indexing",
-      "label": "Indexing",
+      "id": "index_state",
+      "label": "Index and state",
       "parent": "sif",
-      "sublabel": "Scan, chunk, embed, refresh",
-      "sources": [
-        { "path": "src/sif/indexing" }
-      ]
-    },
-    {
-      "id": "index_update",
-      "label": "Index update",
-      "parent": "indexing",
-      "sublabel": "incremental scan and drift refresh",
-      "sources": [
-        { "path": "src/sif/cli/commands/index.py", "line": 63, "end_line": 73 }
-      ]
-    },
-    {
-      "id": "embed_writer",
-      "label": "Embedding writer",
-      "parent": "indexing",
-      "sublabel": "streaming chunks into vectors",
-      "sources": [
-        { "path": "src/sif/indexing/embed_writer.py", "line": 126, "end_line": 140 }
-      ]
-    },
-    {
-      "id": "live_watch",
-      "label": "Live watch",
-      "parent": "indexing",
-      "sublabel": "foreground, daemon, or service",
-      "sources": [
-        { "path": "src/sif/indexing/watcher.py", "line": 377, "end_line": 390 }
-      ]
-    },
-    {
-      "id": "storage",
-      "label": "Local storage",
-      "parent": "sif",
-      "sublabel": "SQLite files, no cloud index",
+      "sublabel": "local SQLite only",
       "sources": [
         { "path": "src/sif/database/schema.py", "line": 55, "end_line": 108 }
       ]
     },
     {
+      "id": "indexing",
+      "label": "Indexing",
+      "parent": "index_state",
+      "sublabel": "update, embed, watch",
+      "sources": [
+        { "path": "src/sif/cli/commands/index.py", "line": 63, "end_line": 73 },
+        { "path": "src/sif/indexing/embed_writer.py", "line": 126, "end_line": 140 }
+      ]
+    },
+    {
       "id": "index_db",
       "label": "Index database",
-      "parent": "storage",
-      "sublabel": "documents, chunks, FTS5, vectors",
+      "parent": "index_state",
+      "sublabel": "documents, chunks, vectors",
       "sources": [
         { "path": "src/sif/database/schema.py", "line": 108, "end_line": 128 },
         { "path": "src/sif/database/schema.py", "line": 211, "end_line": 228 }
@@ -200,9 +181,9 @@
     },
     {
       "id": "embedding_cache",
-      "label": "Embedding cache DB",
-      "parent": "storage",
-      "sublabel": "separate SQLite cache file",
+      "label": "Embedding cache",
+      "parent": "index_state",
+      "sublabel": "separate SQLite file",
       "sources": [
         { "path": "src/sif/embedding/cache.py", "line": 32, "end_line": 50 }
       ]
@@ -210,26 +191,26 @@
     {
       "id": "llm_cache",
       "label": "LLM cache",
-      "parent": "storage",
-      "sublabel": "generated anchors with 30-day TTL",
+      "parent": "index_state",
+      "sublabel": "anchors, 30-day TTL",
       "sources": [
         { "path": "src/sif/database/schema.py", "line": 267, "end_line": 289 }
       ]
     },
     {
       "id": "tooling",
-      "label": "Developer tooling",
+      "label": "Tooling",
       "parent": "sif",
-      "sublabel": "Benchmarks, evaluation, docs, tests",
+      "sublabel": "evidence and checks",
       "sources": [
         { "path": "Makefile", "line": 73, "end_line": 77 }
       ]
     },
     {
       "id": "bench_eval",
-      "label": "bench / eval",
+      "label": "bench and eval",
       "parent": "tooling",
-      "sublabel": "quality gates and paired deltas",
+      "sublabel": "quality gates",
       "sources": [
         { "path": "src/sif/cli/commands/bench.py", "line": 679, "end_line": 690 },
         { "path": "src/sif/cli/commands/eval.py", "line": 1031, "end_line": 1040 }
@@ -239,7 +220,7 @@
       "id": "docs_tests",
       "label": "Docs and tests",
       "parent": "tooling",
-      "sublabel": "generated references and regression suites",
+      "sublabel": "generated references",
       "sources": [
         { "path": "tests/test_docs.py", "line": 1, "end_line": 20 }
       ]
@@ -251,7 +232,7 @@
       "title": "One local engine",
       "items": [
         "CLI and MCP share the same search pipeline",
-        "All indexes and caches are SQLite files on the machine"
+        "Indexes and caches are SQLite files on the machine"
       ]
     },
     {

@@ -16,9 +16,26 @@
         {
           "anchor": "interfaces",
           "title": "Interfaces",
-          "text": "The CLI and MCP server are two entry points over the same search pipeline.",
+          "text": "The CLI and the MCP server are two entry points over the same search pipeline.",
           "caption": "Two front doors, one engine."
         },
+        {
+          "anchor": "mcp_tools",
+          "title": "Seven read-only tools",
+          "text": "query, get, multi_get, status, metadata, lex_search, and vec_search expose search without write access.",
+          "caption": "Read-only by design."
+        },
+        {
+          "anchor": "index_state",
+          "title": "Index and state",
+          "text": "Indexing writes documents, chunks, and vectors into local SQLite files; caches live beside the index.",
+          "caption": "No cloud index."
+        }
+      ]
+    },
+    {
+      "title": "Search and ranking",
+      "points": [
         {
           "anchor": "search",
           "title": "Search",
@@ -77,29 +94,6 @@
           "title": "OpenAI-compatible LLM",
           "text": "An OpenAI-compatible endpoint is an explicit opt-in that sends query text off the machine and warns once.",
           "caption": "Egress is disclosed on stderr."
-        }
-      ]
-    },
-    {
-      "title": "State and evidence",
-      "points": [
-        {
-          "anchor": "storage",
-          "title": "Local storage",
-          "text": "Indexes, embeddings, and generated anchors live in SQLite files on the machine.",
-          "caption": "No cloud index."
-        },
-        {
-          "anchor": "llm_cache",
-          "title": "LLM cache",
-          "text": "Generated anchors are cached with a 30-day TTL; rule anchors are never cached.",
-          "caption": "Repeated queries make no generator calls."
-        },
-        {
-          "anchor": "bench_eval",
-          "title": "bench and eval",
-          "text": "bench scores fixtures; eval measures quality on a personal corpus with paired deltas.",
-          "caption": "Evidence before defaults change."
         }
       ]
     }

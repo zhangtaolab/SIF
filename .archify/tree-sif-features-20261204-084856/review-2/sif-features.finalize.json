@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "tree",
   "quality": "showcase",
-  "startedAt": "2026-12-04T00:50:17.544Z",
+  "startedAt": "2026-12-04T01:05:48.494Z",
   "specification": {
     "path": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/candidate.json",
-    "sha256": "accda028d01d1e6a88b2c07b6e2c18484771e48c4ebc4c2540675a054bcbfe51",
-    "bytes": 7592
+    "sha256": "0f038532c4e0b1077ff20ef57aaaf9fb6ef64f0116527d8b71539c4950eb89e9",
+    "bytes": 6792
   },
   "artifact": {
     "path": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/sif-features.html",
-    "sha256": "b45fa6fe6bba70df3a8bf352b61bbd1cdcc9688f91592184d46a28bc7d208dba",
-    "bytes": 980124
+    "sha256": "0a44810fa00d17ff35e0c4c9cc6d4bddd5ad69ec366baa167841485a4f126e0f",
+    "bytes": 972648
   },
   "stages": {
     "validate": {
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "accda028d01d1e6a88b2c07b6e2c18484771e48c4ebc4c2540675a054bcbfe51",
-          "bytes": 7592
+          "sha256": "0f038532c4e0b1077ff20ef57aaaf9fb6ef64f0116527d8b71539c4950eb89e9",
+          "bytes": 6792
         },
         "validation": {
           "checksPassed": 9,
@@ -56,7 +56,7 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 302,
+      "durationMs": 306,
       "command": [
         "/opt/homebrew/Cellar/node/26.13.0_2/bin/node",
         "/Users/forrest/.codebuddy/skills/archify/bin/archify.mjs",
@@ -72,19 +72,19 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "c6b7ddb7-e75a-46b9-bdee-1dc5ec94e320",
+        "receiptId": "d94fa2e9-f945-4679-a732-59b92f33922b",
         "ok": true,
         "command": "deliver",
         "type": "tree",
         "input": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/candidate.json",
         "output": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/sif-features.html",
         "specification": {
-          "sha256": "accda028d01d1e6a88b2c07b6e2c18484771e48c4ebc4c2540675a054bcbfe51",
-          "bytes": 7592
+          "sha256": "0f038532c4e0b1077ff20ef57aaaf9fb6ef64f0116527d8b71539c4950eb89e9",
+          "bytes": 6792
         },
         "artifact": {
-          "sha256": "b45fa6fe6bba70df3a8bf352b61bbd1cdcc9688f91592184d46a28bc7d208dba",
-          "bytes": 980124
+          "sha256": "0a44810fa00d17ff35e0c4c9cc6d4bddd5ad69ec366baa167841485a4f126e0f",
+          "bytes": 972648
         },
         "validation": {
           "checksPassed": 9,
@@ -98,7 +98,7 @@
           "verified": true,
           "repository": "git@github.com:zhangtaolab/SIF",
           "revision": "924c4899977be9abb11a19802cabd652213665a5",
-          "references": 31,
+          "references": 29,
           "linkMode": "local-only"
         },
         "updateNotice": {
@@ -134,8 +134,8 @@
         "ok": true,
         "file": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/sif-features.html",
         "artifact": {
-          "sha256": "b45fa6fe6bba70df3a8bf352b61bbd1cdcc9688f91592184d46a28bc7d208dba",
-          "bytes": 980124
+          "sha256": "0a44810fa00d17ff35e0c4c9cc6d4bddd5ad69ec366baa167841485a4f126e0f",
+          "bytes": 972648
         },
         "checks": [
           {
@@ -207,7 +207,7 @@
             "minLabelRouteClearance": null,
             "desktopReadabilityIssues": 0,
             "viewportHeightIssues": 0,
-            "minProjectedNodeTextPx": 6.848288621646624,
+            "minProjectedNodeTextPx": 10,
             "maxBends": 0,
             "routesOverSuggestedBends": 0,
             "maxStretch": null,
@@ -236,14 +236,14 @@
           "desktopReadability": {
             "budgetBasis": "recognized-declared-wide",
             "readerContract": "declared-wide-v1",
-            "availableDiagramWidth": 1346,
-            "actualBudgetPx": 1346,
-            "actualReaderWidth": 1376,
-            "desiredReaderWidth": 1995.4545454545455,
+            "availableDiagramWidth": 1310,
+            "actualBudgetPx": 1310,
+            "actualReaderWidth": 1340,
+            "desiredReaderWidth": 1340,
             "viewportCap": 1376,
-            "limit": "viewport-cap",
+            "limit": "source-size",
             "requestedTargetPx": 10,
-            "requestedTargetMet": false,
+            "requestedTargetMet": true,
             "hardFloorPx": 6,
             "hardFloorMet": true,
             "minimumOwner": {
@@ -251,26 +251,28 @@
               "id": "sif"
             },
             "minimumSourceTextPx": 11,
-            "minimumProjectedTextPx": 6.848288621646624,
-            "semanticTextCount": 50
+            "minimumProjectedTextPx": 10,
+            "semanticTextCount": 44
           },
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "c6b7ddb7-e75a-46b9-bdee-1dc5ec94e320"
+        "deliveryReceiptId": "d94fa2e9-f945-4679-a732-59b92f33922b"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 5270,
+      "durationMs": 1224,
       "command": [
         "/opt/homebrew/Cellar/node/26.13.0_2/bin/node",
         "/Users/forrest/.codebuddy/skills/archify/bin/archify.mjs",
         "browser-check",
         "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/sif-features.html",
         "--json",
-        "--require-provenance"
+        "--require-provenance",
+        "--out-dir",
+        "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/review-2"
       ],
       "execution": "in-process",
       "receipt": {
@@ -281,11 +283,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "c6b7ddb7-e75a-46b9-bdee-1dc5ec94e320",
+        "deliveryReceiptId": "d94fa2e9-f945-4679-a732-59b92f33922b",
         "artifact": {
           "path": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/sif-features.html",
-          "sha256": "b45fa6fe6bba70df3a8bf352b61bbd1cdcc9688f91592184d46a28bc7d208dba",
-          "bytes": 980124
+          "sha256": "0a44810fa00d17ff35e0c4c9cc6d4bddd5ad69ec366baa167841485a4f126e0f",
+          "bytes": 972648
         },
         "state": {
           "detail": "read",
@@ -322,15 +324,15 @@
                 "bodyPaddingPx": 12,
                 "headerPx": 52,
                 "diagramChromePx": 78,
-                "svgPx": 515,
+                "svgPx": 685,
                 "cardsPx": 0,
-                "viewBoxHeight": 828
+                "viewBoxHeight": 733
               },
-              "viewBoxWidth": 2162,
-              "minimumProjectedNodeTextPx": 6.848288621646624,
-              "minimumProjectedNonEdgeTextPx": 6.848288621646624,
+              "viewBoxWidth": 1441,
+              "minimumProjectedNodeTextPx": 10.274809160305344,
+              "minimumProjectedNonEdgeTextPx": 10.274809160305344,
               "minimumProjectedEdgeTextPx": null,
-              "minimumProjectedNodeText": "Local hybrid search engine",
+              "minimumProjectedNodeText": "Local hybrid search",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -372,15 +374,15 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 577,
+                "svgPx": 766,
                 "cardsPx": 0,
-                "viewBoxHeight": 828
+                "viewBoxHeight": 733
               },
-              "viewBoxWidth": 2162,
-              "minimumProjectedNodeTextPx": 7.662349676225717,
-              "minimumProjectedNonEdgeTextPx": 7.662349676225717,
+              "viewBoxWidth": 1441,
+              "minimumProjectedNodeTextPx": 11,
+              "minimumProjectedNonEdgeTextPx": 11,
               "minimumProjectedEdgeTextPx": null,
-              "minimumProjectedNodeText": "Local hybrid search engine",
+              "minimumProjectedNodeText": "Local hybrid search",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -416,21 +418,21 @@
               "readerOverflow": null,
               "readerFit": "intrinsic-height",
               "ok": true,
-              "readerWidth": 1856,
-              "diagramWidth": 1826,
+              "readerWidth": 1721,
+              "diagramWidth": 1691,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 699,
+                "svgPx": 860,
                 "cardsPx": 0,
-                "viewBoxHeight": 828
+                "viewBoxHeight": 733
               },
-              "viewBoxWidth": 2162,
-              "minimumProjectedNodeTextPx": 9.290471785383904,
-              "minimumProjectedNonEdgeTextPx": 9.290471785383904,
+              "viewBoxWidth": 1441,
+              "minimumProjectedNodeTextPx": 11,
+              "minimumProjectedNonEdgeTextPx": 11,
               "minimumProjectedEdgeTextPx": null,
-              "minimumProjectedNodeText": "Local hybrid search engine",
+              "minimumProjectedNodeText": "Local hybrid search",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -472,15 +474,15 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 68,
                 "diagramChromePx": 94,
-                "svgPx": 716,
+                "svgPx": 951,
                 "cardsPx": 0,
-                "viewBoxHeight": 828
+                "viewBoxHeight": 733
               },
-              "viewBoxWidth": 2162,
-              "minimumProjectedNodeTextPx": 9.514338575393154,
-              "minimumProjectedNonEdgeTextPx": 9.514338575393154,
+              "viewBoxWidth": 1441,
+              "minimumProjectedNodeTextPx": 11,
+              "minimumProjectedNonEdgeTextPx": 11,
               "minimumProjectedEdgeTextPx": null,
-              "minimumProjectedNodeText": "Local hybrid search engine",
+              "minimumProjectedNodeText": "Local hybrid search",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -575,15 +577,15 @@
                 "bodyPaddingPx": 12,
                 "headerPx": 52,
                 "diagramChromePx": 78,
-                "svgPx": 515,
+                "svgPx": 685,
                 "cardsPx": 0,
-                "viewBoxHeight": 828
+                "viewBoxHeight": 733
               },
-              "viewBoxWidth": 2162,
-              "minimumProjectedNodeTextPx": 6.848288621646624,
-              "minimumProjectedNonEdgeTextPx": 6.848288621646624,
+              "viewBoxWidth": 1441,
+              "minimumProjectedNodeTextPx": 10.274809160305344,
+              "minimumProjectedNonEdgeTextPx": 10.274809160305344,
               "minimumProjectedEdgeTextPx": null,
-              "minimumProjectedNodeText": "Local hybrid search engine",
+              "minimumProjectedNodeText": "Local hybrid search",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -625,15 +627,15 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 577,
+                "svgPx": 766,
                 "cardsPx": 0,
-                "viewBoxHeight": 828
+                "viewBoxHeight": 733
               },
-              "viewBoxWidth": 2162,
-              "minimumProjectedNodeTextPx": 7.662349676225717,
-              "minimumProjectedNonEdgeTextPx": 7.662349676225717,
+              "viewBoxWidth": 1441,
+              "minimumProjectedNodeTextPx": 11,
+              "minimumProjectedNonEdgeTextPx": 11,
               "minimumProjectedEdgeTextPx": null,
-              "minimumProjectedNodeText": "Local hybrid search engine",
+              "minimumProjectedNodeText": "Local hybrid search",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -669,21 +671,21 @@
               "readerOverflow": null,
               "readerFit": "intrinsic-height",
               "ok": true,
-              "readerWidth": 1856,
-              "diagramWidth": 1826,
+              "readerWidth": 1721,
+              "diagramWidth": 1691,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 699,
+                "svgPx": 860,
                 "cardsPx": 0,
-                "viewBoxHeight": 828
+                "viewBoxHeight": 733
               },
-              "viewBoxWidth": 2162,
-              "minimumProjectedNodeTextPx": 9.290471785383904,
-              "minimumProjectedNonEdgeTextPx": 9.290471785383904,
+              "viewBoxWidth": 1441,
+              "minimumProjectedNodeTextPx": 11,
+              "minimumProjectedNonEdgeTextPx": 11,
               "minimumProjectedEdgeTextPx": null,
-              "minimumProjectedNodeText": "Local hybrid search engine",
+              "minimumProjectedNodeText": "Local hybrid search",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -725,15 +727,15 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 68,
                 "diagramChromePx": 94,
-                "svgPx": 716,
+                "svgPx": 951,
                 "cardsPx": 0,
-                "viewBoxHeight": 828
+                "viewBoxHeight": 733
               },
-              "viewBoxWidth": 2162,
-              "minimumProjectedNodeTextPx": 9.514338575393154,
-              "minimumProjectedNonEdgeTextPx": 9.514338575393154,
+              "viewBoxWidth": 1441,
+              "minimumProjectedNodeTextPx": 11,
+              "minimumProjectedNonEdgeTextPx": 11,
               "minimumProjectedEdgeTextPx": null,
-              "minimumProjectedNodeText": "Local hybrid search engine",
+              "minimumProjectedNodeText": "Local hybrid search",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -780,15 +782,15 @@
                 "bodyPaddingPx": 12,
                 "headerPx": 52,
                 "diagramChromePx": 78,
-                "svgPx": 515,
+                "svgPx": 685,
                 "cardsPx": 0,
-                "viewBoxHeight": 828
+                "viewBoxHeight": 733
               },
-              "viewBoxWidth": 2162,
-              "minimumProjectedNodeTextPx": 6.848288621646624,
-              "minimumProjectedNonEdgeTextPx": 6.848288621646624,
+              "viewBoxWidth": 1441,
+              "minimumProjectedNodeTextPx": 10.274809160305344,
+              "minimumProjectedNonEdgeTextPx": 10.274809160305344,
               "minimumProjectedEdgeTextPx": null,
-              "minimumProjectedNodeText": "Local hybrid search engine",
+              "minimumProjectedNodeText": "Local hybrid search",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -830,15 +832,15 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 577,
+                "svgPx": 766,
                 "cardsPx": 0,
-                "viewBoxHeight": 828
+                "viewBoxHeight": 733
               },
-              "viewBoxWidth": 2162,
-              "minimumProjectedNodeTextPx": 7.662349676225717,
-              "minimumProjectedNonEdgeTextPx": 7.662349676225717,
+              "viewBoxWidth": 1441,
+              "minimumProjectedNodeTextPx": 11,
+              "minimumProjectedNonEdgeTextPx": 11,
               "minimumProjectedEdgeTextPx": null,
-              "minimumProjectedNodeText": "Local hybrid search engine",
+              "minimumProjectedNodeText": "Local hybrid search",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -874,21 +876,21 @@
               "readerOverflow": null,
               "readerFit": "intrinsic-height",
               "ok": true,
-              "readerWidth": 1856,
-              "diagramWidth": 1826,
+              "readerWidth": 1721,
+              "diagramWidth": 1691,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 699,
+                "svgPx": 860,
                 "cardsPx": 0,
-                "viewBoxHeight": 828
+                "viewBoxHeight": 733
               },
-              "viewBoxWidth": 2162,
-              "minimumProjectedNodeTextPx": 9.290471785383904,
-              "minimumProjectedNonEdgeTextPx": 9.290471785383904,
+              "viewBoxWidth": 1441,
+              "minimumProjectedNodeTextPx": 11,
+              "minimumProjectedNonEdgeTextPx": 11,
               "minimumProjectedEdgeTextPx": null,
-              "minimumProjectedNodeText": "Local hybrid search engine",
+              "minimumProjectedNodeText": "Local hybrid search",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -930,15 +932,15 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 68,
                 "diagramChromePx": 94,
-                "svgPx": 716,
+                "svgPx": 951,
                 "cardsPx": 0,
-                "viewBoxHeight": 828
+                "viewBoxHeight": 733
               },
-              "viewBoxWidth": 2162,
-              "minimumProjectedNodeTextPx": 9.514338575393154,
-              "minimumProjectedNonEdgeTextPx": 9.514338575393154,
+              "viewBoxWidth": 1441,
+              "minimumProjectedNodeTextPx": 11,
+              "minimumProjectedNonEdgeTextPx": 11,
               "minimumProjectedEdgeTextPx": null,
-              "minimumProjectedNodeText": "Local hybrid search engine",
+              "minimumProjectedNodeText": "Local hybrid search",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -966,6 +968,7 @@
           "contactSheet": null
         },
         "sidecars": {
+          "directory": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/review-2",
           "receipt": "sif-features.browser-check.json",
           "files": []
         }
@@ -978,18 +981,18 @@
   },
   "diagnostics": [],
   "evidence": {
-    "receipt": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/sif-features.finalize.json",
-    "summaryReceipt": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/sif-features.finalize-summary.json",
-    "browserCheckReceipt": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/sif-features.browser-check.json"
+    "receipt": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/review-2/sif-features.finalize.json",
+    "summaryReceipt": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/review-2/sif-features.finalize-summary.json",
+    "browserCheckReceipt": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/review-2/sif-features.browser-check.json"
   },
   "visualReview": "not-requested",
   "repositoryReferences": {
     "status": "verified",
     "revision": "924c4899977be9abb11a19802cabd652213665a5",
-    "count": 31
+    "count": 29
   },
-  "finishedAt": "2026-12-04T00:50:23.355Z",
-  "durationMs": 5811,
+  "finishedAt": "2026-12-04T01:05:50.255Z",
+  "durationMs": 1761,
   "update": {
     "status": "update_available",
     "installedVersion": "3.3.2",

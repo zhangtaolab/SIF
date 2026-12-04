@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/candidate.json",
-    "sha256": "accda028d01d1e6a88b2c07b6e2c18484771e48c4ebc4c2540675a054bcbfe51",
-    "bytes": 7592
+    "sha256": "0f038532c4e0b1077ff20ef57aaaf9fb6ef64f0116527d8b71539c4950eb89e9",
+    "bytes": 6792
   },
   "artifact": {
     "path": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/sif-features.html",
-    "sha256": "b45fa6fe6bba70df3a8bf352b61bbd1cdcc9688f91592184d46a28bc7d208dba",
-    "bytes": 980124
+    "sha256": "0a44810fa00d17ff35e0c4c9cc6d4bddd5ad69ec366baa167841485a4f126e0f",
+    "bytes": 972648
   },
   "gates": {
     "validate": "pass",
@@ -28,14 +28,14 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/sif-features.finalize.json",
-    "summaryReceipt": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/sif-features.finalize-summary.json",
-    "browserCheckReceipt": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/sif-features.browser-check.json"
+    "receipt": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/review-2/sif-features.finalize.json",
+    "summaryReceipt": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/review-2/sif-features.finalize-summary.json",
+    "browserCheckReceipt": "/Users/forrest/GitHub/SIF/.archify/tree-sif-features-20261204-084856/review-2/sif-features.browser-check.json"
   },
   "repositoryReferences": {
     "status": "verified",
     "revision": "924c4899977be9abb11a19802cabd652213665a5",
-    "count": 31
+    "count": 29
   },
   "update": {
     "status": "update_available",
@@ -51,7 +51,7 @@
     "eventKey": "archify@sha256:5fe3dc8ea44ba520fb85bdd7ab7f0ceff6ee8c8957eef91d6540dc947d8c5f99"
   },
   "visualReview": "not-requested",
-  "durationMs": 5811,
+  "durationMs": 1761,
   "browserCheck": {
     "requested": true,
     "ran": true
