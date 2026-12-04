@@ -454,7 +454,7 @@ The shipped default arm is unchanged. On held-out it reproduces the committed sn
 | nDCG@10 | 0.812016 | 0.812016 | 0.000000 |
 | Hit@10 | 0.850000 | 0.850000 | 0.000000 |
 
-The snapshot is `tests/fixtures/bench/heldout_defaults.json`, compared at tolerance `1e-9`. `bench/b0.json` is a BM25-only saved run, not the default baseline, and is not used for this comparison. At the contract layer the freeze holds: the 9 MCP frozen paths are zero-diff from `v1.2.5`, the MCP contract tests report `13 passed`, and `pyproject.toml` and `uv.lock` differ from `v1.2.5` only by the owner-approved Python 3.10 removal (`8babd7a1`), with `src/` zero-diff since that commit.
+The snapshot is `tests/fixtures/bench/heldout_defaults.json`, compared at tolerance `1e-9`. `bench/b0.json` is a BM25-only saved run, not the default baseline, and is not used for this comparison. At the contract layer the freeze holds: the 9 MCP frozen paths are zero-diff from `v1.2.5`, the MCP contract tests report `13 passed`, and `pyproject.toml` and `uv.lock` differ from `v1.2.5` only by the owner-approved Python 3.10 removal (`8babd7a1`). The zero-change proof is measured at this phase's own commit boundary: `git diff --exit-code 8babd7a1..51529ce6^ -- pyproject.toml uv.lock src` is empty, where `51529ce6` is the v1.3.0 release version bump (it touches only release metadata and `src/sif/_version.py`). Every later `src/` change belongs to the owner-approved 1.3.1-1.3.4 releases and quick tasks, and none of them is a Phase 27 commit, so the statement stays true and verifiable at any `HEAD`. The audit record for this scoping is T-27-17 in `.planning/phases/27-evidence-gate-verdict/27-SECURITY.md`.
 
 ### Personal-corpus track
 
