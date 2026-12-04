@@ -323,6 +323,10 @@ load or download a model.
   anchors are sent to that base URL, and enabling it prints a one-time
   disclosure on stderr.
 
+See [Anchor Generator Validation](anchor-generator-validation.md) for a real
+local GGUF run (`llama-cpp-python` 0.3.38 with a 1.7B query-expansion model),
+the two defects it found, and the LFM3 dependency caveat.
+
 ### Cost, Cache, and Failure
 
 - `llm_cache` in the main database stores the normalized query and the anchor

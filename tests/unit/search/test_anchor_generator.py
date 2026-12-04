@@ -183,6 +183,10 @@ def test_parse_terms_drops_overlong_overworded_and_punctuation() -> None:
     assert parse_terms(f"{overlong}\n{overworded}\n!!!\nkeep") == ["keep"]
 
 
+def test_parse_terms_drops_markup_only_tokens() -> None:
+    assert parse_terms("<think>\n</think>\nalpha") == ["alpha"]
+
+
 def test_parse_terms_keeps_cjk() -> None:
     assert parse_terms("机器学习\n深度学习") == ["机器学习", "深度学习"]
 
@@ -216,6 +220,25 @@ def test_local_generator_renders_template_with_greedy_params(
     formatter = FakeFormatter.instances[-1]
     assert formatter.kwargs["template"] == "TEMPLATE"
     assert formatter.messages == [{"role": "user", "content": "hello"}]
+
+
+def test_local_generator_drops_empty_stop_sequences(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """An empty stop string must not reach llama.cpp (it stops immediately)."""
+    _install_fake_llama(monkeypatch)
+
+    class EmptyStopFormatter(FakeFormatter):
+        def __call__(self, messages: list[dict[str, str]]) -> SimpleNamespace:
+            self.messages = messages
+            return SimpleNamespace(prompt="RENDERED", stop=["", "</s>"])
+
+    sys.modules["llama_cpp.llama_chat_format"].Jinja2ChatFormatter = EmptyStopFormatter
+    generator = LocalGGUFGenerator(_gguf_file(tmp_path))
+
+    assert generator.generate("hello") == "alpha\nbeta"
+    assert FakeLlama.instances[-1].completion_kwargs["stop"] == ["</s>"]
 
 
 def test_local_generator_without_template_uses_raw_prompt(

@@ -282,6 +282,9 @@ _LIST_PREFIX = re.compile(r"^[\s\-\*•\d\)\.]+")
 # A term must contain at least one alphanumeric or CJK character; pure
 # punctuation is discarded (T-26-06 keeps model output as candidate tokens).
 _TERM_CHAR_RE = re.compile(r"[0-9a-z一-鿿]")
+# Reasoning models often wrap a scratchpad in tags such as <think>; a bare
+# markup token is never a search term, so it is discarded like punctuation.
+_TAG_ONLY_RE = re.compile(r"^</?[a-zA-Z][^>]*>$")
 
 
 class AnchorBackendUnavailable(RuntimeError):  # noqa: N818 - public API name
@@ -409,6 +412,8 @@ def parse_terms(text: str, *, limit: int = MAX_ANCHOR_TERMS) -> list[str]:
     seen: set[str] = set()
     for raw in text.splitlines():
         term = _LIST_PREFIX.sub("", raw).strip().strip("\"'`").lower()
+        if _TAG_ONLY_RE.match(term):
+            continue
         if not term or len(term) > MAX_TERM_CHARS or len(term.split()) > MAX_TERM_WORDS:
             continue
         if not _TERM_CHAR_RE.search(term):
@@ -539,7 +544,12 @@ class LocalGGUFGenerator:
         if self._formatter is not None:
             rendered = self._formatter(messages=[{"role": "user", "content": prompt}])
             prompt_text = rendered.prompt
-            stop = list(rendered.stop)
+            # A chat template whose EOS token detokenizes to an empty string
+            # yields "" in the stop list; llama.cpp treats an empty stop
+            # sequence as satisfied at position 0 and returns no text. Drop
+            # empty entries and let the formatter's stop_token_ids bound the
+            # completion.
+            stop = [text for text in rendered.stop if text]
         try:
             out = self._llm.create_completion(
                 prompt=prompt_text,
