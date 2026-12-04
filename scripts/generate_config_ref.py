@@ -212,6 +212,7 @@ SECTIONS: list[tuple[str, list[str]]] = [
             "anchor_max_tokens",
             "anchor_cache_ttl",
             "anchor_vocab_guard",
+            "anchor_gpu_layers",
         ],
     ),
     (
