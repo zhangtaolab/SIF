@@ -15,7 +15,8 @@ evidence for rule anchors is separate (see [Benchmarking](benchmarking.md#anchor
 | Host | macOS arm64 (Apple Silicon) |
 | Interpreter | `.venv/bin/python`, Python 3.13.9 |
 | Generator runtime | `llama-cpp-python 0.3.38` (Metal wheel index), `jinja2 3.1.6` |
-| Model | `hf_tobil_qmd-query-expansion-1.7B-q4_k_m.gguf` |
+| Model | `qmd-query-expansion-1.7B-q4_k_m.gguf` |
+| Model source | [ModelScope mirror](https://modelscope.cn/models/forrestzhang/qmd-query-expansion-1.7B-gguf) (upstream: `tobil/qmd-query-expansion-1.7B-gguf` on Hugging Face) |
 | Model size | 1,282,438,912 bytes |
 | Model SHA-256 | `000dfb1c06efa6a049e9f64ba921c3740e2454f62abab6fa10e77bd30bb2bcc0` |
 
@@ -90,7 +91,7 @@ that the GGUF path actually offloads to the GPU.
 | CUDA | 13.0 (`/usr/local/cuda`), compute capability 12.1 |
 | Interpreter | `.venv/bin/python`, Python 3.13.16 |
 | Runtime | `llama-cpp-python 0.3.38` built from source with `CMAKE_ARGS="-DGGML_CUDA=on -DCMAKE_CUDA_ARCHITECTURES=121"` |
-| Model | same `hf_tobil_qmd-query-expansion-1.7B-q4_k_m.gguf` (SHA-256 `000dfb1c…`) |
+| Model | same `qmd-query-expansion-1.7B-q4_k_m.gguf` from the ModelScope mirror (SHA-256 `000dfb1c…`) |
 
 Observed evidence:
 

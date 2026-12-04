@@ -28,6 +28,9 @@ query-expansion model (unlike LFM3, which is a general instruct model) and it
 produced usable terms with the default 64-token budget on the GB10 test.
 `rules` remains the zero-model default; QMD is an explicit opt-in.
 
+Mirror: [forrestzhang/qmd-query-expansion-1.7B-gguf](https://modelscope.cn/models/forrestzhang/qmd-query-expansion-1.7B-gguf)
+(upstream: [tobil/qmd-query-expansion-1.7B-gguf](https://huggingface.co/tobil/qmd-query-expansion-1.7B-gguf)).
+
 ```bash
 scripts/download_anchor_models.sh qmd ~/Models
 export SIF_ANCHOR_BACKEND=gguf

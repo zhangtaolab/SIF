@@ -201,7 +201,9 @@ CMAKE_ARGS="-DGGML_CUDA=on" pip install llama-cpp-python --no-binary llama-cpp-p
 
 ### Anchor model (QMD) and accelerators
 
-QMD query-expansion 1.7B is the recommended optional anchor model. Download it
+QMD query-expansion 1.7B is the recommended optional anchor model. It is
+mirrored at [forrestzhang/qmd-query-expansion-1.7B-gguf](https://modelscope.cn/models/forrestzhang/qmd-query-expansion-1.7B-gguf)
+(upstream: `tobil/qmd-query-expansion-1.7B-gguf` on Hugging Face). Download it
 and point SIF at it:
 
 ```bash

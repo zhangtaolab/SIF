@@ -141,7 +141,7 @@ Recommended QMD configuration:
 
 ```bash
 export SIF_ANCHOR_BACKEND=gguf
-export SIF_ANCHOR_MODEL_PATH=/abs/path/hf_tobil_qmd-query-expansion-1.7B-q4_k_m.gguf
+export SIF_ANCHOR_MODEL_PATH="$HOME/Models/qmd-query-expansion-1.7B/qmd-query-expansion-1.7B-q4_k_m.gguf"
 export SIF_ANCHOR_TIMEOUT_MS=30000
 export SIF_ANCHOR_MAX_CALLS=50
 export SIF_ANCHOR_VOCAB_GUARD=1

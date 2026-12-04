@@ -323,7 +323,8 @@ load or download a model.
   anchors are sent to that base URL, and enabling it prints a one-time
   disclosure on stderr.
 
-QMD query-expansion 1.7B is the recommended generator. See
+QMD query-expansion 1.7B is the recommended generator, mirrored at
+[forrestzhang/qmd-query-expansion-1.7B-gguf](https://modelscope.cn/models/forrestzhang/qmd-query-expansion-1.7B-gguf). See
 [Accelerators](accelerators.md) for CUDA/Metal/NPU support, and
 [Anchor Models and Evaluation](anchor-models-and-evaluation.md) for the
 rule-vs-anchor numbers and how to choose a generator, and
