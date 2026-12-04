@@ -370,7 +370,7 @@ This section reports the Phase 27 four-arm evaluation of the anchor arm describe
 
 ### Verdict track
 
-The personal-corpus track, at held-out N ≥ 101, is the only track admissible for the adopt decision; the committed fixture track is a reproducible comparison and never decides the verdict. The artifact records `min_heldout_for_epsilon_win = 101`: under the strict `1/N` noise floor, a held-out mean delta of exactly 0.01 is strictly above the floor only once at least 101 queries are paired. The committed track's held-out main-pair delta is positive (+0.041700), so the committed comparison does not contradict the personal track; the verdict is read from the personal track, whose held-out main-pair delta is 0.000000: `keep-default`, evidence status `sufficient`.
+The personal-corpus track, at held-out N ≥ 101, is the only track admissible for the adopt decision; the committed fixture track is a reproducible comparison and never decides the verdict. The artifact records `min_heldout_for_epsilon_win = 101`: under the strict `1/N` noise floor, a held-out mean delta of exactly 0.01 is strictly above the floor only once at least 101 queries are paired. The committed track's held-out main-pair delta is positive (+0.041700), so the committed comparison does not contradict the personal track; the verdict is read from the personal track, whose held-out main-pair delta is -0.003665 at N=105: `keep-default`, evidence status `sufficient`.
 
 ### Four arms
 
@@ -460,31 +460,32 @@ The snapshot is `tests/fixtures/bench/heldout_defaults.json`, compared at tolera
 
 The verdict track ran on an operator-approved corpus:
 
-- Corpus label `ScholarCopilot-Dev` (5341 documents), fingerprint `ac774aa32bb394d2`; model `Qwen/Qwen3-Embedding-0.6B` (`modelscope`), retrieval `hybrid`, `top_k=10`, held-out N=114 (clears the 101 floor).
+- Corpus label `ScholarCopilot-Dev` (5341 documents), fingerprint `3a54adb528b4d8bc`; model `Qwen/Qwen3-Embedding-0.6B` (`modelscope`), retrieval `hybrid`, `top_k=10`, held-out N=105 (clears the 101 floor).
 - Aggregate means, gates, fingerprints, and corpus basenames only: the artifact records no query text, document paths, or document ids.
+- Regenerated on 2026-12-04 with instrument `8bf3874120`: the corpus content changed since the 2026-12-01 run (fingerprint `ac774aa32bb394d2` → `3a54adb528b4d8bc`, still 5341 documents), so the numbers below differ from the earlier record while the verdict does not.
 
 | Pair | Split | N | Baseline → current | Mean delta | 95% CI | 1/N floor | helped / hurt / unchanged | Sufficient | Winner |
 |------|-------|---|--------------------|------------|--------|-----------|---------------------------|------------|--------|
-| `anchor` vs `lex` (main) | tuning | 83 | 0.755034 → 0.747340 | -0.007695 | [-0.018646, 0.000000] | 0.012048 | 0 / 3 / 80 | true | false |
-| `anchor` vs `lex` (main) | held-out | 114 | 0.794891 → 0.794891 | 0.000000 | [0.000000, 0.000000] | 0.008772 | 0 / 0 / 114 | true | false |
-| `hybrid+anchor` vs `hybrid` (secondary, diagnostic) | tuning | 83 | 0.811410 → 0.804742 | -0.006669 | [-0.019362, 0.000000] | 0.012048 | 0 / 2 / 81 | true | false |
-| `hybrid+anchor` vs `hybrid` (secondary, diagnostic) | held-out | 114 | 0.836918 → 0.836918 | 0.000000 | [0.000000, 0.000000] | 0.008772 | 0 / 0 / 114 | true | false |
+| `anchor` vs `lex` (main) | tuning | 93 | 0.747208 → 0.742577 | -0.004631 | [-0.013893, 0.000000] | 0.010753 | 0 / 1 / 92 | true | false |
+| `anchor` vs `lex` (main) | held-out | 105 | 0.747932 → 0.744267 | -0.003665 | [-0.010334, 0.000000] | 0.009524 | 0 / 2 / 103 | true | false |
+| `hybrid+anchor` vs `hybrid` (secondary, diagnostic) | tuning | 93 | 0.802876 → 0.802876 | 0.000000 | [0.000000, 0.000000] | 0.010753 | 0 / 0 / 93 | true | false |
+| `hybrid+anchor` vs `hybrid` (secondary, diagnostic) | held-out | 105 | 0.805955 → 0.802440 | -0.003515 | [-0.010545, 0.000000] | 0.009524 | 0 / 1 / 104 | true | false |
 
-The tuning screen failed (negative delta, helped 0 / hurt 3), and the held-out main pair moved by zero, so the gate's three held-out conditions — the CI excludes zero, the 0.01 epsilon and the 1/N floor — all fail. The ranking on the personal track is `hybrid` first, `hybrid+anchor` second, `lex` third, `anchor` fourth; `anchor` is again first among promotable arms but its tuning screen did not pass.
+The tuning screen failed (negative delta, helped 0 / hurt 1), and the held-out main pair fell by -0.003665 with a 95% CI of [-0.010334, 0.000000], so the gate's three held-out conditions — the CI excludes zero, the 0.01 epsilon and the 1/N floor — all fail. The ranking on the personal track is `hybrid` first, `hybrid+anchor` second, `lex` third, `anchor` fourth; `anchor` is again first among promotable arms but its tuning screen did not pass.
 
 | Personal held-out group | N | Mean delta | 1/N floor | Sufficient | Winner |
 |-------------------------|---|------------|-----------|------------|--------|
-| leg `title` | 55 | 0.000000 | 0.018182 | true | false |
-| leg `body` | 59 | 0.000000 | 0.016949 | true | false |
-| language `en` | 114 | 0.000000 | 0.008772 | true | false |
-| `title` / `en` | 55 | 0.000000 | 0.018182 | true | false |
-| `body` / `en` | 59 | 0.000000 | 0.016949 | true | false |
+| leg `title` | 58 | -0.006634 | 0.017241 | true | false |
+| leg `body` | 47 | 0.000000 | 0.021277 | true | false |
+| language `en` | 105 | -0.003665 | 0.009524 | true | false |
+| `title` / `en` | 58 | -0.006634 | 0.017241 | true | false |
+| `body` / `en` | 47 | 0.000000 | 0.021277 | true | false |
 
-One group fell below the 10-pair floor and is named rather than rendered as a zero row: `leg=body/language=en/length=medium`. The personal costs are `generator_calls = 0` and `cache_hits = 0` for every arm, as on the committed track.
+Two groups fell below the 10-pair floor and are named rather than rendered as zero rows: `leg=body/language=en/length=medium` and `leg=title/language=en/length=long`. The personal costs are `generator_calls = 0` and `cache_hits = 0` for every arm, as on the committed track.
 
 ### Limitation
 
-The committed bench fixture has 20 held-out queries, below the 101 needed for a 0.01 mean-delta win, so only keep-default or insufficient-evidence is reachable from this track. Threshold boundary: N=20 at mean delta 0.02, N=100 at 0.01 and N=9 at 0.1 do not win; N=101 at 0.01 does. `min_heldout_for_epsilon_win = 101`. The verdict track is the personal corpus track, which ran at held-out N=114.
+The committed bench fixture has 20 held-out queries, below the 101 needed for a 0.01 mean-delta win, so only keep-default or insufficient-evidence is reachable from this track. Threshold boundary: N=20 at mean delta 0.02, N=100 at 0.01 and N=9 at 0.1 do not win; N=101 at 0.01 does. `min_heldout_for_epsilon_win = 101`. The verdict track is the personal corpus track, which ran at held-out N=105.
 
 ### Declarations
 
@@ -494,7 +495,7 @@ The LFM3 GGUF is not bundled in the wheel or sdist and is never downloaded autom
 
 ### Artifacts and reproduction
 
-- `bench/anchor-verdict.json` — authoritative evidence; `content_sha256` starts `bbb3f31b6328` (instrument `261fb0575682`).
+- `bench/anchor-verdict.json` — authoritative evidence; `content_sha256` starts `e23c048e6863` (instrument `8bf3874120`).
 - `bench/four-arm-delta.csv` — paired delta rows, same source as the JSON.
 - `27-VERDICT.md` — the generated report.
 
