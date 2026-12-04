@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import runpy
 from pathlib import Path
 
@@ -14,6 +15,9 @@ PYPROJECT = REPO_ROOT / "pyproject.toml"
 PUBLISH_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "publish.yml"
 DEVELOPMENT = REPO_ROOT / "docs" / "development.md"
 INSTALLATION = REPO_ROOT / "docs" / "installation.md"
+SERVER_JSON = REPO_ROOT / "server.json"
+PLUGIN_JSON = REPO_ROOT / ".claude-plugin" / "plugin.json"
+MARKETPLACE_JSON = REPO_ROOT / ".claude-plugin" / "marketplace.json"
 
 MCP_NAME_MARKER = "<!-- mcp-name: io.github.zhangtaolab/sif -->"
 
@@ -56,18 +60,36 @@ def test_readme_has_mcp_name_marker() -> None:
     assert MCP_NAME_MARKER in lines, "README is missing the exact mcp-name marker line"
 
 
-def test_changelog_has_1_3_1() -> None:
-    """The changelog records 1.3.1 and its compare/release links."""
+def test_changelog_has_1_3_2() -> None:
+    """The changelog records 1.3.2 and its compare/release links."""
     text = CHANGELOG.read_text(encoding="utf-8")
-    assert "## [1.3.1]" in text
-    assert "[1.3.1]:" in text
-    assert "compare/v1.3.1...HEAD" in text
+    assert "## [1.3.2]" in text
+    assert "[1.3.2]:" in text
+    assert "compare/v1.3.2...HEAD" in text
 
 
-def test_version_literal_is_1_3_1() -> None:
-    """The single version literal the publish tag gate reads is 1.3.1."""
+def test_version_literal_is_1_3_2() -> None:
+    """The single version literal the publish tag gate reads is 1.3.2."""
     version = runpy.run_path(str(VERSION_MODULE))["__version__"]
-    assert version == "1.3.1"
+    assert version == "1.3.2"
+
+
+def test_release_surfaces_agree_with_the_version_literal() -> None:
+    """server.json and both plugin manifests carry the _version.py literal.
+
+    One forgotten half-bump would otherwise publish a tag the registry and
+    plugin consumers resolve inconsistently, so this is the red-test guard.
+    """
+    version = runpy.run_path(str(VERSION_MODULE))["__version__"]
+    server = json.loads(SERVER_JSON.read_text(encoding="utf-8"))
+    plugin = json.loads(PLUGIN_JSON.read_text(encoding="utf-8"))
+    marketplace = json.loads(MARKETPLACE_JSON.read_text(encoding="utf-8"))
+
+    assert server["version"] == version
+    assert server["packages"][0]["version"] == version
+    assert plugin["version"] == version
+    assert marketplace["plugins"][0]["version"] == version
+    assert "sif, version " + version in INSTALLATION.read_text(encoding="utf-8")
 
 
 def test_pyproject_readme_is_readme_md() -> None:

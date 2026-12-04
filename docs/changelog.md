@@ -35,6 +35,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - N/A
 
+## [1.3.2] - 2026-12-04
+
+### Changed
+- The release version is now `1.3.2`, still single-sourced in `src/sif/_version.py`.
+
+### Fixed
+- `sif search query "lex:..."` no longer constructs an embedding model or loads an embedding backend, so the BM25-only route works on a base install without the `embed` extra (issue #10); search results and ranking are unchanged.
+- The `lex:` route still accepts `--rerank` (and `SIF_RERANK_ENABLED=true`) — as before, the BM25 leg returns before the rerank stage, so the flag never affected results and no reranker is constructed for it.
+
 ## [1.3.1] - 2026-12-04
 
 ### Added
@@ -332,7 +341,8 @@ Thanks to all contributors who have helped shape SIF!
 
 ---
 
-[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.2
 [1.3.1]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.1
 [1.3.0]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.0
 [1.2.5]: https://github.com/zhangtaolab/sif/releases/tag/v1.2.5
