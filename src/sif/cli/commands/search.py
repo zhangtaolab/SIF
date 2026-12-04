@@ -1286,6 +1286,7 @@ def query_cmd(  # noqa: C901, PLR0912, PLR0913, PLR0915
             None,
         )
         anchor_route = route is SearchType.ANCHOR
+        bm25_route = route is SearchType.BM25
 
         # D-12 (Phase 16): rerank is an explicit opt-in. Resolved before the
         # embedder/model load so the ANCHOR rejection below is zero-construction
@@ -1309,10 +1310,19 @@ def query_cmd(  # noqa: C901, PLR0912, PLR0913, PLR0915
         if model_type:
             settings = settings.model_copy(update={"model_type": model_type})
 
-        # ANC-01: on the ANCHOR route without rerank, construct nothing — no
-        # EmbeddingManager, no model load, no identity probe, no reranker.
+        # ANC-01 / issue #10: BM25 and ANCHOR are both pure BM25 single-leg
+        # routes — SearchPipeline.search exits them before the vector and rerank
+        # stages — so neither needs an embedder, an identity probe, an expander
+        # or a reranker. Construct nothing at all, so a `lex:` query works on a
+        # base install that has no embedding backend.
+        #
+        # A `lex:` query combined with --rerank (or SIF_RERANK_ENABLED) stays
+        # accepted rather than rejected: the BM25 exit runs before the rerank
+        # stage, so the flag was always inert here and no reranker is built for
+        # it. Do not "fix" that into a UsageError — it would turn a working
+        # invocation into a failure without changing a single result.
         anchor_resolver: Any = None
-        if anchor_route:
+        if anchor_route or bm25_route:
             manager = None
             embedder = None
             embedding_dim = settings.embedding_dim
@@ -1320,11 +1330,14 @@ def query_cmd(  # noqa: C901, PLR0912, PLR0913, PLR0915
             identity_check: Callable[[sqlite3.Connection], IdentityCheck] | None = None
             query_expander = None
             reranker = None
-            # AnchorResolver construction loads no model and touches no cache;
-            # resolution happens in the pipeline's ANCHOR branch (26-02).
-            from sif.search.anchor import AnchorResolver  # noqa: PLC0415
+            if anchor_route:
+                # AnchorResolver construction loads no model and touches no
+                # cache; resolution happens in the pipeline's ANCHOR branch
+                # (26-02). Imported under this guard so a `lex:` query never
+                # even imports the anchor module.
+                from sif.search.anchor import AnchorResolver  # noqa: PLC0415
 
-            anchor_resolver = AnchorResolver(db.connection, settings)
+                anchor_resolver = AnchorResolver(db.connection, settings)
         else:
             # Load embedder for hybrid search
             try:
