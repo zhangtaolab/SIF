@@ -6,8 +6,9 @@
 # Layout: <base>/qmd-query-expansion-1.7B/<file>
 #         <base>/LFM3-1.7B/<file>
 #
-# QMD is published on Hugging Face (tobil/qmd-query-expansion-1.7B-gguf);
-# no ModelScope mirror exists at the time of writing.
+# QMD is mirrored on ModelScope (forrestzhang/qmd-query-expansion-1.7B-gguf),
+# with the upstream Hugging Face repository as a fallback
+# (tobil/qmd-query-expansion-1.7B-gguf).
 # LFM3 is downloaded from ModelScope (LiquidAI/LFM3-1.7B-GGUF).
 set -euo pipefail
 
@@ -16,7 +17,8 @@ BASE="${2:-${SIF_ANCHOR_MODEL_DIR:-$HOME/Models}}"
 
 QMD_SUBDIR="qmd-query-expansion-1.7B"
 QMD_NAME="qmd-query-expansion-1.7B-q4_k_m.gguf"
-QMD_URL="https://huggingface.co/tobil/qmd-query-expansion-1.7B-gguf/resolve/main/${QMD_NAME}"
+QMD_URL="https://www.modelscope.cn/models/forrestzhang/qmd-query-expansion-1.7B-gguf/resolve/master/${QMD_NAME}"
+QMD_FALLBACK_URL="https://huggingface.co/tobil/qmd-query-expansion-1.7B-gguf/resolve/main/${QMD_NAME}"
 QMD_SHA="000dfb1c06efa6a049e9f64ba921c3740e2454f62abab6fa10e77bd30bb2bcc0"
 
 LFM3_SUBDIR="LFM3-1.7B"
@@ -30,7 +32,7 @@ sha256_of() {
 }
 
 download() {
-  local subdir="$1" name="$2" url="$3" expected="$4"
+  local subdir="$1" name="$2" url="$3" expected="$4" fallback="${5:-}"
   local dir="$BASE/$subdir"
   local target="$dir/$name"
   mkdir -p "$dir"
@@ -39,7 +41,14 @@ download() {
   else
     echo "[get ] $name"
     echo "       $url"
-    curl -fL --retry 3 --retry-delay 2 -C - -o "$target.part" "$url"
+    if ! curl -fL --retry 3 --retry-delay 2 -C - -o "$target.part" "$url"; then
+      if [ -n "$fallback" ]; then
+        echo "[warn] primary URL failed; trying $fallback"
+        curl -fL --retry 3 --retry-delay 2 -C - -o "$target.part" "$fallback"
+      else
+        exit 1
+      fi
+    fi
     mv "$target.part" "$target"
   fi
   local actual
@@ -54,10 +63,10 @@ download() {
 }
 
 case "$MODEL" in
-  qmd) download "$QMD_SUBDIR" "$QMD_NAME" "$QMD_URL" "$QMD_SHA" ;;
+  qmd) download "$QMD_SUBDIR" "$QMD_NAME" "$QMD_URL" "$QMD_SHA" "$QMD_FALLBACK_URL" ;;
   lfm3) download "$LFM3_SUBDIR" "$LFM3_NAME" "$LFM3_URL" "$LFM3_SHA" ;;
   all)
-    download "$QMD_SUBDIR" "$QMD_NAME" "$QMD_URL" "$QMD_SHA"
+    download "$QMD_SUBDIR" "$QMD_NAME" "$QMD_URL" "$QMD_SHA" "$QMD_FALLBACK_URL"
     download "$LFM3_SUBDIR" "$LFM3_NAME" "$LFM3_URL" "$LFM3_SHA"
     ;;
   *)

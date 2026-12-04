@@ -98,16 +98,17 @@ the SHA-256 of each artifact:
 # Both models into ~/Models/<model>/
 scripts/download_anchor_models.sh all ~/Models
 
-# Only QMD (Hugging Face: tobil/qmd-query-expansion-1.7B-gguf)
+# Only QMD (ModelScope mirror: forrestzhang/qmd-query-expansion-1.7B-gguf)
 scripts/download_anchor_models.sh qmd ~/Models
 
 # Only LFM3 (ModelScope: LiquidAI/LFM3-1.7B-GGUF)
 scripts/download_anchor_models.sh lfm3 ~/Models
 ```
 
-QMD has no ModelScope mirror at the time of writing; the script downloads it
-from Hugging Face. LFM3 is downloaded from ModelScope's
-`LiquidAI/LFM3-1.7B-GGUF` repository. Each model gets its own subdirectory:
+QMD is mirrored at ModelScope
+`forrestzhang/qmd-query-expansion-1.7B-gguf` (upstream:
+`tobil/qmd-query-expansion-1.7B-gguf` on Hugging Face). LFM3 is downloaded
+from ModelScope's `LiquidAI/LFM3-1.7B-GGUF` repository. Each model gets its own subdirectory:
 
 ```
 ~/Models/qmd-query-expansion-1.7B/qmd-query-expansion-1.7B-q4_k_m.gguf
