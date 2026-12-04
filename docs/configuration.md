@@ -130,6 +130,7 @@ BM25/FTS5 keyword search and sqlite-vec vector search always run on CPU regardle
 | `SIF_ANCHOR_MAX_TOKENS` | int | `64` | Maximum tokens the anchor generator may emit per call |
 | `SIF_ANCHOR_CACHE_TTL` | int | `2592000` | Seconds an anchor cache row stays valid in llm_cache (default 30 days); 0 keeps rows until an explicit cleanup |
 | `SIF_ANCHOR_VOCAB_GUARD` | bool | `False` | Drop anchor terms that match no indexed document (an independent opt-in A/B; off by default, matching the paper baseline) |
+| `SIF_ANCHOR_GPU_LAYERS` | int | `0` | Layers of the gguf anchor model to offload to the GPU; 0 keeps CPU inference, -1 offloads every layer (requires a CUDA-enabled llama-cpp-python build) |
 
 ### Watch Settings
 

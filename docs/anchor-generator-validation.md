@@ -79,6 +79,40 @@ The real run surfaced two issues that the mock-based suite could not:
    `</think>` as terms. Tag-only tokens are now discarded.
    Regression test: `test_parse_terms_drops_markup_only_tokens`.
 
+## GPU run on spark9
+
+A second run used the same QMD model on an NVIDIA GB10 host (spark9) to verify
+that the GGUF path actually offloads to the GPU.
+
+| Item | Value |
+|------|-------|
+| Host | spark9, aarch64, NVIDIA GB10, driver 580.178.04 |
+| CUDA | 13.0 (`/usr/local/cuda`), compute capability 12.1 |
+| Interpreter | `.venv/bin/python`, Python 3.13.16 |
+| Runtime | `llama-cpp-python 0.3.38` built from source with `CMAKE_ARGS="-DGGML_CUDA=on -DCMAKE_CUDA_ARCHITECTURES=121"` |
+| Model | same `hf_tobil_qmd-query-expansion-1.7B-q4_k_m.gguf` (SHA-256 `000dfb1c…`) |
+
+Observed evidence:
+
+- llama.cpp reports every layer on the GPU: layers 0–27 as `dev = CUDA0`, and
+  `CUDA : ARCHS = 1210 ... BLACKWELL_NATIVE_FP4 = 1`; model load took 0.97 s.
+- `LocalGGUFGenerator(..., n_gpu_layers=-1)` generated 9 terms in 1.11 s.
+- `AnchorResolver` with `anchor_gpu_layers=-1`: first call 0.6 s with
+  `generator_calls=1`; the second call was a cache hit (0 s, `cache_hits=1`).
+- CLI `anchor:` with `SIF_ANCHOR_GPU_LAYERS=-1` reports
+  `backend=gguf calls=1`; results are model-dependent (QMD's terms did not
+  include "statistical learning", so a toy corpus matched fewer documents than
+  the rule backend — this is not a ranking comparison).
+
+Set the offload with:
+
+```bash
+export SIF_ANCHOR_GPU_LAYERS=-1
+```
+
+The project's `.venv` on spark9 now has a CUDA-enabled `llama-cpp-python`;
+other installations need a CUDA build for this setting to have any effect.
+
 ## Limitations
 
 - The documented `LFM3-1.7B-Q4_K_M` file was not present on this machine, so this

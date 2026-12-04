@@ -328,7 +328,9 @@ rule-vs-anchor numbers and how to choose a generator, and
 [Anchor Generator Validation](anchor-generator-validation.md) for a real
 local GGUF run (`llama-cpp-python` 0.3.38 with a 1.7B query-expansion model),
 the two defects it found and fixed (an empty chat-template stop and
-`<think>`-style markup tokens), and the LFM3 dependency caveat.
+`<think>`-style markup tokens), the GPU run on an NVIDIA GB10, and the LFM3
+dependency caveat. With a CUDA-enabled `llama-cpp-python` build, set
+`SIF_ANCHOR_GPU_LAYERS=-1` to offload all layers.
 
 ### Cost, Cache, and Failure
 

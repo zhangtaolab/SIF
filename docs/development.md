@@ -304,7 +304,7 @@ tests/
 
 The suite currently holds 134 `test_*.py` modules: 114 under `tests/unit/`, 12 under
 `tests/integration/`, and 8 at the `tests/` root. `pytest --collect-only -q --no-cov`
-reports the current collection total (3,534 tests collected in an environment with all optional
+reports the current collection total (3,535 tests collected in an environment with all optional
 extras installed at the time of writing; a `dev`-only virtualenv collects fewer — for example,
 four modules under `tests/unit/mcp/` import `fastapi.testclient.TestClient`, which needs `httpx`);
 see [Testing](testing.md) for the tier-by-tier breakdown. There is no shared factories module;
