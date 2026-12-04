@@ -35,6 +35,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - N/A
 
+## [1.3.4] - 2026-12-04
+
+### Added
+- QMD query-expansion 1.7B is mirrored at ModelScope `forrestzhang/qmd-query-expansion-1.7B-gguf`; the anchor downloader uses that mirror and falls back to the Hugging Face upstream.
+- `.env.example` is now the authoritative configuration template, covering the anchor and accelerator settings.
+- New accelerator guide covering CUDA, Apple Metal/MPS, Intel XPU, and NPU limits; QMD is documented as the recommended anchor model.
+
+### Changed
+- `example_config.yaml` is now a redirect stub because SIF has never read YAML configuration; use `.env.example` or `SIF_*` environment variables.
+- Anchor documentation now recommends QMD for the frozen prompt and records that LFM3 loads but does not produce usable anchor terms.
+
 ## [1.3.3] - 2026-12-04
 
 ### Added
@@ -353,7 +364,8 @@ Thanks to all contributors who have helped shape SIF!
 
 ---
 
-[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.3.3...HEAD
+[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.3.4...HEAD
+[1.3.4]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.4
 [1.3.3]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.3
 [1.3.2]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.2
 [1.3.1]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.1
