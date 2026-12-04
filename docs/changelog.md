@@ -37,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.3.3] - 2026-12-04
 
+### Added
+- `SIF_ANCHOR_GPU_LAYERS` (default `0`) lets the GGUF anchor generator offload model layers to a CUDA-enabled `llama-cpp-python` build; `-1` offloads every layer.
+
 ### Changed
 - Removed the unused `query_expansion` model registry entry; `sif models pull` now accepts only `embedding`, `reranker`, or an explicit `owner/name` id.
 - README and the documentation set now record the real GGUF anchor-generator validation and the current test-suite counts.
