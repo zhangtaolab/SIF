@@ -349,7 +349,7 @@ sif --help
 
 Expected output:
 ```
-sif, version 1.3.2
+sif, version 1.3.3
 
 Usage: sif [OPTIONS] COMMAND [ARGS]...
 

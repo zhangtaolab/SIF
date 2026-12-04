@@ -302,9 +302,9 @@ tests/
 └── test_windows_smoke_script.py # Windows smoke matcher tests
 ```
 
-The suite currently holds 133 `test_*.py` modules: 113 under `tests/unit/`, 12 under
+The suite currently holds 134 `test_*.py` modules: 114 under `tests/unit/`, 12 under
 `tests/integration/`, and 8 at the `tests/` root. `pytest --collect-only -q --no-cov`
-reports the current collection total (3,497 tests collected in an environment with all optional
+reports the current collection total (3,534 tests collected in an environment with all optional
 extras installed at the time of writing; a `dev`-only virtualenv collects fewer — for example,
 four modules under `tests/unit/mcp/` import `fastapi.testclient.TestClient`, which needs `httpx`);
 see [Testing](testing.md) for the tier-by-tier breakdown. There is no shared factories module;

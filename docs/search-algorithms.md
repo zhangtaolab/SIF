@@ -325,7 +325,8 @@ load or download a model.
 
 See [Anchor Generator Validation](anchor-generator-validation.md) for a real
 local GGUF run (`llama-cpp-python` 0.3.38 with a 1.7B query-expansion model),
-the two defects it found, and the LFM3 dependency caveat.
+the two defects it found and fixed (an empty chat-template stop and
+`<think>`-style markup tokens), and the LFM3 dependency caveat.
 
 ### Cost, Cache, and Failure
 

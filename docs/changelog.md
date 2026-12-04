@@ -35,6 +35,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - N/A
 
+## [1.3.3] - 2026-12-04
+
+### Changed
+- Removed the unused `query_expansion` model registry entry; `sif models pull` now accepts only `embedding`, `reranker`, or an explicit `owner/name` id.
+- README and the documentation set now record the real GGUF anchor-generator validation and the current test-suite counts.
+
+### Fixed
+- Local GGUF anchor generation no longer returns empty text when the model's chat template produces an empty stop sequence, and tag-only tokens such as `<think>` are no longer kept as anchor terms.
+
 ## [1.3.2] - 2026-12-04
 
 ### Changed
@@ -341,7 +350,8 @@ Thanks to all contributors who have helped shape SIF!
 
 ---
 
-[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.3.2...HEAD
+[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.3.3...HEAD
+[1.3.3]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.3
 [1.3.2]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.2
 [1.3.1]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.1
 [1.3.0]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.0
