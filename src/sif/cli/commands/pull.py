@@ -32,7 +32,7 @@ console = Console(stderr=True)
 
 _MIN_SPEC_PARTS = 3
 _MODEL_ID_PARTS = 2
-_REGISTRY_NAMES = frozenset({"embedding", "reranker", "query_expansion"})
+_REGISTRY_NAMES = frozenset({"embedding", "reranker"})
 _URL_TIMEOUT_SECONDS = 60
 _DOWNLOAD_CHUNK_SIZE = 1024 * 1024
 _DEPRECATION_NOTICE = "'sif pull' is deprecated and will be removed; use 'sif models pull'."
@@ -150,5 +150,5 @@ def pull_cmd(model_spec: str, cache_dir: str | None) -> None:
 
     raise click.ClickException(
         "Model spec must be owner/repo/filename.gguf or a direct URL, "
-        "a registry name (embedding, reranker, query_expansion), or a ModelScope id owner/name",
+        "a registry name (embedding, reranker), or a ModelScope id owner/name",
     )

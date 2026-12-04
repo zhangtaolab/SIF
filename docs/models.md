@@ -542,7 +542,7 @@ registry name or a ModelScope `owner/name` id to download something else:
 # The configured embedder (Settings.model_name)
 sif models pull
 
-# Registry names: embedding, reranker, query_expansion
+# Registry names: embedding, reranker
 sif models pull reranker
 
 # An explicit ModelScope id

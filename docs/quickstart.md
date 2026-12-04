@@ -451,7 +451,7 @@ changed documents need another embed pass before they appear in vector results.
 
 `sif models pull` downloads model artifacts through SIF's verified cache. With
 no argument it downloads the configured embedder; pass a registry name
-(`embedding`, `reranker`, `query_expansion`) or a ModelScope `owner/name` id to
+(`embedding`, `reranker`) or a ModelScope `owner/name` id to
 fetch something else:
 
 ```bash

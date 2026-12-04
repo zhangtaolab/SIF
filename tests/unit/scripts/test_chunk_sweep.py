@@ -471,7 +471,7 @@ class TestBaselineRule:
         self._patch_saved_run(
             monkeypatch,
             fingerprint="live123",
-            model={"model_type": "modelscope", "model_name": "Qwen/Qwen2.5-0.5B-Instruct"},
+            model={"model_type": "modelscope", "model_name": "acme/other-model"},
         )
 
         assert (

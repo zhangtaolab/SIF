@@ -582,7 +582,6 @@ class TestRegistry:
 
         assert DEFAULT_MODELS["embedding"]["model_id"] == settings.model_name
         assert DEFAULT_MODELS["reranker"]["model_id"] == settings.reranker_model_name
-        assert DEFAULT_MODELS["query_expansion"]["model_id"] == "qwen/Qwen2.5-0.5B-Instruct"
 
     def test_registry_pins_master_revision_for_every_entry(self) -> None:
         """Every registry entry names an explicit branch revision."""
@@ -704,7 +703,6 @@ class TestDownloadBehavior:
         [
             ("download_embedding_model", "embedding", "org/custom-embedding"),
             ("download_reranker_model", "reranker", "org/custom-reranker"),
-            ("download_query_expansion_model", "query_expansion", "org/custom-query"),
         ],
     )
     def test_convenience_methods_delegate_with_registry_defaults(

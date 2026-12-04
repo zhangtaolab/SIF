@@ -1,7 +1,7 @@
 """Model management commands: download and inspect embedder-family models.
 
-``sif models pull`` resolves a registry name (``embedding``, ``reranker``,
-``query_expansion``) or a ModelScope ``owner/name`` id to the canonical,
+``sif models pull`` resolves a registry name (``embedding``, ``reranker``)
+or a ModelScope ``owner/name`` id to the canonical,
 manifest-verified cache. ``sif models status`` reports what is configured,
 cached, and persisted without importing a backend or downloading anything;
 non-TTY output is plain ``section.key: value`` lines so pipes stay clean.
@@ -30,7 +30,7 @@ from sif.embedding.identity import (
     schema_embedding_dim,
 )
 from sif.embedding.prompts import resolve_prompt_scheme
-from sif.models.download import DEFAULT_MODELS, ModelDownloader, inspect_cache
+from sif.models.download import ModelDownloader, inspect_cache
 from sif.utils.logging import is_quiet
 
 
@@ -47,30 +47,28 @@ _BACKEND_MODULES: dict[str, tuple[str, str]] = {
 }
 _VECTOR_BACKEND = ("sqlite_vec", "sqlite_vec", "sqlite-vec")
 
-_ACCEPTED_TARGETS = "one of embedding, reranker, query_expansion, or a ModelScope id 'owner/name'"
-_REGISTRY_TARGETS = frozenset({"embedding", "reranker", "query_expansion"})
+_ACCEPTED_TARGETS = "one of embedding, reranker, or a ModelScope id 'owner/name'"
+_REGISTRY_TARGETS = frozenset({"embedding", "reranker"})
 _MODEL_ID_PARTS = 2
 
 
 @click.group("models")
 def models_group() -> None:
-    """Download and inspect embedding, reranker, and query-expansion models."""
+    """Download and inspect embedding and reranker models."""
 
 
 def resolve_model_target(name: str | None) -> str:
     """Resolve a pull target to its ModelScope ``owner/name`` model id.
 
-    ``None`` and ``embedding`` mean the configured embedder, ``reranker`` the
-    configured reranker, and ``query_expansion`` the registry entry. A value
-    with exactly one slash is taken as an explicit ModelScope id.
+    ``None`` and ``embedding`` mean the configured embedder, and ``reranker``
+    the configured reranker. A value with exactly one slash is taken as an
+    explicit ModelScope id.
     """
     settings = get_settings()
     if name is None or name == "embedding":
         return settings.model_name
     if name == "reranker":
         return settings.reranker_model_name
-    if name == "query_expansion":
-        return DEFAULT_MODELS["query_expansion"]["model_id"]
     parts = name.split("/")
     if len(parts) == _MODEL_ID_PARTS and all(parts):
         return name

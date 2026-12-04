@@ -378,7 +378,7 @@ class LlamaCppEmbedder(Embedder):
         llama_cpp.Llama.embed returns a list-of-embeddings structure whose
         shape depends on the model's pooling configuration: a flat vector
         for pooled models, per-token vectors when pooling is NONE
-        (decoder-only GGUFs like Qwen2.5-0.5B-Instruct), or a wrapped
+        (decoder-only GGUFs), or a wrapped
         variant. The payload is unwrapped/mean-pooled to a flat vector
         first, then L2-normalized: unit-length when the norm is positive;
         a zero-norm vector is returned unchanged.

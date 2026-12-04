@@ -17,7 +17,6 @@ from sif.cli.main import cli
 from sif.config.settings import get_settings
 from sif.embedding.identity import EmbedderIdentity, build_settings_identity
 from sif.embedding.prompts import resolve_prompt_scheme
-from sif.models.download import DEFAULT_MODELS
 
 
 @pytest.fixture(autouse=True)
@@ -72,15 +71,6 @@ class TestModelsPull:
         assert result.exit_code == 0, result.output
         assert mock_cls.return_value.download.call_args.args[0] == "Qwen/Custom-Reranker"
 
-    def test_query_expansion_uses_registry_default(self) -> None:
-        expected = DEFAULT_MODELS["query_expansion"]["model_id"]
-        with patch("sif.cli.commands.models.ModelDownloader") as mock_cls:
-            mock_cls.return_value.download.return_value = Path("/cache/qe")
-            result = _invoke(["models", "pull", "query_expansion"])
-
-        assert result.exit_code == 0, result.output
-        assert mock_cls.return_value.download.call_args.args[0] == expected
-
     def test_owner_name_modelscope_id_is_accepted(self) -> None:
         with patch("sif.cli.commands.models.ModelDownloader") as mock_cls:
             mock_cls.return_value.download.return_value = Path("/cache/custom")
@@ -96,7 +86,6 @@ class TestModelsPull:
         assert "Unknown model target 'not-a-model'" in result.output
         assert "embedding" in result.output
         assert "reranker" in result.output
-        assert "query_expansion" in result.output
         assert "owner/name" in result.output
 
     def test_force_is_forwarded(self) -> None:

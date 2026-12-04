@@ -54,11 +54,6 @@ _DEFAULT_MODELS = types.MappingProxyType(
             "description": "Qwen3 0.6B reranking model",
             "revision": "master",
         },
-        "query_expansion": {
-            "model_id": "qwen/Qwen2.5-0.5B-Instruct",
-            "description": "Query expansion model",
-            "revision": "master",
-        },
     }
 )
 
@@ -518,15 +513,6 @@ class ModelDownloader:
     ) -> Path:
         """Download the reranker model, using the registry default when omitted."""
         resolved = model_id or self.DEFAULT_MODELS["reranker"]["model_id"]
-        return self.download(resolved, force=force)
-
-    def download_query_expansion_model(
-        self,
-        model_id: str | None = None,
-        force: bool = False,
-    ) -> Path:
-        """Download the query expansion model, using the registry default when omitted."""
-        resolved = model_id or self.DEFAULT_MODELS["query_expansion"]["model_id"]
         return self.download(resolved, force=force)
 
     def get_model_info(self, model_id: str) -> dict:
