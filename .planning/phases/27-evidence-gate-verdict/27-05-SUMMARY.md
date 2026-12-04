@@ -114,6 +114,8 @@ status: complete
 
 **The Phase 27 keep-default verdict, its four-arm and personal-track evidence, the non-transferable paper-numbers and LFM license declarations, and a zero-change gate record now live in the user docs and project records.**
 
+> **Superseded (2026-12-04):** the personal-corpus numbers this file records are the 2026-12-01 measurement. See *Regeneration Note (2026-12-04, evidence regeneration)* at the end of this file and read current values from `bench/anchor-verdict.json`.
+
 ## Performance
 
 - **Duration:** 7 min
@@ -213,3 +215,16 @@ None - no external service configuration required.
 - `.planning/phases/27-evidence-gate-verdict/27-VALIDATION.md` - FOUND (Manual-Only results, Sign-Off checked)
 - Commit `8a448ced` - FOUND (ancestor of HEAD)
 - Commit `57886fbb` - FOUND (ancestor of HEAD)
+
+## Regeneration Note (2026-12-04, evidence regeneration)
+
+Every personal-corpus number this file records was measured on 2026-12-01 and is superseded by the 2026-12-04 regeneration, which ran with the post-fix-round-3 instrument. Three things explain the move: the instrument itself changed in code-review fix round 3; the 2026-12-01 scratch DB and saved run no longer existed, so the personal track was re-run in full with --run-stages instead of being replayed (the whole `.planning/tmp/phase-27` scratch directory is gone, so all 5341 documents were re-collected, re-indexed and re-embedded); and the approved corpus content changed since 2026-12-01 (the fingerprint hashes `path + checksum + size` and carries no mtime, so the difference is content, not a touch).
+
+- Held-out: N=105, mean delta -0.003665 (replaces N=114 / 0.0 in Accomplishments and Decisions Made above).
+- Tuning: N=93, mean -0.004631 (replaces 83 / -0.007695 above).
+- `corpus.fingerprint`: `3a54adb528b4d8bc` (replaces `ac774aa32bb394d2` above).
+- Artifact `content_sha256` prefix: `e23c048e6863` (replaces `a672bc864453` above).
+- `reproducibility.instrument_sha256` prefix: `8bf3874120` (replaces `261fb0575682` above).
+
+The verdict is unchanged: `keep-default` / `sufficient` / `defaults_changed=false` with the same four rejection reasons, so nothing this plan argued changes. The Phase 27 section of `docs/benchmarking.md` has already been synced to the regenerated numbers, so read numbers from that section and from `bench/anchor-verdict.json` (and `27-VERDICT.md`), never from the older values in the body of this file. The wording of this note follows `27-UAT.md`'s `Evidence regeneration note (2026-12-04)`.
+
