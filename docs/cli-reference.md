@@ -17,7 +17,7 @@ These options can be used with any command:
 
 ```
 sif
-├── models          Download and inspect embedding, reranker, and query-expansion models.
+├── models          Download and inspect embedding and reranker models.
 │   ├── pull            Download the configured or named model through the verified cache.
 │   └── status          Show configured, cached, and persisted model identity.
 ├── collection      Manage document collections.
