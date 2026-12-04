@@ -91,6 +91,8 @@ status: complete
 
 **Real personal-corpus verdict merged: keep-default / evidence sufficient at held-out N=114 (corpus fingerprint ac774aa32bb394d2), anchor vs lex 0.0 held-out and -0.007695 tuning, with no default, product or dependency change.**
 
+> **Superseded (2026-12-04):** the personal-corpus numbers in this file are the 2026-12-01 measurement. See *Regeneration Note (2026-12-04, evidence regeneration)* at the end of this file and read current values from `bench/anchor-verdict.json`.
+
 ## Performance
 
 - **Duration:** 43 min
@@ -187,3 +189,18 @@ Quick task 261201-sf4 fixed code-review findings CR-01, CR-02, WR-01, WR-03 and 
 Quick task 261201-x11 fixed code-review findings WR-02 and IN-03 in the instrument and its docs and regenerated the evidence on 2026-12-01 after the three artifacts were backed up under the gitignored scratch root, the committed track was re-run with `--force`, and this plan's saved personal run was re-merged from the scratch DB by replay only, twice, so nothing was re-indexed or re-embedded.
 
 - `reproducibility.instrument_sha256` `261fb0575682cc7bb3cc8d63e0dd616e0265608397d9a336059faf3b56e0da22` (replaces `01553d1a42b4…` in the note above); merged `content_sha256` `bbb3f31b6328f2c795f87ed0f3dae8ad3c34c50d940551a021b3dac09bdb2b54`, replacing `bf03bc91…` in the note above, with the personal block equal to the recorded one in every field except its own `latency` observations and the verdict unchanged (`keep-default`, evidence `sufficient`, `defaults_changed` false, the same four reasons).
+
+## Regeneration Note (2026-12-04, evidence regeneration)
+
+The Phase 27 evidence was regenerated on 2026-12-04 with the post-fix-round-3 instrument, and the personal-corpus numbers this file records moved. This was not a replay, and two things explain the move: the 2026-12-01 scratch DB and saved run no longer existed, so the personal track was re-run in full with --run-stages (the whole `.planning/tmp/phase-27` scratch directory, personal DB and saved run, is gone, so all 5341 documents were re-collected, re-indexed and re-embedded), and the approved corpus content changed since 2026-12-01 as well (the fingerprint hashes `path + checksum + size` and carries no mtime, so the difference is content, not a touch). The committed fixture track reproduced its earlier digest exactly.
+
+- `reproducibility.instrument_sha256`: `8bf3874120…` (replaces `261fb0575682…` in the note above) — code-review fix round 3 changed the instrument, so this regeneration cannot share a digest with the 2026-12-01 one.
+- Personal block, still `status: ran`: `corpus.label` `ScholarCopilot-Dev`, 5341 documents, `corpus.fingerprint` `3a54adb528b4d8bc` (replaces `ac774aa32bb394d2` in Accomplishments above), `retrieval` hybrid, `top_k` 10.
+- Main pair `anchor` vs `lex`, held-out: n=105, mean delta -0.003665, 95% CI [-0.010334, 0.0], noise floor 0.009524, helped/hurt/unchanged 0/2/103 — replaces n=114, mean 0.0, CI [0.0, 0.0], floor 0.008772, 0/0/114 in Accomplishments above.
+- Main pair tuning: n=93, mean delta -0.004631, 0/1/92 — replaces n=83, mean -0.007695, 0/3/80 in Accomplishments above.
+- Main pair overall: n=198, mean delta -0.00411851 — replaces n=197, mean -0.003241858 in Accomplishments above.
+- `saved_run_sha256`: `02421baf…` (replaces `f1575c81…` in Accomplishments above); `query_set_fingerprint`: `0d60764e75777542` (replaces `305815cd13f4d0cd` in Accomplishments above).
+- Merged `content_sha256`: `e23c048e6863…` (replaces `a672bc864453…` in the note above). The committed fixture track is unchanged (`f613c5f2b514…`, CSV byte-identical).
+
+The verdict did not move: the artifact still reports `decision: keep-default`, `evidence_status: sufficient` and `defaults_changed: false`, with the same four rejection reasons (`personal_tuning_screen_failed`, `heldout_ci_includes_zero`, `heldout_mean_delta_below_epsilon`, `heldout_strictly_above_noise_floor`), and held-out N=105 still clears the `min_heldout_for_epsilon_win` floor of 101. Only the measured values moved, so the nature of what this plan delivered is unchanged. Read current values from `bench/anchor-verdict.json` and `27-VERDICT.md`; the wording of this note follows `27-UAT.md`'s `Evidence regeneration note (2026-12-04)`.
+
