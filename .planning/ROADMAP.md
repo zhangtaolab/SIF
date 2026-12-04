@@ -136,7 +136,7 @@ Full detail: `.planning/REQUIREMENTS.md` (v1.3 Requirements + Traceability)
   3. 报告产出明确的 `adopt` 或 `keep-default` verdict；只有 tuning 排名 + held-out 胜出（0.01 tie rule 且 CI 排除 0）才讨论升默认，`keep-default` 时默认检索行为与 v1.2.5 完全一致、默认值不变仍被接受为交付。
   4. 文档明确论文数值（+0.11–0.19 nDCG 等）不可迁移到个人 Markdown 笔记、必须本机实测，并记录 `LFM Open License v1.0` 约束。
 
-**Plans:** 6/6 plans complete
+**Plans:** 8/8 plans complete（6 份原计划 + 2 份 gap-closure）
 **Wave 1**
 - [x] 27-01-PLAN.md — 证据仪器 tracer：committed 轨 `lex` vs `anchor` 端到端到三份同源 artifact，再展开四臂、Recall@10、gain gap、per-leg、延迟与成本（EVL-01..05）
 
@@ -154,6 +154,12 @@ Full detail: `.planning/REQUIREMENTS.md` (v1.3 Requirements + Traceability)
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [x] 27-05-PLAN.md — verdict 定稿文档（benchmarking、search-algorithms、changelog、Key Decisions）与本地全量门禁（EVL-01..05，ROADMAP SC4）
+
+**Wave 7** *(gap closure — 2026-12-04 验证缺口 1)*
+- [ ] 27-07-PLAN.md — 把「零产品改动」证明改到阶段自己的提交边界 `8babd7a1..51529ce6^` 上，并同步 benchmarking、PROJECT.md、27-05/27-06 SUMMARY 四处陈述（EVL-05，ROADMAP SC3）
+
+**Wave 8** *(gap closure — 2026-12-04 验证缺口 2；blocked on Wave 7 对 27-05-SUMMARY.md 的改动)*
+- [ ] 27-08-PLAN.md — 给 27-04/27-05 SUMMARY 各补一条 2026-12-04 的 supersession 注记，使阶段记录与 `bench/anchor-verdict.json` 一致且不改写历史（EVL-01/03）
 
 
 ---
