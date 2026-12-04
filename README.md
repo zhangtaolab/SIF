@@ -498,6 +498,7 @@ See [docs/architecture.md](docs/architecture.md) for detailed architecture docum
 - [Architecture](docs/architecture.md) - System architecture
 - [MCP Server](docs/mcp-server.md) - MCP server documentation
 - [Search Algorithms](docs/search-algorithms.md) - Search algorithm details
+- [Anchor Models and Evaluation](docs/anchor-models-and-evaluation.md) - Rule-vs-anchor evidence and generator selection
 - [Anchor Generator Validation](docs/anchor-generator-validation.md) - Real GGUF anchor-generator run and limitations
 - [Benchmarking](docs/benchmarking.md) - Search quality evaluation and fusion sweeps
 - [Data Models](docs/models.md) - Domain model reference

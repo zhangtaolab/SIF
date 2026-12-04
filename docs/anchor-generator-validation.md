@@ -1,7 +1,9 @@
 # Anchor Generator Validation
 
 This page records a real, local end-to-end run of the experimental anchor
-generator. It is a smoke test of the GGUF path — not a relevance benchmark and
+generator. For the rule-vs-anchor evaluation and how to choose between the
+rule, QMD, LFM3, and OpenAI-compatible backends, see
+[Anchor Models and Evaluation](anchor-models-and-evaluation.md). It is a smoke test of the GGUF path — not a relevance benchmark and
 not a default change. The rule backend remains the shipped default; the Phase 27
 evidence for rule anchors is separate (see [Benchmarking](benchmarking.md#anchor-four-arm-evidence-gate-phase-27)).
 

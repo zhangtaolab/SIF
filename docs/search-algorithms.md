@@ -323,7 +323,9 @@ load or download a model.
   anchors are sent to that base URL, and enabling it prints a one-time
   disclosure on stderr.
 
-See [Anchor Generator Validation](anchor-generator-validation.md) for a real
+See [Anchor Models and Evaluation](anchor-models-and-evaluation.md) for the
+rule-vs-anchor numbers and how to choose a generator, and
+[Anchor Generator Validation](anchor-generator-validation.md) for a real
 local GGUF run (`llama-cpp-python` 0.3.38 with a 1.7B query-expansion model),
 the two defects it found and fixed (an empty chat-template stop and
 `<think>`-style markup tokens), and the LFM3 dependency caveat.

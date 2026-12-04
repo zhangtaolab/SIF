@@ -101,6 +101,7 @@ nav:
     - MCP Server: mcp-server.md
     - Development: development.md
     - Testing: testing.md
+    - Anchor Models and Evaluation: anchor-models-and-evaluation.md
     - Anchor Generator Validation: anchor-generator-validation.md
     - Contributing: contributing.md
   - About:
