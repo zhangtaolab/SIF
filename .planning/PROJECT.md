@@ -8,9 +8,15 @@ DocSift 是 [qmd](https://github.com/tobi/qmd) 的 Python 重构版本，一个�
 
 用户可以在自己的笔记和文档库中，用自然语言快速、准确地找到需要的信息——无论关键词是否匹配。
 
-## Current Milestone: v1.3 Anchor-Augmented Retrieval Evidence
+## Current State
 
-**Status（2026-12-01）:** Phases 25–27 全部验证通过（`passed`），verdict 为 `keep-default`；里程碑尚未 ship、未归档（`/gsd-complete-milestone v1.3` 待 owner 决定）。
+**Shipped:** v1.3 Anchor-Augmented Retrieval Evidence（2026-12-05）。Phases 25–27 全部 `passed`；里程碑审计 `tech_debt`（21/21 需求满足，无阻塞项）；`anchor:` 检索臂默认关闭，SIF 自己的 held-out 证据（personal 轨，N=105）判定 `keep-default` / `sufficient`，`defaults_changed=false`；无新增 runtime 依赖，MCP schema 未动。归档：`.planning/milestones/v1.3-*`。
+
+## Next Milestone Goals
+
+- （未定）下一个里程碑通过 `/gsd-new-milestone` 启动：先做需求问答，再出 ROADMAP。候选方向记录在 Backlog 与 Deferred Items：Web UI（v1.3 明确推迟到 v1.4）、`ty check src/sif` 的 14 条库类型诊断清理、`27-REVIEW-DISPOSITION.md` 中 6 条 Info 级发现、EVL-02 的 Recall@10 是否进入 `sif bench` / `sif eval` 报告。
+
+## Milestone v1.3: Anchor-Augmented Retrieval Evidence（已发布 2026-12-05）
 
 **Goal:** 在不破坏 CLI / MCP / 默认检索行为与 local-first 约束的前提下，新增默认关闭、可缓存、可证伪的 `anchor:` 检索臂，并由 SIF 自己的 held-out 证据决定是否升默认。
 
@@ -79,6 +85,8 @@ DocSift 是 [qmd](https://github.com/tobi/qmd) 的 Python 重构版本，一个�
 - bench 基准集扩充（为全部调优提供量化依据）
 
 ## Requirements
+
+> v1.3 的需求清单与追溯表已归档到 `.planning/milestones/v1.3-REQUIREMENTS.md`；下个里程碑的 REQUIREMENTS.md 由 `/gsd-new-milestone` 重新生成。
 
 ### Validated
 

@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v1.3
 milestone_name: Anchor-Augmented Retrieval Evidence (Phases 25-27) — IN PROGRESS (started 2026-11-27)</summary>
-current_phase: 27
-current_phase_name: Evidence Gate & Verdict
-status: completed
+status: Awaiting next milestone
 stopped_at: "Phase 27 evidence regenerated with the post-fix-round-3 instrument (2026-12-04): committed track re-run with --force — instrument_sha256 8bf3874120… equals scripts/four_arm_eval.py, two independent runs share content_sha256 f613c5f2b514…, CSV byte-identical, adequacy preflight passed n=36 mean 0.127246; personal track re-run with --run-stages on the operator-approved corpus root ScholarCopilot-Dev because the 2026-12-01 scratch DB and saved run no longer existed. The corpus content changed since 2026-12-01 (fingerprint ac774aa32bb394d2 → 3a54adb528b4d8bc, still 5341 documents), so the personal block now reads held-out N=105 mean delta -0.003665, tuning N=93 / -0.004631; verdict unchanged (keep-default / sufficient / defaults_changed false, same four reasons). docs/benchmarking.md, PROJECT.md and STATE.md were synced to the regenerated numbers. Next: /gsd-secure-phase 27, /gsd-validate-phase 27, then /gsd-execute-phase 27 and stop after the verifier report; 27-VERIFICATION.md and 27-UAT.md still cite the 2026-12-01 numbers and need regenerating, not hand-editing. Nothing is pushed."
-last_updated: "2026-12-04T12:25:46Z"
-last_activity: 2026-12-04
-last_activity_desc: Regenerated the Phase 27 evidence trio with the current instrument (committed re-run plus a full personal re-run on the changed corpus); verdict unchanged, docs synced
-state_head: f1f3c717
+last_updated: "2026-12-05T04:21:07.680Z"
+last_activity: 2026-12-05
+last_activity_desc: Milestone v1.3 completed and archived
+state_head: 875f23095ff9e4f9cd2eda92c6bba40c3fad7ef9
 progress:
   total_phases: 3
   completed_phases: 3
-  total_plans: 12
-  completed_plans: 12
+  total_plans: 14
+  completed_plans: 14
+current_phase: 27
+current_phase_name: Evidence Gate & Verdict
 ---
 
 # DocSift — Project State
@@ -30,11 +30,10 @@ progress:
 
 ## Current Position
 
-Phase: 27 (Evidence Gate & Verdict)
-Plan: 6 of 6 complete — this is the last phase of v1.3
-Status: All phases of v1.3 complete; the Phase 27 evidence was regenerated on 2026-12-04 with the post-fix-round-3 instrument (committed re-run plus a full personal re-run on the changed corpus). `27-VERIFICATION.md` and `27-UAT.md` still carry the 2026-12-01 numbers, so the gates must regenerate them. Prior state — Phase 27 was stale after code-review fix round 3: all 9 warning findings were fixed (`0808f59d..6120a261`, 11 new tests, full suite 3496 passed / 1 skipped at 95.16%, `a6929d3b` fix report, `d6427e08` disposition). The instrument changed, so the committed artifact's `instrument_sha256` and `27-VERIFICATION.md` must be regenerated and re-verified before `/gsd-complete-milestone v1.3`; 6 Info-tier findings remain open by scope. Nothing after `7a43183d` is pushed.
-Last activity: 2026-12-04 - Regenerated the Phase 27 evidence trio with the current instrument (`8bf3874120…`): adequacy preflight passed, two independent committed runs shared `content_sha256 f613c5f2b514…`, the formal committed run wrote the artifact/CSV/report, and the personal track was re-run in full (`--run-stages`) because the 2026-12-01 scratch DB and saved run were gone. The approved corpus content changed since 2026-12-01 (`ac774aa32bb394d2` → `3a54adb528b4d8bc`, still 5341 documents), so the personal block now reads held-out N=105 / mean delta -0.003665 and tuning N=93 / -0.004631; the verdict is unchanged (`keep-default` / `sufficient` / `defaults_changed=false`, same four reasons). `docs/benchmarking.md`, `PROJECT.md` and this file were synced to the regenerated numbers. Before that, 2026-12-03 - Completed quick task 261203-d01: Fix GitHub issue #9 (query `--json` exposes a per-result `route` and fills `scores` on single-leg routes; `score` values unchanged) and quick task 261203-bkr: Fix GitHub issue #8: never treat an unreadable or empty collection scan as mass deletion (scanner reports unreadable dirs, empty-scan guard, drift parity, `--allow-empty-scan`). Before that, 2026-12-02 - `/gsd-code-review 27 --fix`: all 9 warning findings fixed atomically (`0808f59d` WR-04 … `6120a261` WR-13; 11 new tests), scoped battery 70 passed, full suite 3496 passed / 1 skipped / 95.16%, ruff/format clean; fix report `a6929d3b`, disposition reconciled to 6 open (Info only) in `d6427e08`. The instrument digest moved `261fb0575682…` → `8bf3874120ce…`, so the committed evidence and `27-VERIFICATION.md` are stale and need the documented regeneration (committed track + personal replay) and a verifier re-run. Before that, 2026-12-02 - `/gsd-execute-phase 27` re-verified Phase 27 `passed` 12/12 (`7567801e`). 2026-12-01 - `/gsd-verify-work 27`: Claude-run UAT (36/36), verification canonicalized to `passed`, Phase 27 marked complete in ROADMAP.md.
-
+Phase: Milestone v1.3 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-05 — Milestone v1.3 completed and archived
 
 ## Performance Metrics
 
@@ -542,12 +541,5 @@ Resume file: None
 
 ## Operator Next Steps
 
-- Decide how to close v1.3. All three phases are verified `passed` and Phase 27 is marked complete in ROADMAP.md. `/gsd-complete-milestone v1.3` archives the milestone irreversibly (ROADMAP and REQUIREMENTS archives, phase directories moved, a release-tag step), and its pre-close audit will see `27-VERIFICATION.md` as `stale` until it is re-verified (`26-VERIFICATION.md` was re-verified on 2026-12-02). The v1.2 precedent pushed, shipped (`/gsd-ship`: PR `dev` → `main`, tag, publish) and archived afterwards.
-- 可重开的两行：`27-UAT.md` 的 test 1 与 test 2（personal 轨出处）由 Claude 依据记录在案的 owner 决定关闭（方案 A：语料根目录名 `ScholarCopilot-Dev`，解释器 `SIF/.venv/bin/python`）。如果那不是你批准的语料或解释器，重开这两行，Phase 27 的完成状态随之作废。
-- Re-verify Phase 27 before the close, in a fresh session and with fixes done first. `27-SECURITY.md` and `27-VALIDATION.md` still cite the superseded digests and the pre-fix line numbers, so refresh them first (`/gsd-secure-phase 27`, then `/gsd-validate-phase 27`; they can make the report stale, which is why they go before the verifier), then `/gsd-execute-phase 27` (stale on five covered files changed by quick task 261201-x11). Stop after the verifier writes the report: STATE is already at all phases complete, so the transition must not run again. Phase 26 was re-verified on 2026-12-02 (`8b564f85`, `passed` 7/7) and stays fresh unless one of its covered files changes; `docs/changelog.md` is covered by both phases.
-- Unpushed: every commit on `dev` after `7a43183d` (the 27-04 pair, quick tasks 261201-gag, 261201-sf4 and 261201-x11, the 27-05 commits, the Nyquist tests, the gate records, the UAT and the transition records, and the Phase 26 re-verification records `0c6d32a5` to `8b564f85`). Pushing starts the 6-cell Test Matrix; the instrument as of `969f7c07` and its 59-test file have no CI run yet.
-- Optional decision on `26-VERIFICATION.md`: truth 7 (the 26-04 local quality gate) lists `ty check src/sif`, which reports 14 diagnostics on this machine, all in `src/sif/embedding/embedder.py` and `src/sif/search/rerank.py` (both byte-identical to v1.2.5). The verifier marked the truth VERIFIED and recorded an advisory, relying on the 2026-12-01 decision that gates 27-05's ty against a baseline. To put that acceptance on Phase 26's own record, add a second `overrides:` entry; if it is not accepted, the truth is a gap. The report's covered set has 39 files, one fewer than before (`tests/test_ci_workflows.py` is no longer covered).
-- Do not run the code-review disposition builder on Phase 26 again unless `26-REVIEW.md` is first regenerated by `gsd-code-reviewer`: it reads only the reviewer agent's heading format, and on 2026-12-02 it rewrote the hand-shaped `26-REVIEW-DISPOSITION.md` to `total: 0` and dropped its Notes (`d8cda48c`, restored in `13bf1b04`).
-- 12 review findings stay `open` in `27-REVIEW-DISPOSITION.md` (7 warning, 5 info, 0 critical) after quick task 261201-x11 fixed WR-02 and IN-03; among the open ones is WR-04 (Windows paths not redacted; T-27-11 open at medium): decide whether they go to v1.4 or a follow-up task.
-- ty debt: 27-05's ty gate compares against the 14-diagnostic baseline (operator decision, 2026-12-01). Clear the debt with a follow-up task after Phase 27; see Deferred Items.
-- Optional: `/gsd-secure-phase 25` — the one v1.3 audit item still open (no `25-SECURITY.md` exists). `/gsd-validate-phase 25` and `/gsd-validate-phase 26` were run on 2026-11-30 (25: PARTIAL by the owner's choice, 26: COMPLIANT)
+
+- Start the next milestone with /gsd-new-milestone
