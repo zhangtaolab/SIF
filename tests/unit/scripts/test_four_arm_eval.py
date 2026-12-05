@@ -24,6 +24,20 @@ from types import SimpleNamespace
 from typing import Any
 
 import click
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _phase_file(phase_dir: str, rel: str) -> Path:
+    """Resolve a phase artifact from the live tree or, once shipped, its archive.
+
+    The v1.3 phase directories move to .planning/milestones/v1.3-phases/ when the
+    milestone is archived; the evidence itself is unchanged by the move.
+    """
+    live = REPO_ROOT / ".planning" / "phases" / phase_dir / rel
+    if live.exists():
+        return live
+    return REPO_ROOT / ".planning" / "milestones" / "v1.3-phases" / phase_dir / rel
 import pytest
 
 import sif.cli.commands.eval as sif_eval
@@ -469,7 +483,8 @@ def test_tuning_adequacy_matches_the_phase_26_signal():
     assert adequacy["hurt"] == 0
     assert adequacy["unchanged"] == 30
     assert adequacy["heldout_read"] is False
-    phase25 = json.loads(four_arm_eval.PHASE25_VERDICT_PATH.read_text(encoding="utf-8"))
+    phase25_path = _phase_file("25-contract-freeze-feasibility-spike", "bench/spike-verdict.json")
+    phase25 = json.loads(phase25_path.read_text(encoding="utf-8"))
     assert adequacy["phase25_reference_delta"] == phase25["delta"]["mean"]
 
     assert four_arm_eval.adequacy_passed({"mean_delta": 0.1, "helped": 2, "hurt": 0}) is True
@@ -660,16 +675,19 @@ def test_committed_artifact_matches_its_recorded_digest_limitation_and_csv():
     legitimately stales it until the committed evidence is regenerated, and that
     regeneration is a documented operator step, not a unit-test side effect.
     """
-    assert four_arm_eval.ARTIFACT_PATH.is_file()
-    loaded = json.loads(four_arm_eval.ARTIFACT_PATH.read_text(encoding="utf-8"))
+    artifact_path = _phase_file("27-evidence-gate-verdict", "bench/anchor-verdict.json")
+    csv_path = _phase_file("27-evidence-gate-verdict", "bench/four-arm-delta.csv")
+    assert artifact_path.is_file()
+    loaded = json.loads(artifact_path.read_text(encoding="utf-8"))
     assert four_arm_eval.content_digest(loaded) == loaded["reproducibility"]["content_sha256"]
 
     committed = loaded["tracks"]["committed_fixture"]
     assert loaded["limitation"] == four_arm_eval.build_limitation(committed["queries"]["heldout"])
-    assert four_arm_eval.render_csv(committed["rows"]) == four_arm_eval.CSV_PATH.read_text(
+    assert four_arm_eval.render_csv(committed["rows"]) == csv_path.read_text(
         encoding="utf-8"
     )
-    assert loaded["limitation"] in four_arm_eval.REPORT_PATH.read_text(encoding="utf-8")
+    report_path = _phase_file("27-evidence-gate-verdict", "27-VERDICT.md")
+    assert loaded["limitation"] in report_path.read_text(encoding="utf-8")
 
 
 def test_personal_latency_never_enters_the_content_digest(committed_artifact):

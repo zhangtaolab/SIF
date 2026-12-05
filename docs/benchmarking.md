@@ -366,7 +366,7 @@ The measurement is hardware- and version-dependent manual evidence, never a CI g
 
 **Decision: keep-default - no default changed.** Evidence status: `sufficient`. The artifact's rejection reasons, verbatim: `personal_tuning_screen_failed`, `heldout_ci_includes_zero`, `heldout_mean_delta_below_epsilon`, `heldout_not_strictly_above_noise_floor`.
 
-This section reports the Phase 27 four-arm evaluation of the anchor arm described in [Search Algorithms](search-algorithms.md#anchor-expansion-experimental-opt-in). The runbook injects four arms through the existing search entry point — `lex` (BM25 leg, no vector, no anchors), `anchor` (BM25 leg with zero-model rule anchors), `hybrid` (the shipped default: BM25 + vector fused by RRF), and `hybrid+anchor` (the default with anchors injected into the BM25 leg) — plus a fifth `vec:`+anchor diagnostic arm, and grades all of them on the same query set. Every number below comes from `.planning/phases/27-evidence-gate-verdict/bench/anchor-verdict.json`; that file is authoritative and the CSV and report beside it are generated from it.
+This section reports the Phase 27 four-arm evaluation of the anchor arm described in [Search Algorithms](search-algorithms.md#anchor-expansion-experimental-opt-in). The runbook injects four arms through the existing search entry point — `lex` (BM25 leg, no vector, no anchors), `anchor` (BM25 leg with zero-model rule anchors), `hybrid` (the shipped default: BM25 + vector fused by RRF), and `hybrid+anchor` (the default with anchors injected into the BM25 leg) — plus a fifth `vec:`+anchor diagnostic arm, and grades all of them on the same query set. Every number below comes from `.planning/milestones/v1.3-phases/27-evidence-gate-verdict/bench/anchor-verdict.json`; that file is authoritative and the CSV and report beside it are generated from it.
 
 ### Verdict track
 
@@ -454,7 +454,7 @@ The shipped default arm is unchanged. On held-out it reproduces the committed sn
 | nDCG@10 | 0.812016 | 0.812016 | 0.000000 |
 | Hit@10 | 0.850000 | 0.850000 | 0.000000 |
 
-The snapshot is `tests/fixtures/bench/heldout_defaults.json`, compared at tolerance `1e-9`. `bench/b0.json` is a BM25-only saved run, not the default baseline, and is not used for this comparison. At the contract layer the freeze holds: the 9 MCP frozen paths are zero-diff from `v1.2.5`, the MCP contract tests report `13 passed`, and `pyproject.toml` and `uv.lock` differ from `v1.2.5` only by the owner-approved Python 3.10 removal (`8babd7a1`). The zero-change proof is measured at this phase's own commit boundary: `git diff --exit-code 8babd7a1..51529ce6^ -- pyproject.toml uv.lock src` is empty, where `51529ce6` is the v1.3.0 release version bump (it touches only release metadata and `src/sif/_version.py`). Every later `src/` change belongs to the owner-approved 1.3.1-1.3.4 releases and quick tasks, and none of them is a Phase 27 commit, so the statement stays true and verifiable at any `HEAD`. The audit record for this scoping is T-27-17 in `.planning/phases/27-evidence-gate-verdict/27-SECURITY.md`.
+The snapshot is `tests/fixtures/bench/heldout_defaults.json`, compared at tolerance `1e-9`. `bench/b0.json` is a BM25-only saved run, not the default baseline, and is not used for this comparison. At the contract layer the freeze holds: the 9 MCP frozen paths are zero-diff from `v1.2.5`, the MCP contract tests report `13 passed`, and `pyproject.toml` and `uv.lock` differ from `v1.2.5` only by the owner-approved Python 3.10 removal (`8babd7a1`). The zero-change proof is measured at this phase's own commit boundary: `git diff --exit-code 8babd7a1..51529ce6^ -- pyproject.toml uv.lock src` is empty, where `51529ce6` is the v1.3.0 release version bump (it touches only release metadata and `src/sif/_version.py`). Every later `src/` change belongs to the owner-approved 1.3.1-1.3.4 releases and quick tasks, and none of them is a Phase 27 commit, so the statement stays true and verifiable at any `HEAD`. The audit record for this scoping is T-27-17 in `.planning/milestones/v1.3-phases/27-evidence-gate-verdict/27-SECURITY.md`.
 
 ### Personal-corpus track
 
@@ -508,7 +508,7 @@ The LFM3 GGUF is not bundled in the wheel or sdist and is never downloaded autom
 {interpreter} scripts/four_arm_eval.py --track personal --run-stages --corpus {root}
 ```
 
-Exit code 3 means the evidence is insufficient (the committed fixture alone, or a personal run below the held-out floor); it is the expected outcome for the committed track and is not an error. Artifacts above live under `.planning/phases/27-evidence-gate-verdict/`. Without `--out-dir`, this command targets the committed evidence and is refused with exit 2 unless `--force` is passed; the fresh `--out-dir` above keeps the rerun away from it.
+Exit code 3 means the evidence is insufficient (the committed fixture alone, or a personal run below the held-out floor); it is the expected outcome for the committed track and is not an error. Artifacts above live under `.planning/milestones/v1.3-phases/27-evidence-gate-verdict/`. Without `--out-dir`, this command targets the committed evidence and is refused with exit 2 unless `--force` is passed; the fresh `--out-dir` above keeps the rerun away from it.
 
 ## Commands and Reproduction
 

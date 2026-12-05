@@ -52,7 +52,7 @@ tuning set and -0.003515 on the personal held-out set. The verdict is **`keep-de
 `sufficient`; rule anchors remain an opt-in experiment. Every rule-arm run
 reports `generator_calls = 0` and `cache_hits = 0`.
 
-Full artifact: `.planning/phases/27-evidence-gate-verdict/bench/anchor-verdict.json`
+Full artifact: `.planning/milestones/v1.3-phases/27-evidence-gate-verdict/bench/anchor-verdict.json`
 and [Benchmarking](benchmarking.md#anchor-four-arm-evidence-gate-phase-27).
 
 ## Generator choices
