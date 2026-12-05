@@ -24,20 +24,6 @@ from types import SimpleNamespace
 from typing import Any
 
 import click
-
-REPO_ROOT = Path(__file__).resolve().parents[3]
-
-
-def _phase_file(phase_dir: str, rel: str) -> Path:
-    """Resolve a phase artifact from the live tree or, once shipped, its archive.
-
-    The v1.3 phase directories move to .planning/milestones/v1.3-phases/ when the
-    milestone is archived; the evidence itself is unchanged by the move.
-    """
-    live = REPO_ROOT / ".planning" / "phases" / phase_dir / rel
-    if live.exists():
-        return live
-    return REPO_ROOT / ".planning" / "milestones" / "v1.3-phases" / phase_dir / rel
 import pytest
 
 import sif.cli.commands.eval as sif_eval
@@ -57,6 +43,19 @@ from sif.search.personal_bench import (
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS_DIR = REPO_ROOT / "scripts"
+
+
+def _phase_file(phase_dir: str, rel: str) -> Path:
+    """Resolve a phase artifact from the live tree or, once shipped, its archive.
+
+    The v1.3 phase directories move to .planning/milestones/v1.3-phases/ when the
+    milestone is archived; the evidence itself is unchanged by the move.
+    """
+    live = REPO_ROOT / ".planning" / "phases" / phase_dir / rel
+    if live.exists():
+        return live
+    return REPO_ROOT / ".planning" / "milestones" / "v1.3-phases" / phase_dir / rel
+
 
 ARM_NAMES = {"lex", "anchor", "hybrid", "hybrid+anchor", "vec+anchor"}
 SNAPSHOT_SHA256 = "c1777d192284b27eb5e4cbc19459fb7a6e121e18564cc6b7e8d79df7b705db1b"
@@ -683,9 +682,7 @@ def test_committed_artifact_matches_its_recorded_digest_limitation_and_csv():
 
     committed = loaded["tracks"]["committed_fixture"]
     assert loaded["limitation"] == four_arm_eval.build_limitation(committed["queries"]["heldout"])
-    assert four_arm_eval.render_csv(committed["rows"]) == csv_path.read_text(
-        encoding="utf-8"
-    )
+    assert four_arm_eval.render_csv(committed["rows"]) == csv_path.read_text(encoding="utf-8")
     report_path = _phase_file("27-evidence-gate-verdict", "27-VERDICT.md")
     assert loaded["limitation"] in report_path.read_text(encoding="utf-8")
 
