@@ -100,7 +100,7 @@ Full detail: `.planning/REQUIREMENTS.md` (v1.3 Requirements + Traceability)
 
 ### Phase 26: Anchor Arm + Deterministic Cache
 
-> **2026-12-04 — SC1 superseded clause:** SC1 的「关闭 flag 时行为与 v1.2.5 逐字节一致 / `SearchResult.to_dict()` 键集不变」在 `4761d3c8^` 及之前成立，自 issue #9 修复（quick `261203-d01`，2026-12-03，`4761d3c8` + `c8f40ed7`）起被输出 schema 演进取代——每个结果新增 `route` 维、单腿路由填充 `scores[bm25_score]`。锚点契约仍成立：锚点不引入任何输出键、`--explain` 仍只走 stderr、既有 score 值向后兼容。由 owner 以 override 接受，见 `26-VERIFICATION.md` override 2。
+> **2026-12-04 — SC1 superseded clause:** SC1 的「关闭 flag 时行为与 v1.2.5 逐字节一致 / `SearchResult.to_dict()` 键集不变」在 `4761d3c8^` 及之前成立，自 issue #9 修复（quick `261203-d01`，2026-12-03，`4761d3c8` + `c8f40ed7`）起被输出 schema 演进取代——`--json` 的每个结果新增 `route` 键、单腿路由填充 `scores[bm25_score]`（CSV/MD/XML 用固定列，不受影响）。锚点契约仍成立：锚点不引入任何输出键、`--explain` 仍只走 stderr、既有 score 值向后兼容。由 owner 以 override 接受，见 `26-VERIFICATION.md` override 2。
 
 **Requirements**: ANC-01, ANC-02, ANC-03, ANC-04, ANC-05, GEN-01, GEN-02, GEN-03, GEN-04, CTR-03, CTR-04
 

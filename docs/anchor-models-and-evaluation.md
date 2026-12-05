@@ -40,13 +40,15 @@ N=20; this track is a reproducible comparison, not the decision track.
 
 ### Personal corpus (decision track)
 
+> **Regenerated 2026-12-04.** These numbers come from the artifact re-generated with instrument `8bf3874120…` (review fix round 3). The approved corpus content changed since the 2026-12-01 run (fingerprint `ac774aa32bb394d2` → `3a54adb528b4d8bc`, still 5341 documents), and the 2026-12-01 scratch DB and saved run were gone, so the track was re-run in full: held-out N 114 → 105 and the mean delta moved from 0.000000 to -0.003665. The verdict did not move — `keep-default` / `sufficient`, same four rejection reasons. The 2026-12-01 figures are kept in the phase SUMMARYs.
+
 | Split | N | lex → anchor | Mean delta | 95% CI | 1/N floor | helped/hurt/unchanged | Winner |
 |-------|---|--------------|-----------:|--------|-----------|-----------------------|--------|
-| tuning | 83 | 0.755034 → 0.747340 | -0.007695 | [-0.018646, 0.000000] | 0.012048 | 0 / 3 / 80 | no |
-| held-out | 114 | 0.794891 → 0.794891 | 0.000000 | [0.000000, 0.000000] | 0.008772 | 0 / 0 / 114 | no |
+| tuning | 93 | 0.747208 → 0.742577 | -0.004631 | [-0.013893, 0.000000] | 0.010753 | 0 / 1 / 92 | no |
+| held-out | 105 | 0.747932 → 0.744267 | -0.003665 | [-0.010334, 0.000000] | 0.009524 | 0 / 2 / 103 | no |
 
-The auxiliary `hybrid+anchor` vs `hybrid` pair is also 0.000000 on the personal
-held-out set. The verdict is **`keep-default`** with evidence status
+The auxiliary `hybrid+anchor` vs `hybrid` pair is 0.000000 on the personal
+tuning set and -0.003515 on the personal held-out set. The verdict is **`keep-default`** with evidence status
 `sufficient`; rule anchors remain an opt-in experiment. Every rule-arm run
 reports `generator_calls = 0` and `cache_hits = 0`.
 
