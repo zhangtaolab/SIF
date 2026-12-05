@@ -368,7 +368,7 @@ sif --help
 
 Expected output:
 ```
-sif, version 1.3.4
+sif, version 1.3.5
 
 Usage: sif [OPTIONS] COMMAND [ARGS]...
 

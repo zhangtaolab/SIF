@@ -35,6 +35,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - N/A
 
+## [1.3.5] - 2026-12-05
+
+### Changed
+- Phase 27 anchor evidence regenerated with the post-fix-round-3 instrument. The personal-corpus track was re-run on the approved corpus after its content changed: held-out N=105, mean delta -0.003665, fingerprint `3a54adb528b4d8bc`. The verdict is unchanged: `keep-default` with `evidence_status: sufficient` and `defaults_changed: false`.
+- `docs/benchmarking.md`, `docs/anchor-models-and-evaluation.md` and the project records quote the regenerated numbers, and the zero-change proof is measured over the closed range `8babd7a1..51529ce6^`.
+- The v1.3 milestone is archived; its requirements moved to `.planning/milestones/v1.3-REQUIREMENTS.md`.
+
+### Fixed
+- The Phase 26 record over-stated the effect of the `route` field added by issue #9: only `--json` gains it, while CSV, Markdown and XML keep their fixed columns.
+
 ## [1.3.4] - 2026-12-04
 
 ### Added
@@ -364,7 +374,8 @@ Thanks to all contributors who have helped shape SIF!
 
 ---
 
-[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.3.4...HEAD
+[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.3.5...HEAD
+[1.3.5]: https://github.com/zhangtaolab/sif/compare/v1.3.4...v1.3.5
 [1.3.4]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.4
 [1.3.3]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.3
 [1.3.2]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.2
