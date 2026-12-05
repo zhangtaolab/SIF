@@ -20,9 +20,9 @@
     }
   ],
   "next": {
-    "command": "/gsd-resume-work",
-    "label": "Resume work",
-    "reason": "Work is paused — pick up where you left off"
+    "command": "/gsd-progress",
+    "label": "Show progress",
+    "reason": "Unsure of state — showing progress"
   },
-  "updated_at": "2026-12-01T15:14:35.756Z"
+  "updated_at": "2026-12-05T04:21:07.698Z"
 }
