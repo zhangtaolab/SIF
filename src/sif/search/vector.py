@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Generator
+from contextlib import contextmanager
 from math import ceil
 
 from sif.core.models import SearchOptions, SearchResult
@@ -61,6 +63,12 @@ class VectorSearcher:
         # databases before create_all) every shadow statement below is a
         # no-op, exactly like the ``_vec_available`` degradation.
         self._shadow_available = self._check_shadow_table()
+        # Opt-in bulk-deletion cache (scoped by enable/disable or bulk_delete_scope):
+        # maps document_id -> set(embedding_id) so repeated per-document purges in
+        # one pass delete by primary key instead of full-scanning vec0 metadata.
+        # vec0 enforces embedding_id uniqueness even under INSERT OR REPLACE, so
+        # an embedding_id never changes its owning document_id once written.
+        self._bulk_ids_by_doc: dict[str, set[str]] | None = None
 
     def _check_vec_extension(self) -> bool:
         """Check if sqlite-vec extension is available."""
@@ -380,6 +388,7 @@ class VectorSearcher:
             """,
             (embedding_id, document_id, chunk_id, embedding_str),
         )
+        self._record_bulk_insert(document_id, embedding_id)
         if self._shadow_available:
             self.db.execute(_SHADOW_INSERT_SQL, (document_id,))
 
@@ -405,18 +414,77 @@ class VectorSearcher:
             """,
             rows,
         )
+        if self._bulk_ids_by_doc is not None:
+            for item in items:
+                self._record_bulk_insert(item[1], item[0])
         if self._shadow_available:
             document_ids = sorted({item[1] for item in items})
             self.db.executemany(_SHADOW_INSERT_SQL, [(doc_id,) for doc_id in document_ids])
 
+    def enable_bulk_deletes(self) -> None:
+        """Preload ``document_id -> embedding_id`` ownership for one bulk pass.
+
+        ``vec0`` metadata columns (``document_id``, ``chunk_id``) carry no index,
+        so every ``DELETE ... WHERE document_id = ?`` scans the whole vector
+        table. In a bulk pass (re-embedding thousands of documents, updating or
+        sweeping many files) that is quadratic. Preloading once and then
+        deleting by ``embedding_id`` primary key makes each purge proportional
+        to that document's own embeddings. Writes made through this
+        ``VectorSearcher`` instance keep the cache current while enabled.
+
+        Callers must hold the index write lock (or otherwise guarantee no
+        other writer mutates ``document_embeddings`` concurrently).
+        """
+        ids_by_doc: dict[str, set[str]] = {}
+        cursor = self.db.execute("SELECT document_id, embedding_id FROM document_embeddings")
+        for doc_id, emb_id in cursor:
+            ids_by_doc.setdefault(doc_id, set()).add(emb_id)
+        self._bulk_ids_by_doc = ids_by_doc
+
+    def disable_bulk_deletes(self) -> None:
+        """Clear the bulk-deletion cache; later purges use the SQL path again."""
+        self._bulk_ids_by_doc = None
+
+    @contextmanager
+    def bulk_delete_scope(self) -> Generator[None, None, None]:
+        """Scope :meth:`enable_bulk_deletes` to a ``with`` block (always cleaned up)."""
+        self.enable_bulk_deletes()
+        try:
+            yield
+        finally:
+            self.disable_bulk_deletes()
+
+    def _record_bulk_insert(self, document_id: str, embedding_id: str) -> None:
+        if self._bulk_ids_by_doc is None:
+            return
+        self._bulk_ids_by_doc.setdefault(document_id, set()).add(embedding_id)
+
+    def _delete_by_embedding_pks(self, document_id: str, embedding_ids: set[str]) -> int:
+        removed = 0
+        if embedding_ids:
+            cursor = self.db.executemany(
+                "DELETE FROM document_embeddings WHERE embedding_id = ?",
+                [(eid,) for eid in embedding_ids],
+            )
+            removed = cursor.rowcount
+        if self._shadow_available:
+            self.db.execute(_SHADOW_DELETE_SQL, (document_id,))
+        return removed
+
     def delete_embeddings_by_document(self, document_id: str) -> int:
         """Delete all stored embeddings for a document.
 
-        Returns the number of rows removed. Plain parameterized SQL is correct
-        here: sqlite-vec supports DELETE on vec0 tables by non-key columns.
-        D-09: the derived shadow row is removed in the same transaction; the
-        vec0 rowcount is returned unchanged.
+        Returns the number of rows removed. Outside a bulk-deletion scope,
+        plain parameterized SQL is used (sqlite-vec supports DELETE on vec0
+        tables by non-key columns). Inside :meth:`bulk_delete_scope`, deletes
+        go through the ``embedding_id`` primary key instead of a full table
+        scan. D-09: the derived shadow row is removed in the same transaction;
+        the vec0 rowcount is returned unchanged.
         """
+        if self._bulk_ids_by_doc is not None:
+            eids = self._bulk_ids_by_doc.pop(document_id, set())
+            return self._delete_by_embedding_pks(document_id, eids)
+
         cursor = self.db.execute(
             "DELETE FROM document_embeddings WHERE document_id = ?",
             (document_id,),

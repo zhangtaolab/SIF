@@ -17,6 +17,7 @@ from __future__ import annotations
 import os
 import sqlite3
 from collections.abc import Callable, Iterable
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -304,40 +305,41 @@ class IncrementalIndexer:
         metadata_only = 0
         reindexed_paths: set[str] = set()
 
-        for file_path in scan_result.files:
-            scanned_paths.add(str(file_path))
-            outcome = self._process_file(
-                file_path,
-                collection=collection,
-                existing=existing_docs.get(str(file_path)),
-                force=force,
-                progress=progress,
-                migrating=migrating,
-            )
-            if outcome == "added":
-                added += 1
-                reindexed_paths.add(str(file_path))
-            elif outcome == "updated":
-                updated += 1
-                reindexed_paths.add(str(file_path))
-            elif outcome == "metadata":
-                # D-07 fast path: a row was rewritten (title/metadata), so it
-                # counts as updated, but no chunk/vector was purged.
-                updated += 1
-                metadata_only += 1
-            elif outcome == "error":
-                failed += 1
-                # WR-01 (19 REVIEW): only failures that affect already-stored
-                # data can block the convention migration. A scanned file that
-                # has never been stored (a binary/PDF picked up by a broad
-                # pattern, a legacy Latin-1 note, a permission-lost path) will
-                # fail on every run; counting it would keep the marker absent
-                # forever and make every update re-parse and rewrite every
-                # healthy document.
-                if str(file_path) in existing_docs:
-                    failed_stored += 1
+        with self._bulk_purge_scope():
+            for file_path in scan_result.files:
+                scanned_paths.add(str(file_path))
+                outcome = self._process_file(
+                    file_path,
+                    collection=collection,
+                    existing=existing_docs.get(str(file_path)),
+                    force=force,
+                    progress=progress,
+                    migrating=migrating,
+                )
+                if outcome == "added":
+                    added += 1
+                    reindexed_paths.add(str(file_path))
+                elif outcome == "updated":
+                    updated += 1
+                    reindexed_paths.add(str(file_path))
+                elif outcome == "metadata":
+                    # D-07 fast path: a row was rewritten (title/metadata), so it
+                    # counts as updated, but no chunk/vector was purged.
+                    updated += 1
+                    metadata_only += 1
+                elif outcome == "error":
+                    failed += 1
+                    # WR-01 (19 REVIEW): only failures that affect already-stored
+                    # data can block the convention migration. A scanned file that
+                    # has never been stored (a binary/PDF picked up by a broad
+                    # pattern, a legacy Latin-1 note, a permission-lost path) will
+                    # fail on every run; counting it would keep the marker absent
+                    # forever and make every update re-parse and rewrite every
+                    # healthy document.
+                    if str(file_path) in existing_docs:
+                        failed_stored += 1
 
-        removed = self._sweep_removed(existing_docs, scanned_paths, protected=protected)
+            removed = self._sweep_removed(existing_docs, scanned_paths, protected=protected)
 
         # D-09 marker write — after the per-file loop and removal sweep, and
         # only when no stored document was left unprocessed by this pass: no
@@ -427,55 +429,56 @@ class IncrementalIndexer:
         metadata_only = 0
         reindexed_paths: set[str] = set()
 
-        for path in sorted(resolved):
-            if not scanner.matches(
-                root,
-                path,
-                pattern=collection.pattern,
-                ignore_patterns=collection.ignore_patterns,
-            ):
-                # Never-indexable paths with no stored document (temp
-                # noise, fold remove-hints for never-indexed paths) are
-                # harmless no-ops. A STORED document the shared predicate
-                # now excludes (e.g. a later SIF_WATCH_IGNORE_PATTERNS
-                # entry) is removed — mirroring _sweep_removed / `sif index
-                # update` — so drift refreshes converge instead of
-                # re-detecting the path as deleted drift forever (WR-01).
-                excluded = self._doc_repo.get_by_path(str(path), collection.id)
-                if excluded is not None:
-                    self._remove_document(excluded)
-                    removed += 1
-                continue
-            existing = self._doc_repo.get_by_path(str(path), collection.id)
-            if path.exists():
-                outcome = self._process_file(
+        with self._bulk_purge_scope():
+            for path in sorted(resolved):
+                if not scanner.matches(
+                    root,
                     path,
-                    collection=collection,
-                    existing=existing,
-                    force=force,
-                    progress=progress,
-                    # D-09: migration never starts from watch bursts or the
-                    # pre-search drift refresh — only update_collection owns it.
-                    migrating=False,
-                )
-                if outcome == "added":
-                    added += 1
-                    reindexed_paths.add(str(path))
-                elif outcome == "updated":
-                    updated += 1
-                    reindexed_paths.add(str(path))
-                elif outcome == "metadata":
-                    # D-07 fast path: row rewritten, chunks/embeddings kept.
-                    updated += 1
-                    metadata_only += 1
-                elif outcome == "error":
-                    failed += 1
-                else:
-                    # Checksum skip: nothing to write for this path.
-                    unchanged += 1
-            elif existing is not None:
-                self._remove_document(existing)
-                removed += 1
+                    pattern=collection.pattern,
+                    ignore_patterns=collection.ignore_patterns,
+                ):
+                    # Never-indexable paths with no stored document (temp
+                    # noise, fold remove-hints for never-indexed paths) are
+                    # harmless no-ops. A STORED document the shared predicate
+                    # now excludes (e.g. a later SIF_WATCH_IGNORE_PATTERNS
+                    # entry) is removed — mirroring _sweep_removed / `sif index
+                    # update` — so drift refreshes converge instead of
+                    # re-detecting the path as deleted drift forever (WR-01).
+                    excluded = self._doc_repo.get_by_path(str(path), collection.id)
+                    if excluded is not None:
+                        self._remove_document(excluded)
+                        removed += 1
+                    continue
+                existing = self._doc_repo.get_by_path(str(path), collection.id)
+                if path.exists():
+                    outcome = self._process_file(
+                        path,
+                        collection=collection,
+                        existing=existing,
+                        force=force,
+                        progress=progress,
+                        # D-09: migration never starts from watch bursts or the
+                        # pre-search drift refresh — only update_collection owns it.
+                        migrating=False,
+                    )
+                    if outcome == "added":
+                        added += 1
+                        reindexed_paths.add(str(path))
+                    elif outcome == "updated":
+                        updated += 1
+                        reindexed_paths.add(str(path))
+                    elif outcome == "metadata":
+                        # D-07 fast path: row rewritten, chunks/embeddings kept.
+                        updated += 1
+                        metadata_only += 1
+                    elif outcome == "error":
+                        failed += 1
+                    else:
+                        # Checksum skip: nothing to write for this path.
+                        unchanged += 1
+                elif existing is not None:
+                    self._remove_document(existing)
+                    removed += 1
 
         # Update collection stats — its own short transaction, mirroring
         # update_collection's tail.
@@ -493,6 +496,12 @@ class IncrementalIndexer:
             reindexed_paths=reindexed_paths,
             metadata_only=metadata_only,
         )
+
+    def _bulk_purge_scope(self) -> AbstractContextManager[None]:
+        """Scope vector purges in multi-document loops to indexed PK deletes."""
+        if self._vector_purger is None:
+            return nullcontext()
+        return self._vector_purger.bulk_delete_scope()
 
     @staticmethod
     def _notify(progress: Callable[[str], None] | None, event: str) -> None:

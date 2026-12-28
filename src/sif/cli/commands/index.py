@@ -444,31 +444,32 @@ def embed_cmd(  # noqa: C901, PLR0912, PLR0913, PLR0915
                     # One unindexed metadata scan per collection; judging every
                     # document against it keeps the completeness check linear.
                     embedded_by_doc = vector_searcher.get_all_embedded_chunk_ids()
-                    for doc in documents:
-                        # Skip documents whose live chunks already have an exact,
-                        # complete set of embeddings; --force bypasses the check.
-                        existing = chunk_repo.get_by_document(doc.id)
-                        embedded = embedded_by_doc.get(doc.id, set())
-                        if not _needs_embedding({c.id for c in existing}, embedded, force):
-                            console.print(f"  [dim]Already embedded: {doc.path}[/dim]")
-                            continue
-                        try:
-                            total_chunks += writer.embed_document(doc)
-                        except SystemicEmbedError as e:
-                            # D-17: a garbage batch is systemic — persist nothing
-                            # for this document and abort after prior commits.
-                            raise _EmbedAbortError(str(e)) from e
-                        except sqlite3.OperationalError as e:
-                            if "locked" in str(e).lower() or "busy" in str(e).lower():
-                                # D-16: a locked/busy database is environmental.
-                                raise _EmbedAbortError(
-                                    "database is locked or busy. Retry once the other "
-                                    f"index writer has finished ({e})."
-                                ) from e
-                            failed_documents.append((coll.name, doc.path, str(e)))
-                        except Exception as e:
-                            # D-16: document-local failures never abort the run.
-                            failed_documents.append((coll.name, doc.path, str(e)))
+                    with vector_searcher.bulk_delete_scope():
+                        for doc in documents:
+                            # Skip documents whose live chunks already have an exact,
+                            # complete set of embeddings; --force bypasses the check.
+                            existing = chunk_repo.get_by_document(doc.id)
+                            embedded = embedded_by_doc.get(doc.id, set())
+                            if not _needs_embedding({c.id for c in existing}, embedded, force):
+                                console.print(f"  [dim]Already embedded: {doc.path}[/dim]")
+                                continue
+                            try:
+                                total_chunks += writer.embed_document(doc)
+                            except SystemicEmbedError as e:
+                                # D-17: a garbage batch is systemic — persist nothing
+                                # for this document and abort after prior commits.
+                                raise _EmbedAbortError(str(e)) from e
+                            except sqlite3.OperationalError as e:
+                                if "locked" in str(e).lower() or "busy" in str(e).lower():
+                                    # D-16: a locked/busy database is environmental.
+                                    raise _EmbedAbortError(
+                                        "database is locked or busy. Retry once the other "
+                                        f"index writer has finished ({e})."
+                                    ) from e
+                                failed_documents.append((coll.name, doc.path, str(e)))
+                            except Exception as e:
+                                # D-16: document-local failures never abort the run.
+                                failed_documents.append((coll.name, doc.path, str(e)))
 
                     # D-15 refinement: recompute collection stats once per
                     # collection in a short O(N) SQL count instead of per

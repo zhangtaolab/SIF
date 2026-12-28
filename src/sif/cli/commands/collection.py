@@ -102,8 +102,9 @@ def collection_remove(ctx: click.Context, name: str) -> None:
                         "SELECT id FROM documents WHERE collection_id = ?", (collection.id,)
                     )
                 ]
-                for doc_id in doc_ids:
-                    purger.delete_embeddings_by_document(doc_id)
+                with purger.bulk_delete_scope():
+                    for doc_id in doc_ids:
+                        purger.delete_embeddings_by_document(doc_id)
 
             doc_repo = DocumentRepository(conn)
             doc_repo.delete_by_collection(collection.id)
