@@ -35,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - N/A
 
+## [1.3.6] - 2026-12-28
+
+### Fixed
+- Bulk vector deletions (`IncrementalIndexer` content updates and removals, batch embedding in `sif index`, and `sif collection remove`) now use a cached `document_id -> embedding_id` lookup inside `VectorSearcher.bulk_delete_scope()` and delete from `vec0` by primary key. Previously every per-document vector delete scanned the entire unindexed `document_id` metadata column, which could take hours on corpora with tens of thousands of documents. Deletion semantics, per-file rollback isolation and the `embedded_documents` shadow rows are unchanged.
+
 ## [1.3.5] - 2026-12-05
 
 ### Changed
@@ -374,7 +379,8 @@ Thanks to all contributors who have helped shape SIF!
 
 ---
 
-[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.3.5...HEAD
+[Unreleased]: https://github.com/zhangtaolab/sif/compare/v1.3.6...HEAD
+[1.3.6]: https://github.com/zhangtaolab/sif/compare/v1.3.5...v1.3.6
 [1.3.5]: https://github.com/zhangtaolab/sif/compare/v1.3.4...v1.3.5
 [1.3.4]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.4
 [1.3.3]: https://github.com/zhangtaolab/sif/releases/tag/v1.3.3
